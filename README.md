@@ -27,7 +27,8 @@ RiskMesh is an open agentic website that:
 - offers an **assistant** that turns plain-language questions into those same calculations, never inventing figures;
 - consults a **partner agentic website** for official market data, with explicit user consent, and can be called by
   other agentic websites;
-- runs entirely in the browser with the visitor's own LLM key, conforming to the Open Agentic Web
+- runs its agent network in the browser with local inference or the visitor's own LLM provider, conforming to the
+  Open Agentic Web
   [MVP specification](https://github.com/cognizant-ai-labs/agentic-web/blob/0.1.0/docs/worldwide_agentic_web_mvp_spec.md).
 
 ## MVP at a glance
@@ -50,6 +51,17 @@ Full scope, user stories and acceptance criteria are in [docs/PRODUCT.md](docs/P
 
 Roles and responsibilities are pending approval. See [docs/TEAM.md](docs/TEAM.md).
 
+## Developer AI setup
+
+Start with [docs/AI_SETUP.md](docs/AI_SETUP.md) for hardware inspection, model selection, authorized installation,
+browser access and tool-calling checks. Coding assistants must read [AGENTS.md](AGENTS.md); Claude Code enters
+through [CLAUDE.md](CLAUDE.md), which points to the same rules.
+
+The proposed inference modes are Local AI (Ollama + Qwen 3.5), visitor-configured BYOK and Demo Mode. Their contracts
+and prerequisites are defined in [ARCHITECTURE.md §3.1](docs/ARCHITECTURE.md#31-ai-execution-modes).
+The team API budget is **EUR 0**. No shared paid API, inference backend or automatic model download is planned.
+These are documentation and setup instructions; no mode is implemented yet.
+
 ## Documentation
 
 | Document | Contents |
@@ -57,6 +69,7 @@ Roles and responsibilities are pending approval. See [docs/TEAM.md](docs/TEAM.md
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Vision, target users, user stories, MVP scope, acceptance criteria |
 | [docs/HACKATHON.md](docs/HACKATHON.md) | Official rules, specification version, compliance checklist, judging, submission |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, agent networks, data flows, technology stack, decision records |
+| [docs/AI_SETUP.md](docs/AI_SETUP.md) | Shared developer onboarding, local AI, browser CORS, tool-calling verification, official validator |
 | [docs/FINANCIAL_DOMAIN.md](docs/FINANCIAL_DOMAIN.md) | Financial concepts, formulas, data sources, worked example, assumptions, limitations |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, milestones, dependencies, deliverables |
 | [docs/BACKLOG.md](docs/BACKLOG.md) | Prioritized tasks with acceptance criteria and dependencies |

@@ -15,6 +15,18 @@ Before changing anything, read the documents relevant to the task:
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): architecture and decision records (ADRs).
 - [docs/FINANCIAL_DOMAIN.md](docs/FINANCIAL_DOMAIN.md): formulas and assumptions.
 - [docs/BACKLOG.md](docs/BACKLOG.md): the task you are working on and its acceptance criteria.
+- [docs/AI_SETUP.md](docs/AI_SETUP.md): shared AI onboarding and inference verification, when working on AI setup.
+
+### Developer onboarding
+
+When a developer asks how to start, follow [docs/AI_SETUP.md](docs/AI_SETUP.md) in order. Inspect the local OS,
+CPU, GPU, available RAM and free model-storage space using read-only commands, then check installed tools.
+Explain the hardware-based Qwen 3.5 4B/9B recommendation before proposing any installation.
+Ask for explicit authorization before installing or updating software, changing service configuration or downloading
+a model; identify the software/model, download size and local changes. Never pull models automatically, including
+through `ollama run` when a tag is absent. Inspect only relevant settings; never dump environment variables or keys.
+Verify the approved setup with the documented API, browser CORS and tool-calling checks. Report observed results,
+limitations and any checks not run. Do not scaffold application features as part of onboarding.
 
 ## 2. What you may do
 
@@ -66,6 +78,13 @@ Every delivery operation is performed manually by a human developer.
   source (`.hocon`, manifest) and rebuild.
 - **Privacy:** no analytics, no third-party scripts, no visitor data in peer requests or bridge reads (see
   [docs/SECURITY.md](docs/SECURITY.md)).
+- **Inference and cost:** follow the mode contracts in [ARCHITECTURE.md §3.1](docs/ARCHITECTURE.md#31-ai-execution-modes).
+  The team API budget is EUR 0: do not purchase services, enable billing or introduce a publisher-funded proxy.
+  Visitor BYOK credentials go directly from the browser to the explicitly selected provider, never to a RiskMesh
+  backend. Keep credentials out of source, prompts, tool arguments, traces and shared documentation.
+  Keep local Ollama bound to loopback; never add a public listener, tunnel or wildcard browser-origin permission.
+  Demo Mode must execute the published network's instructions with real inference; scripted answers are only test
+  fixtures and never evidence of a working agent demo.
 
 ## 6. Testing and honesty
 

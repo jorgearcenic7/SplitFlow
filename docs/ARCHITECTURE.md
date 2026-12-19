@@ -12,7 +12,8 @@ request. Official constraints come from [HACKATHON.md](HACKATHON.md), and financ
    call and explain the result. They never compute, round or invent a figure.
 3. **Static by default.** No backend, no database, no server-side agent runtime. Everything runs in the visitor's
    browser.
-4. **Bring your own key.** Visitors choose their LLM provider and key. RiskMesh pays for no inference.
+4. **Visitor-controlled inference.** Local AI, BYOK and Demo Mode share one provider-independent network. The team
+   API budget is EUR 0; RiskMesh pays for no inference (ADR-004, ADR-011).
 5. **Useful without an LLM.** Overview and Simulator work fully without a key. The agent adds natural-language access,
    explanation and cross-site context.
 6. **Minimal dependencies.** Every new dependency needs a reason recorded in its pull request.
@@ -36,7 +37,7 @@ flowchart LR
   main[(RiskMesh site<br/>static origin A)]
   peer[(Market Data site<br/>static origin B)]
   ecb[(ECB Data Portal API)]
-  llm[(Visitor-selected<br/>LLM router)]
+  llm[(Visitor-selected router<br/>local Ollama or BYOK provider)]
 
   user --> ui
   judge --> ui
@@ -45,7 +46,7 @@ flowchart LR
   rt --> acts --> fin
   acts --> ecbc
   ecbc -->|HTTPS, CORS| ecb
-  rt -->|BYOK key, chat| llm
+  rt -->|chat; dummy local value or visitor BYOK credential| llm
   rt -->|after consent| peer
   main -->|static files| browser
   caller -->|loads riskmesh network after its own visitor consents| main
@@ -59,9 +60,56 @@ flowchart LR
 | **Market Data site** (origin B) | Small, separate open agentic website that publishes official ECB reference data through its own UI and agent network. A reusable building block for any agentic site. | Second origin, needed for interoperability check I-04 (ADR-008). |
 | **Finance engine** | Pure functions for FX exposure, interest rate exposure and stress tests. Each result carries formula IDs, inputs, assumptions and data sources. | No I/O, no randomness, no clock reads. Shared by the UI and the site actions (ADR-006). |
 | **ECB data client** | Fetches, parses and validates ECB series. Falls back to a bundled snapshot. Exposes source, series key, observation date and live/snapshot status. | Browser fetch (ECB returns `Access-Control-Allow-Origin: *`, verified 2026-12-11) (ADR-007). |
-| **Agent runtime** | Parses, validates and runs the published network in the browser, with BYOK settings, consent cards, limits and trace. | Pinned copy of the official agentify-website runtime (ADR-002). |
+| **Agent runtime** | Parses, validates and runs the published network in the browser, with visitor inference settings, consent cards, limits and trace. | Pinned copy of the official agentify-website runtime (ADR-002); mode integration remains unverified. |
 | **Site actions module** | Registers RiskMesh functions as `website_*` tools with JSON Schema inputs and effect classification. | Read-only in the MVP (ADR-005). |
 | **Action bridge** | `bridge/action-bridge.html`, which other agent sites load in a hidden frame to run the reads RiskMesh shares. | Shares only stateless or public reads, never visitor data. |
+
+### 3.1 AI execution modes
+
+Status: **Proposed**, not implemented. These are three user-facing configurations over the same browser runtime and
+published agent graph, not separate agent implementations. Setup commands and hardware guidance live only in
+[AI_SETUP.md](AI_SETUP.md). ADR-011 extends ADR-004's inference policy.
+
+| Mode | Configuration and prerequisites | Execution and cost |
+| --- | --- | --- |
+| **Local AI** | Developer/visitor selects local Ollama, `http://localhost:11434/v1`, installed `qwen3.5:4b` or `qwen3.5:9b`, and dummy key `ollama`. Requires suitable hardware and explicit approval for installation/downloads. | Browser orchestrates agents; loopback Ollama performs real inference. No paid API or RiskMesh inference server. |
+| **BYOK** | Visitor chooses provider, OpenAI-compatible base URL, tool-capable model and their own private API key. Provider must support direct browser requests. Other API protocols require a separately justified adapter, not changes to the agent graph. | Browser calls only the selected provider directly. The visitor controls any provider charges; the team funds no usage and makes no automatic paid calls. |
+| **Demo Mode** | Proposed guided preset: fictional demo company and a bundled, dated market snapshot, suggested questions, and a preflight for an already-installed local 4B/9B model. Uses the local endpoint and dummy value above; no private key entry. | The same runtime loads the published JSON instructions, delegates between agents and executes real read tools backed by the deterministic engine. No paid services, scripted answers or replay presented as inference. |
+
+**Demo assumption and release risk:** this proposal requires local Ollama; it is not an installation-free demo for
+every hosted-site visitor. No engine means no agent execution: show setup guidance and keep the non-agent Overview
+and Simulator usable once implemented. Do not download models, start services or fall back to a hosted provider
+silently. A demo that must work on an unprepared judge's browser needs a separately assessed free inference engine
+(for example browser-local inference), hardware/download disclosure and a reviewed ADR. None is adopted here.
+The team must confirm whether the local prerequisite is acceptable before advertising the demo or preparing judge
+instructions. Test fixtures and conformance-script responses remain distinct from a functional demo.
+The current official validator also blocks other loopback endpoints: its browser check needs the explicit BYOK
+path rather than Ollama on port 11434. [AI_SETUP.md §8](AI_SETUP.md#8-official-specification-and-validation) records
+the command, restriction and evidence required; a manual local demo alone cannot establish submission readiness.
+
+In every mode:
+
+- Provider settings belong to a visitor-controlled runtime profile, never to the public agent instructions.
+  Changing provider/model must not change the network or its deterministic financial rules. Verify actual custom
+  endpoint settings against the pinned runtime before implementation; do not patch its copy speculatively.
+- Keys go only from the browser to the expressly selected model endpoint. There is no RiskMesh backend receiving
+  keys, no shared team key and no inference proxy. Keep keys out of prompts, URLs, artifacts, traces and peer calls.
+  A peer inherits the caller's active model policy and cannot replace its endpoint or receive its credential.
+- Keep credentials in memory by default. Any later opt-in persistence must disclose same-origin JavaScript access,
+  offer deletion and verify removal; inspect the pinned runtime's storage/cookie behavior before making guarantees.
+  Clear the previous credential when changing providers; never forward it through a redirect to another origin.
+- Read-only actions, validation, execution limits and peer-origin consent remain mandatory. Demo fixtures enter
+  through the engine and site actions, never as financial figures embedded in agent instructions.
+- Ollama stays on loopback with explicitly approved caller origins. Browser CORS, page CSP and local-network
+  permissions are separate checks. Public artifact CORS does not authorize access to the local inference server.
+- The future settings UI must expose provider, endpoint, model and key, identify the active mode and data recipient,
+  and show an actionable error if browser access or tool calling fails. No provider is universally compatible just
+  because it advertises an OpenAI API. Arbitrary custom endpoints and a restrictive static CSP need an explicit
+  supported-endpoint policy in SEC-01; fail closed for blocked endpoints instead of adding a backend workaround.
+
+Acceptance evidence is a real-model trace of loaded instructions, internal delegation, a grounded action and its
+result, plus peer consent and key isolation checks. [AI_SETUP.md §7](AI_SETUP.md#7-verify-the-api-and-tool-calling)
+defines the preliminary transport/tool probe; [TESTING.md](TESTING.md) owns the broader test strategy.
 
 ## 4. Agent networks
 
@@ -128,7 +176,7 @@ sequenceDiagram
 sequenceDiagram
   participant U as Visitor
   participant RT as Runtime
-  participant L as LLM router (BYOK)
+  participant L as Selected model endpoint (local or BYOK)
   participant A as Site actions
   participant E as Finance engine
   U->>RT: "What if the dollar falls 10% and rates rise 150 bps?"
@@ -152,7 +200,7 @@ sequenceDiagram
   participant U as Visitor
   participant RT as Runtime (origin A)
   participant P as Market Data site (origin B)
-  participant L as LLM router (BYOK)
+  participant L as Selected model endpoint (local or BYOK)
   RT->>RT: Advisor proposes call to https://B/ecb_market_data
   RT->>RT: Check allowed_peers and limits
   RT->>U: Consent card naming origin B and the request
@@ -164,7 +212,8 @@ sequenceDiagram
   RT-->>U: Answer with ECB source and date; trace shows origin B
 ```
 
-The key goes only to the visitor's router, never to origin B (C-19, C-20). Requests to the peer contain only public
+Any credential goes only to the visitor's router, never to origin B (C-19, C-20). Local and Demo Mode use local
+inference for the peer network too; peer consent is still required. Requests to the peer contain only public
 parameters such as currency codes and dates.
 
 ### 5.4 Another site calls RiskMesh
@@ -186,7 +235,7 @@ Per spec §3.3 and the official hosting guide. Exact file names are fixed during
 | `agent-mcp.json`, `.well-known/nsdeploy*.json` | Discovery metadata generated by the build script. | `Access-Control-Allow-Origin: *` |
 | `runtime/` | Runtime ES modules. | `runtime/sandbox-worker.js` gets the CSP from the hosting guide. |
 | `bridge/action-bridge.html` | Bridge for callers. | No `X-Frame-Options` or `frame-ancestors` restriction. |
-| All pages | Application. | Restrictive CSP with Trusted Types. `connect-src` allows the ECB API, LLM routers and the peer origin. `frame-src` allows the peer origin. See [SECURITY.md](SECURITY.md). |
+| All pages | Application. | Restrictive CSP with Trusted Types. `connect-src` allows the ECB API, supported LLM routers (including the selected loopback Ollama URL for local/demo use) and the peer origin. `frame-src` allows the peer origin. SEC-01 must reconcile custom endpoints with this policy. See [SECURITY.md](SECURITY.md). |
 
 Generated files (`*.network.json`, discovery files, bridge files written by the build) are never edited by hand.
 
@@ -223,6 +272,7 @@ actions module import. Spike SPK-01 validates this approach.
 | **Recharts** | Adopt | Declarative React charts that fit exposure bars and scenario comparisons. | Bundle size: import per chart. Provide accessible text alternatives. |
 | **ECB Data Portal API** | Adopt | Official, free, no key. CORS enabled. Covers FX reference rates, €STR, key rates and yield curves. | Availability: bundled snapshot fallback. Euribor terms (O-06). |
 | **Official reference runtime** (agentify-website copy) | Adopt | The fastest path to spec compliance, with BYOK, consent, limits and site actions already done. | Does not confirm `write` actions (O-05): read-only MVP. Pin a commit and track upstream fixes. |
+| **Ollama + Qwen 3.5 4B/9B** | Proposed for local and demo inference | OpenAI-compatible endpoint on existing developer hardware; no paid API. | Actual memory, browser access, tool calling and full-network behavior require measurement. See [AI_SETUP.md](AI_SETUP.md). |
 | **Vitest** | Adopt | Fast TS-native unit tests for the engine and parsers. | None. |
 | **`node --test`** + official scripts | Adopt | `build_network.mjs --check` and `check_partner.mjs` are the official checks for agent artifacts. | Require Node.js 22+. |
 | **Playwright** | Adopt | Cross-browser E2E. Route interception gives a deterministic, scripted LLM in CI. | Real-model behavior still needs a manual smoke test (see [TESTING.md](TESTING.md)). |
@@ -241,13 +291,14 @@ updates this table.
 | ADR-001 | Target MVP Profile 0.2 (repo tag `0.1.0`), compatible with 0.3. | Proposed | Rules and official FAQ. See [HACKATHON.md §6](HACKATHON.md#6-specification-version). |
 | ADR-002 | Use the agentify-website runtime copy, pinned to a specific `agentic-web` commit recorded at scaffold time, keeping its Apache-2.0 license file. Local edits only if unavoidable, each documented in a header comment. | Proposed | Official reference with site actions and peer limits that upstream nsdeploy lacks. |
 | ADR-003 | Next.js static export for the RiskMesh site, with Vite + React as fallback. | Proposed, gated by SPK-01 | See section 8. |
-| ADR-004 | No backend, no database, BYOK only. | Proposed | Principles 3 and 4. Organizer guidance. |
+| ADR-004 | No backend or database. Visitor-controlled inference through Local AI, BYOK or Demo Mode, per ADR-011. | Proposed, revised by ADR-011 | Static orchestration and EUR 0 team API budget. |
 | ADR-005 | Agent-callable actions are read-only in the MVP. State changes happen only through the UI. Any future agent write is classified `irreversible`, so it requires confirmation. | Proposed | Spec §3.1 (C-11) versus runtime behavior (O-05). |
 | ADR-006 | Finance engine is a pure TypeScript package, the only source of figures for both UI and agents. | Proposed | Determinism and testability. |
 | ADR-007 | ECB data: live browser fetch with a bundled, dated snapshot fallback. ECB-produced series only until Euribor terms are verified. | Proposed | Reliability during judging. O-06. |
 | ADR-008 | Cross-site: a team-owned Market Data site on a second origin. RiskMesh exposes public reads to callers. Third-party peers are optional. | Proposed | A reliable I-04 demo, plus a reusable community building block (Potential Impact). |
 | ADR-009 | Host both origins on Vercel. | Proposed | Section 8. |
 | ADR-010 | Monorepo with npm workspaces (no extra tooling). | Proposed | Shared packages across both sites without publishing. |
+| ADR-011 | Share one provider-independent browser agent graph across Local AI (Ollama + Qwen 3.5), visitor BYOK and a guided local-inference Demo Mode. | Proposed; demo prerequisite needs team confirmation | Real instruction execution without team API costs. No paid fallback, no publisher proxy, no automatic installs/downloads. Section 3.1 defines prerequisites and evidence. |
 
 ## 10. Technical risks
 
@@ -255,6 +306,9 @@ updates this table.
 | --- | --- | --- |
 | Runtime conflicts with React or Next.js (DOM ownership, ES module loading, CSP) | High | SPK-01 first. Mount in a client-only container that React does not re-render. Vite fallback. |
 | Small models fail to call tools reliably | High | Two simple agents, few tools, precise schemas. Test several models (SPK-04). State the recommended models in the UI and submission. |
+| Local models exceed available memory or browser access fails | High | Inspect each machine; start with 4B; measure headroom and test actual CORS/CSP/browser permissions. Never expose Ollama publicly. |
+| Demo requires software that a judge has not installed | High | State the local prerequisite before use; confirm the demo contract with the team. An installation-free alternative needs its own feasibility decision. |
+| Custom BYOK endpoint conflicts with static CSP or provider CORS | Medium | Define supported-endpoint policy in SEC-01, show blocked settings honestly, and preserve direct browser requests. |
 | ECB API unavailable during judging | Medium | Bundled snapshot with a visible "as of" date. |
 | Peer origin down during judging | Medium | Team-owned peer on the same host. Monitoring before and during judging. |
 | Runtime trace not consumable without edits | Medium | SPK-02. Fall back to the runtime's built-in activity view and developer log. |
