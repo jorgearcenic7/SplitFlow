@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --port 3000",
     "build": "next build",
-    "build:vercel": "node ../../tools/set-origins.mjs && node ../../tools/agentic-web.mjs && pnpm agents:build && next build",
+    "build:vercel": "pnpm db:migrate && node ../../tools/set-origins.mjs && node ../../tools/agentic-web.mjs && pnpm agents:build && next build",
     "start": "next start --port 3000",
     "typecheck": "next typegen && tsc",
     "test": "vitest run",
