@@ -1,0 +1,59 @@
+# Domain rules
+
+All logic here lives in `packages/domain` as pure TypeScript functions with unit tests. The AI never computes,
+estimates or rounds any of these values.
+
+## Money
+
+- Integer cents (`BIGINT` in the database, `number` safe-integer in TypeScript) plus an ISO 4217 currency.
+- P0 supports only EUR.
+- Never use floating point for amounts. Percentages are converted to cents once, at the boundary.
+
+## Splitting an expense
+
+- A split is exact by amount (cents per member) or by percentage (basis points summing to 10000).
+- The sum of shares always equals the expense amount.
+- Leftover cents from percentage or equal splits are assigned deterministically: one cent each to members in a stable
+  order (member id ascending) until none remain.
+
+## Balances
+
+- `net(member) = paid(member) - owed(member)` over all expenses in the group. The sum of nets is zero.
+- Positive net: is owed money. Negative net: owes money.
+
+## Settlement plan
+
+```text
+payment_cents = min(debt_cents, max(0, balance_cents - reserve_cents))
+remaining_cents = debt_cents - payment_cents
+```
+
+Rome demo: debt 12000, balance 8000, reserve 3000 → payment 5000, remaining 7000, balance after 3000.
+
+A plan is computed against a group version and a bank snapshot. It produces an immutable **payment intent**
+(amount, payer, payee, currency, expiry 5 minutes). One active intent per debt in P0. A snapshot never authorizes a
+payment: the bank re-checks the live balance and reserve when the user confirms.
+
+## Payment states
+
+```text
+proposed → authorized → posted → reconciled
+             ↘ rejected   ↘ expired     ↘ unknown
+```
+
+- `unknown`: the bank may have paid but SplitFlow did not hear back. Stay `unknown` and query the bank by intent.
+  Never retry a write blindly.
+- A debt is marked paid only after SplitFlow verifies the transfer with the bank (S2S).
+
+## Ledger and idempotency (OpenBank)
+
+- Each transfer writes two ledger entries that sum to zero, in the same transaction as the transfer.
+- Balance never goes below zero.
+- `UNIQUE(intent_ref)`: one transfer per intent.
+- `UNIQUE(actor, idempotency_key)`: the same key returns the same transfer; the same key with a different amount is
+  rejected with 409.
+
+## Importing transactions
+
+`UNIQUE(scenario, provider, external_tx_id)` on expenses: importing the same bank transaction twice returns
+`duplicate`, not a second expense.
