@@ -10,11 +10,14 @@
     "dev:splitflow": "pnpm --filter @splitflow/splitflow dev",
     "dev:openbank": "pnpm --filter @splitflow/openbank dev",
     "build": "pnpm -r build",
+    "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
-    "check": "pnpm typecheck && pnpm test"
+    "check": "pnpm lint && pnpm typecheck && pnpm test"
   },
   "devDependencies": {
+    "eslint": "^10.17.0",
+    "eslint-config-next": "^16.5.3",
     "typescript": "~6.0.3"
   }
 }
