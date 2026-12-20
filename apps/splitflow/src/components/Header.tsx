@@ -20,6 +20,9 @@ export function Header({ openbankOrigin }: { openbankOrigin: string }) {
           SplitFlow
         </Link>
         <div className="flex flex-wrap items-center gap-3">
+          <Link href="/agent-activity" className="text-sm text-slate-600 hover:text-emerald-700">
+            Agent activity
+          </Link>
           <label className="flex items-center gap-2 text-sm text-slate-600">
             Viewing as
             <select
