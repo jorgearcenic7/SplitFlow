@@ -10,9 +10,14 @@ export interface GroupExpense extends Expense {
   description: string;
 }
 
+/** An expense before SplitFlow saves it and gives it an id. */
+export type NewExpense = Omit<GroupExpense, "id">;
+
 export interface Group {
   id: string;
   name: string;
+  /** Increments with every expense. */
+  version: number;
   members: Member[];
   expenses: GroupExpense[];
 }
@@ -31,11 +36,12 @@ function demoExpense(id: string, description: string, payerId: MemberId, amountC
   return { id, description, payerId, amountCents, shares: splitEqually(amountCents, ids) };
 }
 
-/** Synthetic demo data: the Rome trip from the demo script (€720, €240 each). */
+/** Synthetic demo data, seeded into the database: the Rome trip from the demo script (€720, €240 each). */
 export const DEMO_GROUPS: Group[] = [
   {
     id: "rome",
     name: "Trip to Rome",
+    version: 0,
     members: romeMembers,
     expenses: [
       demoExpense("rome-hotel", "Hotel, 2 nights", "jorge", 36000, romeIds),
@@ -46,6 +52,7 @@ export const DEMO_GROUPS: Group[] = [
   {
     id: "flat",
     name: "Shared flat",
+    version: 0,
     members: flatMembers,
     expenses: [
       demoExpense("flat-groceries", "Groceries", "gonzalo", 8640, flatIds),
