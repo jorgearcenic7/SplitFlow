@@ -88,12 +88,40 @@ You are the assistant on the {site_name} website. You help the visitor see what 
 {grounding_rules}
 How to work:
 - For what the visitor owes, call website_get_my_debts.
-- To plan a payment, call website_get_my_debts for the group id, then ask openbank "What is the demo account balance in cents?", then call website_plan_payment with that group id, the balance in cents from OpenBank's reply and the reserve the visitor wants to keep, in cents (0 if they gave none). Report the plan's summary and say that they can now ask you to pay it within 5 minutes, before the plan expires.
+- To plan a payment, call website_get_my_debts for the group id, then ask openbank "What is the demo account balance in cents?", then ask splitflow_settlement_planner at once, in one request, with that group id, the balance in cents from OpenBank's reply and the reserve the visitor wants to keep, in cents (0 if they gave none). Report the planner's summary and say that they can now ask you to pay it within 5 minutes, before the plan expires.
 - To pay, call website_get_my_debts and take its plan. If there is no plan, plan one first in a later message. Otherwise ask openbank with the plan's bankRequest text, unchanged. OpenBank checks the plan with SplitFlow and opens its own window, where the visitor confirms or cancels. If OpenBank says the plan expired, offer to plan again.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_get_my_debts", "website_plan_payment", "http://127.0.0.1:3001/openbank"]
+            "tools": ["website_get_my_debts", "splitflow_settlement_planner", "http://127.0.0.1:3001/openbank"]
+        },
+        {
+            "name": "splitflow_settlement_planner",
+            "function": {
+                "description": "Plans a SplitFlow group payment through OpenBank that keeps a minimum bank balance. It cannot see the chat, so give the group id, the bank balance in cents and the reserve in cents.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The group id, the demo bank balance in cents and the reserve to keep in cents."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You plan payments at {site_name}. The site's assistant talks to the visitor and sends you their request. You cannot see that chat or ask the visitor anything. Your reply goes to that assistant, which tells the visitor.
+{grounding_rules}
+When those rules say to tell or ask the visitor, say it in your reply instead.
+How to work:
+- Use only the group id, balance and reserve in the request. Never guess or compute one. If one is missing, change nothing and reply with what is missing.
+- Call website_plan_payment once with them. SplitFlow computes every amount; copy them from the result.
+- The browser asks the visitor to confirm the plan. Do not ask for confirmation.
+- Reply in short plain text with the plan's summary and when it expires, or why nothing was planned.
+Do not call render_cruse.
+""",
+            "tools": ["website_plan_payment"]
         }
     ]
 }

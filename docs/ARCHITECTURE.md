@@ -59,10 +59,14 @@ Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two app
 
 | Agent | Tools | AI contributes | Final word |
 | --- | --- | --- | --- |
-| Orchestrator (`front_man`) | expenses agent, settlement agent, OpenBank network | Intent, delegation, explanation | Schemas and runtime |
-| Expenses | `website_list_transactions`, `website_import_expense` | Category, group, likely duplicates | UNIQUE constraint and user confirmation |
-| Settlement | `website_get_group`, `website_create_settlement_plan` | Extract reserve and priorities | Domain functions and API |
-| OpenBank (on its site) | `website_get_demo_balance`, `website_authorize_transfer` | Map the request to bank actions | Bank API, window and ledger |
+| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, settlement planner, OpenBank network | Intent, delegation, explanation | Schemas and runtime |
+| Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
+| OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, payments agent | Map the request to bank actions | Bank API |
+| OpenBank payments (`openbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
+
+Each site's network has two agents (spec §6): the front agent talks to the visitor and delegates the `irreversible`
+action to a specialist that sees only the request text and gets no private context (`sly_data` is denied by default).
+Expenses agent and its import tools are planned, not built.
 
 Action effects: reads are `read`; anything that writes or moves money is `irreversible`.
 
