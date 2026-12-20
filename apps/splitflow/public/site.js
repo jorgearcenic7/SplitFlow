@@ -22,6 +22,31 @@ function focusConsentCard() {
   title.focus();
 }
 
+/** Tells SplitFlow what the runtime did, for /agent-activity: names and outcomes only, never text or keys. */
+function report(event) {
+  fetch("/api/v1/agent-activity", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(event),
+    keepalive: true,
+  }).catch(() => {});
+}
+
+/** A website action's receipt status, or "done" for agent and partner calls. */
+function toolOutcome(span) {
+  if (span.status !== "ok") return "error";
+  if (span.toolKind !== "website") return "done";
+  return /"status":"(succeeded|cancelled|unknown)"/.exec(span.resultPreview ?? "")?.[1] ?? "unknown";
+}
+
+function reportToolCalls(trace) {
+  trace.addEventListener("event", ({ detail: span }) => {
+    if (span.kind === "tool" && span.phase === "end" && typeof span.tool === "string") {
+      report({ kind: "tool", tool: span.tool, outcome: toolOutcome(span) });
+    }
+  });
+}
+
 async function start() {
   const status = document.querySelector("#assistant-status");
   const siteBase = new URL("./", import.meta.url).href;
@@ -31,11 +56,14 @@ async function start() {
       originUrl: siteBase,
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
+    reportToolCalls(engine.trace);
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {
       const answer = defaultConsent(info);
       focusConsentCard();
-      return answer;
+      const decision = await answer;
+      report({ kind: "consent", peer_host: info.peerOrigin, allowed: decision !== "decline" });
+      return decision;
     };
     if (needsKey(engine)) {
       status.textContent = "The assistant needs your AI provider key. Add it in AI model settings below; it goes straight from your browser to your provider.";

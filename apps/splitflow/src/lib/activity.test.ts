@@ -22,12 +22,12 @@ describe("agent activity", () => {
     expect(toolEvent("website_plan_payment", "succeeded")).toMatchObject({ effect: "irreversible", authorizedBy: "You, on this page" });
     expect(toolEvent("website_plan_payment", "cancelled")).toMatchObject({ authorizedBy: "Not authorized" });
     expect(toolEvent("website_authorize_transfer", "succeeded")).toMatchObject({ authorizedBy: "You, in OpenBank's window" });
-    expect(consentEvent("https://bank.example", false)).toMatchObject({ actor: "person", outcome: "Declined" });
+    expect(consentEvent("bank.example", false)).toMatchObject({ actor: "person", outcome: "Declined" });
   });
 
   it("keeps each visitor's timeline separate and in order", async () => {
     await recordActivity(db, SESSION, toolEvent("website_get_my_debts", "done"));
-    await recordActivity(db, SESSION, consentEvent("https://bank.example", true));
+    await recordActivity(db, SESSION, consentEvent("bank.example", true));
     await recordActivity(db, OTHER_SESSION, toolEvent("website_get_demo_balance", "done"));
 
     expect((await listActivity(db, SESSION)).map((e) => e.actor)).toEqual(["agent", "person"]);

@@ -3,7 +3,7 @@ import { consentEvent, isKnownTool, recordReported, toolEvent } from "@/lib/acti
 import { apiError, isSameOrigin } from "@/lib/http";
 import { visitorDemo } from "@/lib/visitor";
 
-/** Only names, fixed outcomes and an origin: never arguments, results, chat text or keys. */
+/** Only names, fixed outcomes and a host: never arguments, results, chat text or keys. */
 const Body = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("tool"),
@@ -12,7 +12,8 @@ const Body = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("consent"),
-    peer_origin: z.url({ protocol: /^https?$/ }).transform((url) => new URL(url).origin),
+    /** The partner's host as the runtime names it, such as "openbank.example" or "127.0.0.1:3001". */
+    peer_host: z.string().regex(/^[a-z0-9.-]{1,253}(:\d{1,5})?$/i),
     allowed: z.boolean(),
   }),
 ]);
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
   await recordReported(
     db,
     sessionId,
-    report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_origin, report.allowed),
+    report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed),
   );
   return new Response(null, { status: 204 });
 }

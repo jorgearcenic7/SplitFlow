@@ -62,10 +62,10 @@ export function toolEvent(tool: string, outcome: ToolOutcome): ActivityEvent {
   };
 }
 
-export function consentEvent(peerOrigin: string, allowed: boolean): ActivityEvent {
+export function consentEvent(peerHost: string, allowed: boolean): ActivityEvent {
   return {
     actor: "person",
-    step: allowed ? `Allowed the assistant to contact ${peerOrigin}` : `Declined contact with ${peerOrigin}`,
+    step: allowed ? `Allowed the assistant to contact ${peerHost}` : `Declined contact with ${peerHost}`,
     authorizedBy: "You, on the consent card",
     outcome: allowed ? "Allowed" : "Declined",
   };
