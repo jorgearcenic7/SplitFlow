@@ -1,4 +1,4 @@
-import { lt } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import { SESSION_TTL_MS } from "@/lib/demo-session";
 import type { Db } from "./client";
 import { accounts, demoSessions } from "./schema";
@@ -22,4 +22,9 @@ export async function ensureSession(db: Db, sessionId: string): Promise<void> {
       { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Jorge (demo)", splitflowMemberId: DEMO_PAYEE_MEMBER, balanceCents: 25000 },
     ]);
   });
+}
+
+/** Deletes a visitor's session and everything in it. */
+export async function deleteSession(db: Db, sessionId: string): Promise<void> {
+  await db.delete(demoSessions).where(eq(demoSessions.id, sessionId));
 }
