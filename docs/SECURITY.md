@@ -11,7 +11,12 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 ## Sessions
 
-- Demo sessions use a random ID and expire. Cookies are `HttpOnly`, `Secure`, `SameSite=Lax`, per site.
+- Each visitor gets their own demo session: a random ID in an `HttpOnly`, `Secure` cookie per site that expires after
+  a day (`splitflow_demo`, `openbank_demo`, set by each app's `src/proxy.ts`). Sessions older than a day are deleted
+  with all their rows.
+- SplitFlow's cookie is `SameSite=Lax`. OpenBank's is `SameSite=None` so the bridge's hidden frame on SplitFlow reads
+  the same accounts as OpenBank's window. Browsers that block third-party cookies give the frame a fresh session, so
+  a balance read there can show the starting balance; payments still run in OpenBank's window, on its own session.
 - The OpenBank demo account is linked on OpenBank's own site with a one-time code.
 
 ## Cross-site access
