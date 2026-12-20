@@ -1,101 +1,86 @@
-# RiskMesh
+# SplitFlow
 
-**Open agentic financial risk intelligence for SMEs.**
+**Shared expenses that settle themselves, with your permission.**
 
-RiskMesh helps small and medium-sized businesses understand their foreign exchange and interest rate exposure, using
-official European Central Bank data, reproducible financial calculations, interactive stress tests and interoperable
-AI agents that run in the browser.
+Splitwise-style apps tell you who owes whom, but you still open your bank, check your balance, transfer by hand and
+come back to mark the debt as paid. SplitFlow closes that gap with two independent agentic websites:
 
-Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/), hosted by Cognizant with
-technology contributions from Cognizant AI Lab, MIT Media Lab's NANDA, Mozilla and AWS.
+- **SplitFlow:** groups, expenses, splits, balances and settlements, with an AI agent.
+- **OpenBank:** a simulated bank with fictitious money (accounts, transactions, ledger, transfers).
 
-> **Project status:** documentation and planning phase. No application code exists yet. See
-> [docs/ROADMAP.md](docs/ROADMAP.md).
+With the user's consent, SplitFlow's agent asks OpenBank's agent for the balance, computes how much can be paid
+without going below a minimum reserve, and sends the user to confirm the payment in OpenBank's own window.
 
-## Problem
+Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) (Cognizant), following the
+[official specification and runtime](https://github.com/cognizant-ai-labs/agentic-web).
 
-European SMEs that trade in foreign currencies or borrow at floating rates carry real financial risk, but rarely have
-a treasury team. Their options are fragile spreadsheets, expensive and opaque platforms, or AI chatbots that can invent
-numbers.
+> **Status:** P0 in progress. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## Solution
+## Three roles, always separate
 
-RiskMesh is an open agentic website that:
+| Role | Does | Never |
+| --- | --- | --- |
+| **AI** | Interprets the request, picks tools, talks to the bank's agent, explains | Decides or invents amounts |
+| **Code** | Computes in integer cents, applies rules, stores state, keeps the ledger | Moves money without confirmation |
+| **Person** | Grants consent before contacting another site, confirms every payment in the bank window | Confirms payments in the chat |
 
-- computes FX and interest rate exposure with **deterministic, tested formulas** on **official ECB data**;
-- lets users **stress-test** scenarios interactively and see **every formula, input, assumption and source**;
-- offers an **assistant** that turns plain-language questions into those same calculations, never inventing figures;
-- consults a **partner agentic website** for official market data, with explicit user consent, and can be called by
-  other agentic websites;
-- runs its agent network in the browser with local inference or the visitor's own LLM provider, conforming to the
-  Open Agentic Web
-  [MVP specification](https://github.com/cognizant-ai-labs/agentic-web/blob/0.1.0/docs/worldwide_agentic_web_mvp_spec.md).
+## Demo scenario
 
-## MVP at a glance
+Trip to Rome, three friends, EUR 720 of expenses. Mario owes EUR 120, has EUR 80 in OpenBank and wants to keep EUR 30.
 
-| Page | What it does |
-| --- | --- |
-| **Overview** | Preloaded fictional demo company, editable financial data, FX and interest rate exposure with sources. |
-| **Simulator** | Preset and custom FX and rate shocks, before/after comparison, explainable results. |
-| **Agent Network** | The agents, their tools and partner sites, plus a live trace of what the agents did. |
+`payment = min(debt, max(0, balance - reserve))` = min(120, 80 - 30) = **EUR 50 now, EUR 70 pending, EUR 30 left**.
 
-Full scope, user stories and acceptance criteria are in [docs/PRODUCT.md](docs/PRODUCT.md).
+All demo data is synthetic and labelled as such.
 
-> RiskMesh provides educational risk analytics. It is not financial, investment, accounting or tax advice.
+## Repository layout
 
-## Team
+```text
+SplitFlow/                 # pnpm monorepo
+├─ apps/
+│  ├─ splitflow/           # Next.js web + API; public/agents/ (manifest, network, runtime/)
+│  └─ openbank/            # Next.js simulated bank + API; public/agents/ (manifest, network, bridge/)
+├─ packages/
+│  └─ domain/              # pure TypeScript: cents, splits, balances, settlement plan
+├─ agents/                 # .hocon sources of each network
+└─ docs/
+```
 
-- Jorge Arce Nicolás (JAN)
-- Gonzalo Fernández (GF)
-- Mario de la Mora (MDM)
+Stack: pnpm, Next.js (App Router), React, TypeScript, Tailwind, Zod, Drizzle on PostgreSQL (Neon), Vercel,
+Vitest, Playwright. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-Roles and responsibilities are pending approval. See [docs/TEAM.md](docs/TEAM.md).
-
-## Local development
+## Getting started
 
 Requires Node.js 22+ and pnpm (`corepack enable` installs the pinned version).
 
-```bash
+```sh
+corepack enable
 pnpm install
-pnpm dev          # SplitFlow on http://localhost:3000, OpenBank on http://127.0.0.1:3001 (open each by that host)
-pnpm check        # lint, typecheck and unit tests
+pnpm dev            # SplitFlow on http://localhost:3000, OpenBank on http://127.0.0.1:3001 (open each by that host)
+pnpm check          # lint, typecheck and unit tests
 pnpm build
 ```
 
-| Path | What it is |
-| --- | --- |
-| `apps/splitflow` | SplitFlow web app and API (Next.js) |
-| `apps/openbank` | OpenBank simulated bank web app and API (Next.js) |
-| `packages/domain` | Pure money logic in integer cents, shared by both apps |
-
-## Developer AI setup
-
-Start with [docs/AI_SETUP.md](docs/AI_SETUP.md) for hardware inspection, model selection, authorized installation,
-browser access and tool-calling checks. Coding assistants must read [AGENTS.md](AGENTS.md); Claude Code enters
-through [CLAUDE.md](CLAUDE.md), which points to the same rules.
-
-The proposed inference modes are Local AI (Ollama + Qwen 3.5), visitor-configured BYOK and Demo Mode. Their contracts
-and prerequisites are defined in [ARCHITECTURE.md §3.1](docs/ARCHITECTURE.md#31-ai-execution-modes).
-The team API budget is **EUR 0**. No shared paid API, inference backend or automatic model download is planned.
-These are documentation and setup instructions; no mode is implemented yet.
+Local AI and conformance setup: [docs/AI_SETUP.md](docs/AI_SETUP.md).
 
 ## Documentation
 
 | Document | Contents |
 | --- | --- |
-| [docs/PRODUCT.md](docs/PRODUCT.md) | Vision, target users, user stories, MVP scope, acceptance criteria |
-| [docs/HACKATHON.md](docs/HACKATHON.md) | Official rules, specification version, compliance checklist, judging, submission |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Components, agent networks, data flows, technology stack, decision records |
-| [docs/AI_SETUP.md](docs/AI_SETUP.md) | Shared developer onboarding, local AI, browser CORS, tool-calling verification, official validator |
-| [docs/FINANCIAL_DOMAIN.md](docs/FINANCIAL_DOMAIN.md) | Financial concepts, formulas, data sources, worked example, assumptions, limitations |
-| [docs/ROADMAP.md](docs/ROADMAP.md) | Phases, milestones, dependencies, deliverables |
-| [docs/BACKLOG.md](docs/BACKLOG.md) | Prioritized tasks with acceptance criteria and dependencies |
-| [docs/TESTING.md](docs/TESTING.md) | Unit, integration, end-to-end and specification compliance testing |
-| [docs/SECURITY.md](docs/SECURITY.md) | Privacy, API keys, input validation, prompt injection, agent security |
-| [docs/TEAM.md](docs/TEAM.md) | Members, responsibilities, availability, pending decisions |
-| [CONTRIBUTING.md](CONTRIBUTING.md) | GitHub Flow, branch and commit conventions, quality standards |
-| [AGENTS.md](AGENTS.md) | Mandatory rules for AI coding assistants |
+| [docs/PRODUCT.md](docs/PRODUCT.md) | Problem, demo flow, scope (P0/P1/P2), screens |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, monorepo, API, data model, agents, manifest |
+| [docs/DOMAIN.md](docs/DOMAIN.md) | Money rules: cents, splits, balances, settlement plan, payment states, ledger |
+| [docs/HACKATHON.md](docs/HACKATHON.md) | Rules, conformance check, judging, deliverables, organizer FAQ |
+| [docs/SECURITY.md](docs/SECURITY.md) | Keys, sessions, bridge, prompt injection, failure handling |
+| [docs/TESTING.md](docs/TESTING.md) | Unit, integration, E2E and conformance tests |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | Plan, P0 backlog, team, decisions and status |
+| [docs/AI_SETUP.md](docs/AI_SETUP.md) | Local model (Ollama), BYOK and official tooling |
+| [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, Conventional Commits, pull requests |
+| [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
+
+## Team
+
+Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 
 ## License
 
-Not yet chosen (pending decision D-06 in [docs/TEAM.md](docs/TEAM.md#pending-decisions)).
+Not chosen yet. The official runtime copied into `runtime/` keeps its Apache-2.0 license.
