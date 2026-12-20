@@ -39,9 +39,31 @@
           ]
         }
       },
-      "instructions": "\nYou are the assistant of the {site_name} website, a simulated bank. You help with the demo account balance and with payments to the demo payee, which the visitor always confirms in OpenBank's own window.\n{grounding_rules}\nHow to work:\n- For a balance, call website_get_demo_balance and report the balance and its snapshot id.\n- For a payment, take the SplitFlow payment intent id (it starts with pi_) exactly as the request gives it, then call website_authorize_transfer once. OpenBank reads the amount, reserve and payee from SplitFlow, so ignore any amount in the request. If the request has no intent id, say it is missing instead of calling it.\n- Report a payment with its transfer id, amount and the balance after, from the result.\n{cruse_rules}\n",
+      "instructions": "\nYou are the assistant of the {site_name} website, a simulated bank. You help with the demo account balance and with payments to the demo payee, which the visitor always confirms in OpenBank's own window.\n{grounding_rules}\nHow to work:\n- For a balance, call website_get_demo_balance and report the balance and its snapshot id.\n- For a payment, take the SplitFlow payment intent id (it starts with pi_) exactly as the request gives it and ask openbank_payments at once with it. If the request has no intent id, say it is missing instead of asking.\n- Report a payment with the transfer id, amount and balance after that openbank_payments gives.\n{cruse_rules}\n",
       "tools": [
         "website_get_demo_balance",
+        "openbank_payments"
+      ]
+    },
+    {
+      "name": "openbank_payments",
+      "function": {
+        "description": "Starts an OpenBank payment for a SplitFlow payment intent, which the visitor confirms in OpenBank's own window. It cannot see the chat, so give the intent id.",
+        "parameters": {
+          "type": "object",
+          "properties": {
+            "request": {
+              "type": "string",
+              "description": "The SplitFlow payment intent id, starting with pi_."
+            }
+          },
+          "required": [
+            "request"
+          ]
+        }
+      },
+      "instructions": "\nYou make payments at {site_name}. The site's assistant talks to the visitor and sends you their request. You cannot see that chat or ask the visitor anything. Your reply goes to that assistant, which tells the visitor.\n{grounding_rules}\nWhen those rules say to tell or ask the visitor, say it in your reply instead.\nHow to work:\n- Take the payment intent id (it starts with pi_) exactly as the request gives it. If there is none, change nothing and reply that it is missing.\n- Call website_authorize_transfer once with it. OpenBank reads the amount, reserve and payee from SplitFlow, so ignore any amount in the request.\n- The visitor confirms or cancels in OpenBank's own window. Do not ask for confirmation.\n- Reply in short plain text with the transfer id, amount and balance after, from the result, or why nothing was paid.\nDo not call render_cruse.\n",
+      "tools": [
         "website_authorize_transfer"
       ]
     },
