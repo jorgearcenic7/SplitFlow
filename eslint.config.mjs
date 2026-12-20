@@ -8,5 +8,5 @@ export default defineConfig([
   {
     settings: { next: { rootDir: ["apps/*/"] } },
   },
-  globalIgnores(["**/node_modules/", "**/.next/", "**/out/", "**/dist/", "**/coverage/", "**/next-env.d.ts"]),
+  globalIgnores(["**/public/runtime/", ".agentic-web/", "**/node_modules/", "**/.next/", "**/out/", "**/dist/", "**/coverage/", "**/next-env.d.ts"]),
 ]);
