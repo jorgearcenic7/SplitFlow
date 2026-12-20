@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "next dev --port 3001",
     "build": "next build",
-    "build:vercel": "node ../../tools/set-origins.mjs && next build",
+    "build:vercel": "pnpm db:migrate && node ../../tools/set-origins.mjs && next build",
     "start": "next start --port 3001",
     "typecheck": "next typegen && tsc",
     "test": "vitest run",

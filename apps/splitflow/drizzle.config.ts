@@ -6,6 +6,7 @@ export default defineConfig({
   out: "./drizzle",
   casing: "snake_case",
   schemaFilter: ["splitflow"],
-  migrations: { table: "__drizzle_migrations_splitflow" },
+  // Own schema for the migrations table, so the two apps never race to create the shared "drizzle" schema.
+  migrations: { schema: "splitflow_migrations", table: "__drizzle_migrations" },
   dbCredentials: { url: process.env.DATABASE_URL ?? "" },
 });

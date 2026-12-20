@@ -45,7 +45,7 @@ async function connect(): Promise<Db> {
 export async function createLocalDb(dataDir?: string): Promise<Db> {
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const db = drizzlePglite({ client: new PGlite(dataDir), schema, casing: "snake_case" });
-  await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle"), migrationsTable: "__drizzle_migrations_splitflow" });
+  await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle"), migrationsSchema: "splitflow_migrations", migrationsTable: "__drizzle_migrations" });
   await seed(db as unknown as Db);
   return db as unknown as Db;
 }
