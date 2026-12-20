@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "openreceipts",
+      "front_man": "openreceipts_assistant",
+      "aliases": [
+        "openreceipts",
+        "openreceipts_assistant"
+      ],
+      "url": "openreceipts"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}
