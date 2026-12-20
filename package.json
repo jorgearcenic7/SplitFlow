@@ -1,0 +1,20 @@
+{
+  "name": "splitflow-monorepo",
+  "private": true,
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "dev:splitflow": "pnpm --filter @splitflow/splitflow dev",
+    "dev:openbank": "pnpm --filter @splitflow/openbank dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "check": "pnpm typecheck && pnpm test"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3"
+  }
+}
