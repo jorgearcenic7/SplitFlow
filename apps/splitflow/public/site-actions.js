@@ -13,7 +13,7 @@ function page() {
 export function registerActions(actions) {
   actions.register({
     name: "get_my_debts",
-    description: "Read who the visitor is, what they owe in each SplitFlow group (group id, who to pay, amount in cents) and their current payment plan, if any. Changes nothing. Call it before answering about debts or paying, in each turn that needs it: the visitor can also use the page.",
+    description: "Read who the visitor is, their groups with member ids and names, what they owe in each SplitFlow group (group id, who to pay, amount in cents) and their current payment plan, if any. Changes nothing. Call it before answering about debts or paying, in each turn that needs it: the visitor can also use the page.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: () => page().getState(),
@@ -33,5 +33,35 @@ export function registerActions(actions) {
       },
     },
     execute: (args) => page().planPayment(args),
+  });
+  actions.register({
+    name: "propose_receipt_split",
+    description: "Show an OpenReceipts receipt on the group page as a draft expense split by item, for the visitor to review, change and add. Saves nothing. Take receiptId from the request or OpenReceipts' reply, groupId and member ids from website_get_my_debts, and payerId for who paid (the visitor's own id when they paid). In lines, give only the lines that not everyone shared, each with its lineId from OpenReceipts' reply and the member ids who shared it; every other line is shared by everyone. Never pass amounts: SplitFlow reads them from OpenReceipts and splits them in code. Returns each member's share, or ok false with a reason.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["groupId", "receiptId", "payerId"],
+      properties: {
+        groupId: { type: "string", minLength: 1, maxLength: 40, description: "Group id from website_get_my_debts, such as \"rome\"." },
+        receiptId: { type: "string", minLength: 4, maxLength: 64, description: "OpenReceipts receipt id, such as rcp_rome-trattoria." },
+        payerId: { type: "string", minLength: 1, maxLength: 40, description: "Member id of who paid the receipt." },
+        lines: {
+          type: "array",
+          maxItems: 50,
+          description: "Lines not shared by everyone. Leave it out when everyone shared everything.",
+          items: {
+            type: "object",
+            additionalProperties: false,
+            required: ["lineId", "memberIds"],
+            properties: {
+              lineId: { type: "string", minLength: 1, maxLength: 20, description: "Line id from OpenReceipts' reply, such as l4." },
+              memberIds: { type: "array", minItems: 1, maxItems: 20, items: { type: "string", minLength: 1, maxLength: 40 }, description: "Member ids who shared this line." },
+            },
+          },
+        },
+      },
+    },
+    execute: (args) => page().proposeReceiptSplit(args),
   });
 }

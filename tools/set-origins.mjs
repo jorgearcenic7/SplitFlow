@@ -1,6 +1,6 @@
 // Points the agent files at the deployed origins before a build. The committed files use the
-// local origins below; a deployment sets SPLITFLOW_ORIGIN and OPENBANK_ORIGIN (https, no
-// trailing slash) and runs this first. Without them it changes nothing. Safe to run again.
+// local origins below; a deployment sets SPLITFLOW_ORIGIN, OPENBANK_ORIGIN and OPENRECEIPTS_ORIGIN
+// (https, no trailing slash) and runs this first. Without them it changes nothing. Safe to run again.
 // It edits sources only: rebuild splitflow.network.json afterwards with agents:build.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -8,14 +8,16 @@ import { fileURLToPath } from "node:url";
 const LOCAL = {
   SPLITFLOW_ORIGIN: "http://localhost:3000",
   OPENBANK_ORIGIN: "http://127.0.0.1:3001",
+  OPENRECEIPTS_ORIGIN: "http://127.0.0.1:3002",
 };
 
-// Each file and the origin it names: who may call each partner's bridge, and which bank SplitFlow calls.
+// Each file and the origins it names: who may call each partner's bridge, and which partners SplitFlow calls.
 const FILES = {
-  "apps/openbank/public/bridge/bridge-actions.js": "SPLITFLOW_ORIGIN",
-  "apps/openreceipts/public/bridge/bridge-actions.js": "SPLITFLOW_ORIGIN",
-  "apps/splitflow/agents/splitflow.hocon": "OPENBANK_ORIGIN",
-  "apps/splitflow/public/agent-manifest.json": "OPENBANK_ORIGIN",
+  "apps/openbank/public/bridge/bridge-actions.js": ["SPLITFLOW_ORIGIN"],
+  "apps/openreceipts/public/bridge/bridge-actions.js": ["SPLITFLOW_ORIGIN"],
+  "apps/splitflow/agents/splitflow.hocon": ["OPENBANK_ORIGIN", "OPENRECEIPTS_ORIGIN"],
+  "apps/splitflow/public/agent-manifest.json": ["OPENBANK_ORIGIN", "OPENRECEIPTS_ORIGIN"],
+  "apps/splitflow/src/lib/receipts.ts": ["OPENRECEIPTS_ORIGIN"],
 };
 
 function origin(name) {
@@ -27,15 +29,18 @@ function origin(name) {
   return value;
 }
 
-for (const [file, name] of Object.entries(FILES)) {
-  const target = origin(name);
-  if (target === LOCAL[name]) continue;
+for (const [file, names] of Object.entries(FILES)) {
   const path = fileURLToPath(new URL(`../${file}`, import.meta.url));
-  const text = await readFile(path, "utf8");
-  if (!text.includes(LOCAL[name])) {
-    if (text.includes(target)) continue;
-    throw new Error(`${file} does not name ${LOCAL[name]}; expected it or ${target}`);
+  let text = await readFile(path, "utf8");
+  for (const name of names) {
+    const target = origin(name);
+    if (target === LOCAL[name]) continue;
+    if (!text.includes(LOCAL[name])) {
+      if (text.includes(target)) continue;
+      throw new Error(`${file} does not name ${LOCAL[name]}; expected it or ${target}`);
+    }
+    text = text.replaceAll(LOCAL[name], target);
+    console.log(`${file}: ${LOCAL[name]} -> ${target}`);
   }
-  await writeFile(path, text.replaceAll(LOCAL[name], target));
-  console.log(`${file}: ${LOCAL[name]} -> ${target}`);
+  await writeFile(path, text);
 }

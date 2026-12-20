@@ -20,6 +20,7 @@ Set these in **every** project (Production), as origins: `https`, no path, no tr
 | --- | --- |
 | `SPLITFLOW_ORIGIN` | `https://splitflow.vercel.app` |
 | `OPENBANK_ORIGIN` | `https://openbank.vercel.app` |
+| `OPENRECEIPTS_ORIGIN` | `https://openreceipts.vercel.app` |
 
 They are public URLs, not secrets. Use the production domain, not a per-deployment preview URL.
 
@@ -36,14 +37,16 @@ builds, so a build fails loudly if the database is unreachable. Each app keeps i
 
 ## What the build does
 
-The committed agent files name the local origins (`http://localhost:3000`, `http://127.0.0.1:3001`).
+The committed agent files name the local origins (`http://localhost:3000`, `http://127.0.0.1:3001`,
+`http://127.0.0.1:3002`).
 `build:vercel` runs [`tools/set-origins.mjs`](../tools/set-origins.mjs) first, which replaces them with the
 variables above in:
 
 - `apps/openbank/public/bridge/bridge-actions.js` (`CALLERS`: who may call OpenBank's bridge)
 - `apps/openreceipts/public/bridge/bridge-actions.js` (`CALLERS`: who may call OpenReceipts' bridge)
-- `apps/splitflow/agents/splitflow.hocon` (`tools`, `link_labels`: the partner SplitFlow calls)
+- `apps/splitflow/agents/splitflow.hocon` (`tools`, `link_labels`: the partners SplitFlow calls)
 - `apps/splitflow/public/agent-manifest.json` (`allowed_peers`)
+- `apps/splitflow/src/lib/receipts.ts` (`OPENRECEIPTS_ORIGIN`: where the page reads receipts)
 
 SplitFlow's build then fetches agentic-web and rebuilds `splitflow.network.json` with `agents:build`, so the
 generated file is never edited by hand. Nothing is committed back.

@@ -7,6 +7,7 @@ import { notFound } from "next/navigation";
 import { AddExpenseForm } from "@/components/AddExpenseForm";
 import { askAssistant } from "@/components/Assistant";
 import { LoadState } from "@/components/LoadState";
+import { ReceiptSplit } from "@/components/ReceiptSplit";
 import { Balance, BalanceSummary } from "@/components/Money";
 import { groupBalances, groupTotal, memberName } from "@/lib/groups";
 import { useStore } from "@/lib/store";
@@ -155,6 +156,8 @@ export function GroupView({ groupId }: { groupId: string }) {
           ))}
         </ul>
       </section>
+
+      <ReceiptSplit group={group} onAdd={(expense) => addExpense(group.id, expense)} />
 
       <AddExpenseForm group={group} onAdd={(expense) => addExpense(group.id, expense)} />
     </div>
