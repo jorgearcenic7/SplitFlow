@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "openbank",
+      "front_man": "openbank_assistant",
+      "aliases": [
+        "openbank",
+        "openbank_assistant"
+      ],
+      "url": "openbank"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

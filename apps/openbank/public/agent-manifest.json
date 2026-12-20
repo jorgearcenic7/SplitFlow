@@ -1,0 +1,77 @@
+{
+  "brand": "OpenBank Assistant",
+  "networks": [
+    {
+      "name": "openbank",
+      "front_man": "openbank_assistant",
+      "hocon": "./openbank.network.json",
+      "description": "Check the synthetic demo balance and send a payment you confirm in OpenBank's own window.",
+      "tags": [
+        "agentified-website",
+        "bank",
+        "synthetic-data"
+      ],
+      "sample_queries": [
+        "What is the demo account balance?",
+        "Pay 50 euros for intent intent-demo-01 and keep at least 30 euros.",
+        "Can I get a loan?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "OpenBank calls no partner sites. Partners may run this network and use the bridge actions it shares with them."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "openbank",
+    "front_man": "openbank_assistant",
+    "available": false,
+    "reason": "No public MCP facade."
+  },
+  "theme": {
+    "primary": "#0f766e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "openbank",
+        "front_man": "openbank_assistant",
+        "aliases": [
+          "openbank",
+          "openbank_assistant"
+        ],
+        "url": "openbank"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_demo_balance",
+      "authorize_transfer"
+    ]
+  }
+}
