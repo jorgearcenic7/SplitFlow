@@ -60,7 +60,7 @@ receipt-to-bank-movement matches (see its [README](../apps/openreceipts/README.m
 
 | Agent | Tools | AI contributes | Final word |
 | --- | --- | --- | --- |
-| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, settlement planner, OpenBank network | Intent, delegation, explanation | Schemas and runtime |
+| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, `website_propose_receipt_split`, settlement planner, OpenBank and OpenReceipts networks | Intent, delegation, explanation; who shared each receipt line | Schemas and runtime; per-item split in `packages/domain`, reviewed by the visitor |
 | Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
 | OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, payments agent | Map the request to bank actions | Bank API |
 | OpenBank payments (`openbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
