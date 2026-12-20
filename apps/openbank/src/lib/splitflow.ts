@@ -8,7 +8,7 @@ const INTENT_ID = /^pi_[A-Za-z0-9-]{1,64}$/;
 const TIMEOUT_MS = 5000;
 
 /** SplitFlow's base URL, for server-to-server calls. */
-function splitflowUrl(): string {
+export function splitflowOrigin(): string {
   const url = process.env.SPLITFLOW_ORIGIN;
   if (url) return url;
   if (process.env.VERCEL) {
@@ -41,7 +41,7 @@ export async function verifyIntent(id: string): Promise<IntentLookup> {
   }
   let response: Response;
   try {
-    response = await fetch(new URL(`/api/v1/internal/intents/${id}`, splitflowUrl()), {
+    response = await fetch(new URL(`/api/v1/internal/intents/${id}`, splitflowOrigin()), {
       headers: { authorization: `Bearer ${s2sSecret()}` },
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),

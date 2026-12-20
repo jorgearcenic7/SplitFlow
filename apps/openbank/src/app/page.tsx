@@ -16,8 +16,14 @@ export default async function HomePage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-4xl font-bold">OpenBank</h1>
         <p className="text-slate-600">
-          A simulated bank. <strong>All accounts, people and money here are synthetic demo data.</strong>
+          A simulated bank. <strong>All accounts, people and money here are synthetic demo data.</strong> Only you see
+          your demo balances.
         </p>
+        <form method="post" action="/api/v1/demo/reset">
+          <button type="submit" className="rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-700 hover:bg-slate-100">
+            Reset demo
+          </button>
+        </form>
       </header>
 
       {accounts.map((account) => {
