@@ -40,8 +40,30 @@ export async function getDemoBalance() {
     holder: snapshot.holder,
     balance: formatCents(snapshot.balance_cents),
     balanceCents: snapshot.balance_cents,
+    accountId: snapshot.account_id,
     snapshotId: snapshot.snapshot_id,
     expiresAt: snapshot.expires_at,
+    synthetic: true,
+  };
+}
+
+/** The demo payer's card payments, newest first. Throws when the bank cannot be read. */
+export async function listDemoTransactions() {
+  const { holder, accountId } = await getDemoBalance();
+  const response = await fetch(new URL(`accounts/${encodeURIComponent(accountId)}/transactions`, API));
+  if (!response.ok) {
+    throw new Error(`OpenBank answered ${response.status}.`);
+  }
+  const body = await response.json();
+  return {
+    holder,
+    transactions: body.transactions.map((t) => ({
+      id: t.id,
+      date: t.booked_at.slice(0, 10),
+      description: t.description,
+      amount: formatCents(t.amount_cents),
+      amountCents: t.amount_cents,
+    })),
     synthetic: true,
   };
 }
@@ -98,6 +120,17 @@ export function balanceAction() {
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: getDemoBalance,
+  };
+}
+
+/** The card payments read, shared by the page's actions and the bridge. */
+export function transactionsAction() {
+  return {
+    name: "list_transactions",
+    description: "List the synthetic demo account's card payments at OpenBank, newest first: transaction id (tx_...), date, description and amount in cents. Changes nothing. Partners import a payment by its transaction id; the amount always comes from OpenBank.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: listDemoTransactions,
   };
 }
 
