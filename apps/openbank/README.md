@@ -45,4 +45,5 @@ pnpm dev:openbank    # then open http://127.0.0.1:3001
 node .agentic-web/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:3001/openbank --origin http://localhost:3000
 ```
 
-Before deploying, add SplitFlow's production origin to `CALLERS` in `public/bridge/bridge-actions.js`.
+Deployed builds set `CALLERS` in `public/bridge/bridge-actions.js` from `SPLITFLOW_ORIGIN`: see
+[docs/DEPLOY.md](../../docs/DEPLOY.md).

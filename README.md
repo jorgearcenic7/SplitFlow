@@ -60,7 +60,7 @@ pnpm check          # lint, typecheck and unit tests
 pnpm build
 ```
 
-Local AI and conformance setup: [docs/AI_SETUP.md](docs/AI_SETUP.md).
+Local AI and conformance setup: [docs/AI_SETUP.md](docs/AI_SETUP.md). Deploying to Vercel: [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Documentation
 
@@ -68,6 +68,7 @@ Local AI and conformance setup: [docs/AI_SETUP.md](docs/AI_SETUP.md).
 | --- | --- |
 | [docs/PRODUCT.md](docs/PRODUCT.md) | Problem, demo flow, scope (P0/P1/P2), screens |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Stack, monorepo, API, data model, agents, manifest |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | Vercel projects, environment variables, live conformance check |
 | [docs/DOMAIN.md](docs/DOMAIN.md) | Money rules: cents, splits, balances, settlement plan, payment states, ledger |
 | [docs/HACKATHON.md](docs/HACKATHON.md) | Rules, conformance check, judging, deliverables, organizer FAQ |
 | [docs/SECURITY.md](docs/SECURITY.md) | Keys, sessions, bridge, prompt injection, failure handling |
