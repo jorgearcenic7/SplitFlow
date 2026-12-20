@@ -11,6 +11,9 @@ const PUBLIC_AGENT_FILES = [
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@splitflow/domain"],
+  // Root AGENTS.md is the single source of assistant rules; stop `next dev` writing per-app copies.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       ...PUBLIC_AGENT_FILES.map((source) => ({
