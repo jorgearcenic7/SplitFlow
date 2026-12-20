@@ -5,7 +5,7 @@
       "name": "splitflow",
       "front_man": "splitflow_assistant",
       "hocon": "./splitflow.network.json",
-      "description": "See what you owe in your groups and pay it through OpenBank, confirmed in OpenBank's own window.",
+      "description": "See what you owe in your groups, import your OpenBank card payments as expenses and pay through OpenBank, confirmed in OpenBank's own window.",
       "tags": [
         "agentified-website",
         "shared-expenses",
@@ -13,6 +13,7 @@
       ],
       "sample_queries": [
         "What do I owe?",
+        "Import my OpenBank card payments into the Trip to Rome.",
         "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
         "Pay the planned payment with OpenBank.",
         "Can you lend me money?"
@@ -74,7 +75,8 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_my_debts",
-      "plan_payment"
+      "plan_payment",
+      "import_expense"
     ]
   }
 }

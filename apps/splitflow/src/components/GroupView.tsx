@@ -148,6 +148,7 @@ export function GroupView({ groupId }: { groupId: string }) {
                 <p className="font-medium">{e.description}</p>
                 <p className="text-sm text-slate-500">
                   Paid by {memberName(group, e.payerId)} · split between {e.shares.filter((s) => s.cents > 0).length}
+                  {e.bankTxId && " · imported from OpenBank"}
                 </p>
               </div>
               <span className="font-semibold tabular-nums">{formatCents(e.amountCents)}</span>
