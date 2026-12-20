@@ -13,5 +13,6 @@ export {
   suggestTransfers,
   type Balances,
   type Expense,
+  type Payment,
   type Transfer,
 } from "./balances";
