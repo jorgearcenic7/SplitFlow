@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createLocalDb, type Db } from "@/db/client";
 import { DEMO_PAYEE_MEMBER, DEMO_PAYER_MEMBER, ensureSession } from "@/db/seed";
-import { Bank, type PaymentIntent } from "./bank";
+import { Bank, findTransferByIntent, type PaymentIntent } from "./bank";
 
 const intent: PaymentIntent = {
   id: "pi_demo-01",
@@ -38,6 +38,19 @@ describe("Bank.transfer", () => {
     await ensureSession(db, SESSION);
     expect(await bank.listAccounts()).toHaveLength(2);
     expect(await new Bank(db, OTHER_SESSION).listAccounts()).toEqual([]);
+  });
+
+  it("finds the transfer that paid an intent, with member ids, for SplitFlow's reconciliation", async () => {
+    expect(await findTransferByIntent(db, intent.id)).toBeNull();
+    const result = await bank.transfer(intent, "key-1");
+    if (!result.ok) throw new Error(result.message);
+
+    expect(await findTransferByIntent(db, intent.id)).toMatchObject({
+      transferId: result.transfer.id,
+      amountCents: 5000,
+      fromMemberId: "mario",
+      toMemberId: "jorge",
+    });
   });
 
   it("pays from the visitor's own session only", async () => {

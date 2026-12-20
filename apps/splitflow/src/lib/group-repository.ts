@@ -1,7 +1,7 @@
 import { assertCents } from "@splitflow/domain";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { expenseShares, expenses, groupMembers, groups } from "@/db/schema";
+import { expenseShares, expenses, groupMembers, groups, settlements } from "@/db/schema";
 import type { Group, GroupExpense, NewExpense } from "./groups";
 
 export type AddExpenseResult = { ok: true; group: Group } | { ok: false; code: "NOT_FOUND" | "RULE_BROKEN"; message: string };
@@ -69,7 +69,7 @@ function checkExpense(group: Group, { description, payerId, amountCents, shares 
 async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((g) => g.id);
-  const [members, expenseRows, shareRows] = await Promise.all([
+  const [members, expenseRows, shareRows, settlementRows] = await Promise.all([
     db.select().from(groupMembers).where(inArray(groupMembers.groupId, ids)).orderBy(asc(groupMembers.position)),
     db.select().from(expenses).where(inArray(expenses.groupId, ids)).orderBy(asc(expenses.seq)),
     db
@@ -77,6 +77,7 @@ async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
       .from(expenseShares)
       .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
       .where(inArray(expenses.groupId, ids)),
+    db.select().from(settlements).where(inArray(settlements.groupId, ids)).orderBy(asc(settlements.createdAt)),
   ]);
 
   return rows.map((g) => ({
@@ -95,5 +96,8 @@ async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
           shares: shareRows.filter((s) => s.expenseId === e.id).map((s) => ({ memberId: s.memberId, cents: s.cents })),
         }),
       ),
+    payments: settlementRows
+      .filter((p) => p.groupId === g.id)
+      .map((p) => ({ fromId: p.fromId, toId: p.toId, cents: p.amountCents })),
   }));
 }

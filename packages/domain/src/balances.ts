@@ -16,7 +16,14 @@ export interface Transfer {
   cents: Cents;
 }
 
-export function computeBalances(memberIds: readonly MemberId[], expenses: readonly Expense[]): Balances {
+/** Money already paid from one member to another to settle a debt, such as a bank transfer. */
+export type Payment = Transfer;
+
+export function computeBalances(
+  memberIds: readonly MemberId[],
+  expenses: readonly Expense[],
+  payments: readonly Payment[] = [],
+): Balances {
   const balances: Balances = new Map(memberIds.map((id) => [id, 0]));
   const add = (id: MemberId, cents: Cents) => {
     const current = balances.get(id);
@@ -32,6 +39,12 @@ export function computeBalances(memberIds: readonly MemberId[], expenses: readon
     }
     add(payerId, amountCents);
     shares.forEach(({ memberId, cents }) => add(memberId, -cents));
+  }
+  // A payment settles part of a debt: the payer owes that much less, the payee is owed that much less.
+  for (const { fromId, toId, cents } of payments) {
+    assertCents(cents);
+    add(fromId, cents);
+    add(toId, -cents);
   }
   return balances;
 }

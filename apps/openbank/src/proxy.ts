@@ -15,6 +15,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages and the API. Not static files such as the bridge and runtime, and not the health check.
-  matcher: ["/((?!_next/|api/health|.*\\.).*)"],
+  // Pages and the visitor-facing API. Not static files such as the bridge and runtime, nor the S2S API.
+  matcher: ["/((?!_next/|api/v1/internal/|api/health|.*\\.).*)"],
 };

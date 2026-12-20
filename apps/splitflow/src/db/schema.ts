@@ -82,3 +82,19 @@ export const paymentIntents = splitflow.table("payment_intents", {
   createdAt: createdAt(),
   expiresAt: timestamp({ withTimezone: true }).notNull(),
 });
+
+/** A payment intent the bank confirmed it paid (S2S). Counts in the group's balances; applied once per intent. */
+export const settlements = splitflow.table("settlements", {
+  intentId: text()
+    .primaryKey()
+    .references(() => paymentIntents.id, { onDelete: "cascade" }),
+  groupId: text()
+    .notNull()
+    .references(() => groups.id, { onDelete: "cascade" }),
+  fromId: text().notNull(),
+  toId: text().notNull(),
+  amountCents: cents(),
+  /** OpenBank's transfer id. */
+  transferRef: text().notNull().unique(),
+  createdAt: createdAt(),
+});

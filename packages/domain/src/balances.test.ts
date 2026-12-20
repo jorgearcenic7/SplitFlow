@@ -10,6 +10,17 @@ const romeTrip: Expense[] = [
 ];
 
 describe("computeBalances", () => {
+  it("counts a settled payment: Mario pays Jorge 50 of 120", () => {
+    const balances = computeBalances(members, romeTrip, [{ fromId: "mario", toId: "jorge", cents: 5000 }]);
+    expect(balances.get("mario")).toBe(-7000);
+    expect(balances.get("jorge")).toBe(7000);
+    expect(suggestTransfers(balances)).toEqual([{ fromId: "mario", toId: "jorge", cents: 7000 }]);
+  });
+
+  it("refuses a payment in fractional cents", () => {
+    expect(() => computeBalances(members, romeTrip, [{ fromId: "mario", toId: "jorge", cents: 0.5 }])).toThrow();
+  });
+
   it("matches the Rome demo: +120, 0, -120", () => {
     expect(Object.fromEntries(computeBalances(members, romeTrip))).toEqual({
       jorge: 12000,

@@ -1,4 +1,4 @@
-import { splitEqually, type Expense, type MemberId } from "@splitflow/domain";
+import { computeBalances, splitEqually, type Balances, type Expense, type MemberId, type Payment } from "@splitflow/domain";
 
 export interface Member {
   id: MemberId;
@@ -20,6 +20,8 @@ export interface Group {
   version: number;
   members: Member[];
   expenses: GroupExpense[];
+  /** Payments the bank confirmed, which settle part of the debts. */
+  payments: Payment[];
 }
 
 const romeMembers: Member[] = [
@@ -48,6 +50,7 @@ export const DEMO_GROUPS: Group[] = [
       demoExpense("rome-dinners", "Dinners", "gonzalo", 24000, romeIds),
       demoExpense("rome-museums", "Vatican Museums tickets", "mario", 12000, romeIds),
     ],
+    payments: [],
   },
   {
     id: "flat",
@@ -58,6 +61,7 @@ export const DEMO_GROUPS: Group[] = [
       demoExpense("flat-groceries", "Groceries", "gonzalo", 8640, flatIds),
       demoExpense("flat-internet", "Internet, December", "jorge", 3999, flatIds),
     ],
+    payments: [],
   },
 ];
 
@@ -67,4 +71,13 @@ export function memberName(group: Group, id: MemberId): string {
 
 export function groupTotal(group: Group): number {
   return group.expenses.reduce((sum, e) => sum + e.amountCents, 0);
+}
+
+/** Who owes whom in the group, after expenses and confirmed payments. */
+export function groupBalances(group: Group): Balances {
+  return computeBalances(
+    group.members.map((m) => m.id),
+    group.expenses,
+    group.payments,
+  );
 }
