@@ -4,7 +4,7 @@ import { apiError, isSameOrigin } from "@/lib/http";
 import { visitorDemo } from "@/lib/visitor";
 
 /** Only names, fixed outcomes and a host: never arguments, results, chat text or keys. */
-const Body = z.discriminatedUnion("kind", [
+const Event = z.discriminatedUnion("kind", [
   z.object({
     kind: z.literal("tool"),
     tool: z.string().regex(/^[a-z0-9_]{1,64}$/),
@@ -17,21 +17,21 @@ const Body = z.discriminatedUnion("kind", [
     allowed: z.boolean(),
   }),
 ]);
+const Body = z.object({ events: z.array(Event).min(1).max(20) });
 
-/** The page reports what the agent runtime did in this visitor's browser (public/site.js). */
+/** The page reports, at the end of each turn, what the agent runtime did in this visitor's browser (public/site.js). */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
     return apiError("FORBIDDEN", "Agent activity is reported by SplitFlow's own page only.");
   }
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) {
-    return apiError("INVALID_REQUEST", "Expected a tool call or a consent decision.");
+    return apiError("INVALID_REQUEST", "Expected events: up to 20 tool calls or consent decisions.");
   }
-  const report = body.data;
-  const event = report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed);
-  if (event) {
-    const { db, sessionId } = await visitorDemo();
-    await recordReported(db, sessionId, event);
+  const { db, sessionId } = await visitorDemo();
+  for (const report of body.data.events) {
+    const event = report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed);
+    if (event) await recordReported(db, sessionId, event);
   }
   return new Response(null, { status: 204 });
 }

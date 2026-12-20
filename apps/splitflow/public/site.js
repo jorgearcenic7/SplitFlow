@@ -22,14 +22,25 @@ function focusConsentCard() {
   title.focus();
 }
 
-/** Tells SplitFlow what the runtime did, for /agent-activity: names and outcomes only, never text or keys. */
+// What the runtime did, for /agent-activity: names and outcomes only, never text or keys. Sent
+// when the turn ends, so nothing leaves the page while an action or a question is still open.
+const MAX_BATCH = 20;
+let pending = [];
+
 function report(event) {
-  fetch("/api/v1/agent-activity", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(event),
-    keepalive: true,
-  }).catch(() => {});
+  pending.push(event);
+}
+
+function flushReports() {
+  while (pending.length > 0) {
+    const events = pending.splice(0, MAX_BATCH);
+    fetch("/api/v1/agent-activity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ events }),
+      keepalive: true,
+    }).catch(() => {});
+  }
 }
 
 /** A website action's receipt status, or "done" for agent and partner calls. */
@@ -44,6 +55,7 @@ function reportToolCalls(trace) {
     if (span.kind === "tool" && span.phase === "end" && typeof span.tool === "string") {
       report({ kind: "tool", tool: span.tool, outcome: toolOutcome(span) });
     }
+    if (span.kind === "run" && span.phase === "end") flushReports();
   });
 }
 
@@ -57,6 +69,7 @@ async function start() {
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
     reportToolCalls(engine.trace);
+    addEventListener("pagehide", flushReports);
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {
       const answer = defaultConsent(info);
