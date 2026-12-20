@@ -1,6 +1,6 @@
-import { asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import type { Cents } from "@splitflow/domain";
-import { getDb, type Db } from "@/db/client";
+import type { Db } from "@/db/client";
 import { accounts, ledgerEntries, transfers } from "@/db/schema";
 
 export type Account = typeof accounts.$inferSelect;
@@ -51,19 +51,29 @@ export type TransferResult =
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
- * The bank's double-entry ledger in Postgres. A transfer pays one verified SplitFlow intent,
- * in one transaction: every check runs before any change, so a refused transfer leaves no trace.
+ * The bank's double-entry ledger in Postgres, as one visitor's demo session sees it. A transfer pays
+ * one verified SplitFlow intent, in one transaction: every check runs before any change, so a refused
+ * transfer leaves no trace.
  */
 export class Bank {
-  constructor(private readonly db: Db) {}
+  constructor(
+    private readonly db: Db,
+    private readonly sessionId: string,
+  ) {}
 
   async getAccount(id: string): Promise<Account | undefined> {
-    const [account] = await this.db.select().from(accounts).where(eq(accounts.id, id));
+    const [account] = await this.db.select().from(accounts).where(and(eq(accounts.sessionId, this.sessionId), eq(accounts.id, id)));
+    return account;
+  }
+
+  /** The account linked to a SplitFlow member in this session. */
+  async getMemberAccount(memberId: string): Promise<Account | undefined> {
+    const [account] = await this.db.select().from(accounts).where(this.memberIs(memberId));
     return account;
   }
 
   listAccounts(): Promise<Account[]> {
-    return this.db.select().from(accounts).orderBy(asc(accounts.id));
+    return this.db.select().from(accounts).where(eq(accounts.sessionId, this.sessionId)).orderBy(asc(accounts.holder));
   }
 
   /** Ledger entries of one account, newest first. */
@@ -151,9 +161,9 @@ export class Bank {
       return { ok: false, code: "INVALID_REQUEST", message: "The payer and the payee must be different people." };
     }
 
-    const payer = db.select().from(accounts).where(eq(accounts.splitflowMemberId, intent.payerMemberId));
+    const payer = db.select().from(accounts).where(this.memberIs(intent.payerMemberId));
     const [from] = lock ? await payer.for("update") : await payer;
-    const [to] = await db.select().from(accounts).where(eq(accounts.splitflowMemberId, intent.payeeMemberId));
+    const [to] = await db.select().from(accounts).where(this.memberIs(intent.payeeMemberId));
     if (!from || !to) {
       return { ok: false, code: "ACCOUNT_NOT_FOUND", message: "The payer or the payee has no OpenBank account." };
     }
@@ -170,8 +180,8 @@ export class Bank {
     }
     return { ok: true, from, to, balanceAfterCents };
   }
-}
 
-export async function getBank(): Promise<Bank> {
-  return new Bank(await getDb());
+  private memberIs(memberId: string) {
+    return and(eq(accounts.sessionId, this.sessionId), eq(accounts.splitflowMemberId, memberId));
+  }
 }

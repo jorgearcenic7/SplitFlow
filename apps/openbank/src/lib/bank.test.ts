@@ -1,6 +1,6 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createLocalDb, type Db } from "@/db/client";
-import { DEMO_PAYEE_ID, DEMO_PAYER_ID, seed } from "@/db/seed";
+import { DEMO_PAYEE_MEMBER, DEMO_PAYER_MEMBER, ensureSession } from "@/db/seed";
 import { Bank, type PaymentIntent } from "./bank";
 
 const intent: PaymentIntent = {
@@ -13,18 +13,41 @@ const intent: PaymentIntent = {
   expiresAt: new Date(Date.now() + 5 * 60 * 1000),
 };
 
+const SESSION = "00000000-0000-4000-8000-000000000001";
+const OTHER_SESSION = "00000000-0000-4000-8000-000000000002";
+
 describe("Bank.transfer", () => {
   let db: Db;
   let bank: Bank;
+  let DEMO_PAYER_ID: string;
+  let DEMO_PAYEE_ID: string;
 
   beforeAll(async () => {
     db = await createLocalDb();
   });
 
   beforeEach(async () => {
-    await db.execute("TRUNCATE bank.ledger_entries, bank.transfers, bank.accounts");
-    await seed(db);
-    bank = new Bank(db);
+    await db.execute("TRUNCATE bank.demo_sessions CASCADE");
+    await ensureSession(db, SESSION);
+    bank = new Bank(db, SESSION);
+    DEMO_PAYER_ID = (await bank.getMemberAccount(DEMO_PAYER_MEMBER))!.id;
+    DEMO_PAYEE_ID = (await bank.getMemberAccount(DEMO_PAYEE_MEMBER))!.id;
+  });
+
+  it("opens one pair of demo accounts per session", async () => {
+    await ensureSession(db, SESSION);
+    expect(await bank.listAccounts()).toHaveLength(2);
+    expect(await new Bank(db, OTHER_SESSION).listAccounts()).toEqual([]);
+  });
+
+  it("pays from the visitor's own session only", async () => {
+    await ensureSession(db, OTHER_SESSION);
+    const other = new Bank(db, OTHER_SESSION);
+    expect((await other.transfer(intent, "key-1")).ok).toBe(true);
+
+    expect((await other.getMemberAccount(DEMO_PAYER_MEMBER))?.balanceCents).toBe(3000);
+    expect((await bank.getAccount(DEMO_PAYER_ID))?.balanceCents).toBe(8000);
+    expect(await other.getAccount(DEMO_PAYER_ID)).toBeUndefined();
   });
 
   it("pays the demo case down to the reserve: 80 - 50 leaves 30", async () => {

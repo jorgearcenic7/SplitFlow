@@ -1,8 +1,9 @@
-import { DEMO_PAYER_ID } from "@/db/seed";
-import { getBank } from "@/lib/bank";
+import { DEMO_PAYER_MEMBER } from "@/db/seed";
 import { apiError } from "@/lib/http";
+import { getBank } from "@/lib/visitor";
 
-const SCENARIOS: Record<string, string> = { rome: DEMO_PAYER_ID };
+/** Scenario id → the SplitFlow member whose balance it reads. */
+const SCENARIOS: Record<string, string> = { rome: DEMO_PAYER_MEMBER };
 const SNAPSHOT_TTL_MS = 5 * 60 * 1000;
 
 /**
@@ -11,8 +12,8 @@ const SNAPSHOT_TTL_MS = 5 * 60 * 1000;
  */
 export async function GET(_request: Request, { params }: RouteContext<"/api/v1/demo/snapshots/[scenarioId]">) {
   const { scenarioId } = await params;
-  const accountId = SCENARIOS[scenarioId];
-  const account = accountId && (await (await getBank()).getAccount(accountId));
+  const memberId = SCENARIOS[scenarioId];
+  const account = memberId && (await (await getBank()).getMemberAccount(memberId));
   if (!account) {
     return apiError("NOT_FOUND", "Unknown demo scenario.");
   }

@@ -7,7 +7,6 @@ import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
 import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
-import { seed } from "./seed";
 
 export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
@@ -31,9 +30,7 @@ export function getDb(): Promise<Db> {
 async function connect(): Promise<Db> {
   const url = process.env.DATABASE_URL;
   if (url) {
-    const db = drizzleNeon({ client: new Pool({ connectionString: url }), schema, casing: "snake_case" }) as unknown as Db;
-    await seed(db);
-    return db;
+    return drizzleNeon({ client: new Pool({ connectionString: url }), schema, casing: "snake_case" }) as unknown as Db;
   }
   if (process.env.VERCEL) {
     throw new Error("DATABASE_URL is required on Vercel.");
@@ -41,11 +38,10 @@ async function connect(): Promise<Db> {
   return createLocalDb(LOCAL_DATA_DIR);
 }
 
-/** An embedded database with migrations and seed applied. No dataDir means in memory (tests). */
+/** An embedded database with migrations applied. No dataDir means in memory (tests). */
 export async function createLocalDb(dataDir?: string): Promise<Db> {
   if (dataDir) mkdirSync(dataDir, { recursive: true });
   const db = drizzlePglite({ client: new PGlite(dataDir), schema, casing: "snake_case" });
   await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle"), migrationsTable: "__drizzle_migrations_bank" });
-  await seed(db as unknown as Db);
   return db as unknown as Db;
 }
