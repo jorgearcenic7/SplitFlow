@@ -14,6 +14,9 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@splitflow/domain"],
   // PGlite (local database) loads its own WebAssembly files, so Next.js must not bundle it.
   serverExternalPackages: ["@electric-sql/pglite"],
+  // Root AGENTS.md is the single source of assistant rules; stop `next dev` writing per-app copies.
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     return [
       ...PUBLIC_AGENT_FILES.map((source) => ({

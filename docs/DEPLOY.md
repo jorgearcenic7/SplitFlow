@@ -1,0 +1,55 @@
+# Deploy
+
+SplitFlow and OpenBank are two Vercel projects from this repository, each on its own HTTPS origin.
+
+## Vercel projects
+
+| Setting | SplitFlow | OpenBank |
+| --- | --- | --- |
+| Root Directory | `apps/splitflow` | `apps/openbank` |
+| Framework | Next.js (from `vercel.json`) | Next.js (from `vercel.json`) |
+| Build Command | `pnpm build:vercel` (from `vercel.json`) | `pnpm build:vercel` (from `vercel.json`) |
+| Install Command | default (`pnpm install`) | default (`pnpm install`) |
+| Include files outside the Root Directory | on (default) | on (default) |
+
+## Environment variables
+
+Set both in **both** projects (Production), as origins: `https`, no path, no trailing slash.
+
+| Name | Example |
+| --- | --- |
+| `SPLITFLOW_ORIGIN` | `https://splitflow.vercel.app` |
+| `OPENBANK_ORIGIN` | `https://openbank.vercel.app` |
+
+They are public URLs, not secrets. Use the production domain, not a per-deployment preview URL.
+
+OpenBank also uses `SPLITFLOW_ORIGIN` to verify payment intents with SplitFlow's backend. Secrets, server only:
+
+| Name | Project | What |
+| --- | --- | --- |
+| `DATABASE_URL` | both | Neon Postgres connection string (the Vercel Neon integration sets it). Each app uses its own schema. |
+| `S2S_SECRET` | both, same value | Bearer token OpenBank sends to SplitFlow's `/api/v1/internal/intents/:id`. Generate with `openssl rand -hex 32`. |
+
+On Vercel the apps refuse to start without them. After the first deploy, and after each schema change, apply the
+migrations once: `DATABASE_URL=... pnpm --filter @splitflow/<app> db:migrate`.
+
+## What the build does
+
+The committed agent files name the local origins (`http://localhost:3000`, `http://127.0.0.1:3001`).
+`build:vercel` runs [`tools/set-origins.mjs`](../tools/set-origins.mjs) first, which replaces them with the
+variables above in:
+
+- `apps/openbank/public/bridge/bridge-actions.js` (`CALLERS`: who may call OpenBank's bridge)
+- `apps/splitflow/agents/splitflow.hocon` (`tools`, `link_labels`: the partner SplitFlow calls)
+- `apps/splitflow/public/agent-manifest.json` (`allowed_peers`)
+
+SplitFlow's build then fetches agentic-web and rebuilds `splitflow.network.json` with `agents:build`, so the
+generated file is never edited by hand. Nothing is committed back.
+
+## Check the live sites
+
+```bash
+pnpm agents:fetch
+node .agentic-web/conformance/check_site.mjs https://<splitflow-domain>/
+node .agentic-web/conformance/check_site.mjs https://<openbank-domain>/
+```

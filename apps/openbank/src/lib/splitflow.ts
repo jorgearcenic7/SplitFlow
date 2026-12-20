@@ -9,10 +9,10 @@ const TIMEOUT_MS = 5000;
 
 /** SplitFlow's base URL, for server-to-server calls. */
 function splitflowUrl(): string {
-  const url = process.env.SPLITFLOW_URL;
+  const url = process.env.SPLITFLOW_ORIGIN;
   if (url) return url;
   if (process.env.VERCEL) {
-    throw new Error("SPLITFLOW_URL is required on Vercel.");
+    throw new Error("SPLITFLOW_ORIGIN is required on Vercel.");
   }
   return "http://localhost:3000";
 }

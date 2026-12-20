@@ -1,6 +1,6 @@
 // The transfer a partner's assistant asks for. It runs in OpenBank's own window: the
 // visitor sees what will happen and confirms or cancels here, never in the partner's chat.
-import { createTransfer, formatCents, getPaymentIntent } from "./bank-api.js";
+import { TRANSFER_INPUT_SCHEMA, createTransfer, formatCents, getPaymentIntent } from "./bank-api.js";
 
 export class TransferWindow {
   static definition(callers) {
@@ -11,18 +11,7 @@ export class TransferWindow {
       availability: "bridge",
       callerOrigins: callers,
       confirmsInWindow: true,
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["intentId"],
-        properties: {
-          intentId: {
-            type: "string",
-            pattern: "^pi_[A-Za-z0-9-]{1,64}$",
-            description: "SplitFlow payment intent id from the request, such as pi_6f1c2a.",
-          },
-        },
-      },
+      inputSchema: TRANSFER_INPUT_SCHEMA,
       execute: TransferWindow.start,
     };
   }

@@ -6,6 +6,20 @@ const API = new URL("../api/v1/", import.meta.url);
 /** Synthetic demo scenario whose payer the bridge reads. */
 export const DEMO_SCENARIO = "rome";
 
+/** What a transfer action takes, both in OpenBank's page and through the bridge: only the intent id. */
+export const TRANSFER_INPUT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["intentId"],
+  properties: {
+    intentId: {
+      type: "string",
+      pattern: "^pi_[A-Za-z0-9-]{1,64}$",
+      description: "SplitFlow payment intent id from the request, such as pi_6f1c2a.",
+    },
+  },
+};
+
 const money = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
 
 /** Formats integer cents for people, such as "€80.00". */
@@ -82,5 +96,35 @@ export function balanceAction() {
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: getDemoBalance,
+  };
+}
+
+/**
+ * The transfer for OpenBank's own page. The visitor is already on the bank, so the
+ * runtime's confirmation dialog for an irreversible action is the bank's confirmation.
+ */
+export function pageTransferAction() {
+  return {
+    name: "authorize_transfer",
+    description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. OpenBank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with OpenBank's reason, such as an expired intent or the reserve.",
+    effect: "irreversible",
+    inputSchema: TRANSFER_INPUT_SCHEMA,
+    execute: payFromPage,
+  };
+}
+
+async function payFromPage(args) {
+  const result = await createTransfer(args.intentId, crypto.randomUUID());
+  if (!result.ok) return result;
+  const { transfer } = result;
+  const after = await getDemoBalance().catch(() => null);
+  return {
+    ok: true,
+    transferId: transfer.id,
+    amount: formatCents(transfer.amount_cents),
+    balanceAfter: after?.balance ?? "unknown, reload the page to see it",
+    intentId: transfer.intent_id,
+    synthetic: true,
+    note: "Paid. The visitor confirmed it on OpenBank. Reload the page to see the new balance in the accounts.",
   };
 }

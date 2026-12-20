@@ -1,4 +1,5 @@
 import { formatCents } from "@splitflow/domain";
+import { Assistant } from "@/components/Assistant";
 import { getBank } from "@/lib/bank";
 
 // Balances change with every transfer, so never serve a cached render.
@@ -56,6 +57,8 @@ export default async function HomePage() {
           </section>
         );
       })}
+
+      <Assistant />
     </main>
   );
 }
