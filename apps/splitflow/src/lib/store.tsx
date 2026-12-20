@@ -3,6 +3,7 @@
 import type { Cents, MemberId } from "@splitflow/domain";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, NewExpense } from "./groups";
+import { draftReceipt, draftSummary, fetchReceipt, type DraftResult, type ReceiptDraft } from "./receipts";
 import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
 
 interface Store {
@@ -11,6 +12,11 @@ interface Store {
   loadError: string | null;
   persona: MemberId;
   plan: PaymentPlan | null;
+  /** A receipt split by item, waiting for the visitor to review it. */
+  receiptDraft: ReceiptDraft | null;
+  setReceiptDraft: (draft: ReceiptDraft | null) => void;
+  /** Reads the receipt from OpenReceipts and shows it as a draft shared by everyone. */
+  loadReceipt: (groupId: string, receiptId: string) => Promise<DraftResult>;
   setPersona: (id: MemberId) => void;
   /** Saves the expense through the API. Throws with a readable message when it is refused. */
   addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
@@ -23,8 +29,21 @@ interface Store {
 
 /** What public/site-actions.js reads: the same rules the page uses, for the agent. */
 interface AgentPage {
-  getState: () => { member: MemberId; debts: ReturnType<typeof debtsOf>; plan: PaymentPlan | null };
+  getState: () => {
+    member: MemberId;
+    groups: { id: string; name: string; members: Group["members"] }[];
+    debts: ReturnType<typeof debtsOf>;
+    plan: PaymentPlan | null;
+  };
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
+  proposeReceiptSplit: (args: ReceiptSplitArgs) => Promise<ReturnType<typeof draftSummary> | { ok: false; reason: string }>;
+}
+
+interface ReceiptSplitArgs {
+  groupId: string;
+  receiptId: string;
+  payerId: MemberId;
+  lines?: { lineId: string; memberIds: MemberId[] }[];
 }
 
 declare global {
@@ -53,6 +72,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<MemberId>("mario");
   const [plan, setPlan] = useState<PaymentPlan | null>(null);
+  const [receiptDraft, setReceiptDraft] = useState<ReceiptDraft | null>(null);
 
   useEffect(() => {
     api<{ groups: Group[] }>("groups")
@@ -99,11 +119,31 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     latest.current = { groups, persona, plan };
   }, [groups, persona, plan]);
 
+  /** Reads the receipt from OpenReceipts and drafts the split in code; the assistant never gives amounts. */
+  const draftFromReceipt = async ({ groupId, receiptId, payerId, lines }: ReceiptSplitArgs): Promise<DraftResult> => {
+    const group = latest.current.groups?.find((g) => g.id === groupId);
+    if (!group) return { ok: false, reason: `There is no group "${groupId}".` };
+    try {
+      const result = draftReceipt(group, await fetchReceipt(receiptId), payerId, lines);
+      if (result.ok) setReceiptDraft(result.draft);
+      return result;
+    } catch (error) {
+      return { ok: false, reason: (error as Error).message };
+    }
+  };
+  const loadReceipt = (groupId: string, receiptId: string) =>
+    draftFromReceipt({ groupId, receiptId, payerId: latest.current.persona });
+
   useEffect(() => {
     window.splitflowPage = {
       getState: () => {
         const { groups, persona, plan } = latest.current;
-        return { member: persona, debts: debtsOf(groups ?? [], persona), plan };
+        return {
+          member: persona,
+          groups: (groups ?? []).map(({ id, name, members }) => ({ id, name, members })),
+          debts: debtsOf(groups ?? [], persona),
+          plan,
+        };
       },
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
@@ -124,6 +164,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         }
         return result;
       },
+      proposeReceiptSplit: async (args) => {
+        const result = await draftFromReceipt(args);
+        const group = latest.current.groups?.find((g) => g.id === args.groupId);
+        if (!result.ok || !group) return result.ok ? { ok: false, reason: "The group is gone." } : result;
+        return draftSummary(group, result.draft);
+      },
     };
     return () => {
       delete window.splitflowPage;
@@ -131,7 +177,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, persona, plan, setPersona, addExpense, reconcilePlan }}>
+    <StoreContext.Provider value={{ groups, loadError, persona, plan, receiptDraft, setReceiptDraft, loadReceipt, setPersona, addExpense, reconcilePlan }}>
       {children}
     </StoreContext.Provider>
   );
