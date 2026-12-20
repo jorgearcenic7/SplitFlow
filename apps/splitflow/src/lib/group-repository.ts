@@ -1,10 +1,18 @@
 import { assertCents } from "@splitflow/domain";
-import { and, asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql, TransactionRollbackError } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { expenseShares, expenses, groupMembers, groups, settlements } from "@/db/schema";
+import { bankImports, expenseShares, expenses, groupMembers, groups, settlements } from "@/db/schema";
 import type { Group, GroupExpense, NewExpense } from "./groups";
 
-export type AddExpenseResult = { ok: true; group: Group } | { ok: false; code: "NOT_FOUND" | "RULE_BROKEN"; message: string };
+export type AddExpenseResult =
+  | { ok: true; group: Group }
+  | { ok: false; code: "NOT_FOUND" | "RULE_BROKEN" | "DUPLICATE"; message: string };
+
+/** The bank transaction an expense was imported from. */
+export interface BankSource {
+  provider: "openbank";
+  externalTxId: string;
+}
 
 /** A group as the database keeps it: `id` is internal, `slug` is the id the page and the agent see. */
 export type GroupRow = typeof groups.$inferSelect;
@@ -29,8 +37,11 @@ export async function findGroup(db: Db, sessionId: string, slug: string): Promis
   return row ? { row, group: (await assemble(db, [row]))[0]! } : null;
 }
 
-/** Saves an expense after checking it against the group: members only, shares summing to the amount. */
-export async function addExpense(db: Db, sessionId: string, slug: string, expense: NewExpense): Promise<AddExpenseResult> {
+/**
+ * Saves an expense after checking it against the group: members only, shares summing to the amount.
+ * With a bank source, the expense is saved only if that transaction was never imported in this session.
+ */
+export async function addExpense(db: Db, sessionId: string, slug: string, expense: NewExpense, source?: BankSource): Promise<AddExpenseResult> {
   const found = await findGroup(db, sessionId, slug);
   if (!found) {
     return { ok: false, code: "NOT_FOUND", message: "Unknown group." };
@@ -42,11 +53,26 @@ export async function addExpense(db: Db, sessionId: string, slug: string, expens
 
   const id = `exp_${crypto.randomUUID()}`;
   const groupId = found.row.id;
-  await db.transaction(async (tx) => {
-    await tx.insert(expenses).values({ id, groupId, description: expense.description, payerId: expense.payerId, amountCents: expense.amountCents });
-    await tx.insert(expenseShares).values(expense.shares.map((s) => ({ expenseId: id, memberId: s.memberId, cents: s.cents })));
-    await tx.update(groups).set({ version: sql`${groups.version} + 1` }).where(eq(groups.id, groupId));
-  });
+  try {
+    await db.transaction(async (tx) => {
+      await tx.insert(expenses).values({ id, groupId, description: expense.description, payerId: expense.payerId, amountCents: expense.amountCents });
+      await tx.insert(expenseShares).values(expense.shares.map((s) => ({ expenseId: id, memberId: s.memberId, cents: s.cents })));
+      if (source) {
+        const claimed = await tx
+          .insert(bankImports)
+          .values({ sessionId, ...source, expenseId: id })
+          .onConflictDoNothing()
+          .returning({ expenseId: bankImports.expenseId });
+        if (claimed.length === 0) tx.rollback();
+      }
+      await tx.update(groups).set({ version: sql`${groups.version} + 1` }).where(eq(groups.id, groupId));
+    });
+  } catch (error) {
+    if (error instanceof TransactionRollbackError) {
+      return { ok: false, code: "DUPLICATE", message: "This bank transaction was already imported." };
+    }
+    throw error;
+  }
   return { ok: true, group: (await getGroup(db, sessionId, slug))! };
 }
 
@@ -69,7 +95,7 @@ function checkExpense(group: Group, { description, payerId, amountCents, shares 
 async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((g) => g.id);
-  const [members, expenseRows, shareRows, settlementRows] = await Promise.all([
+  const [members, expenseRows, shareRows, settlementRows, importRows] = await Promise.all([
     db.select().from(groupMembers).where(inArray(groupMembers.groupId, ids)).orderBy(asc(groupMembers.position)),
     db.select().from(expenses).where(inArray(expenses.groupId, ids)).orderBy(asc(expenses.seq)),
     db
@@ -78,7 +104,13 @@ async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
       .innerJoin(expenses, eq(expenses.id, expenseShares.expenseId))
       .where(inArray(expenses.groupId, ids)),
     db.select().from(settlements).where(inArray(settlements.groupId, ids)).orderBy(asc(settlements.createdAt)),
+    db
+      .select({ expenseId: bankImports.expenseId, externalTxId: bankImports.externalTxId })
+      .from(bankImports)
+      .innerJoin(expenses, eq(expenses.id, bankImports.expenseId))
+      .where(inArray(expenses.groupId, ids)),
   ]);
+  const bankTxIds = new Map(importRows.map((i) => [i.expenseId, i.externalTxId]));
 
   return rows.map((g) => ({
     id: g.slug,
@@ -94,6 +126,7 @@ async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
           payerId: e.payerId,
           amountCents: e.amountCents,
           shares: shareRows.filter((s) => s.expenseId === e.id).map((s) => ({ memberId: s.memberId, cents: s.cents })),
+          bankTxId: bankTxIds.get(e.id),
         }),
       ),
     payments: settlementRows

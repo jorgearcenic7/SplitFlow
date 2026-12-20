@@ -98,3 +98,25 @@ export const settlements = splitflow.table("settlements", {
   transferRef: text().notNull().unique(),
   createdAt: createdAt(),
 });
+
+/**
+ * A bank transaction imported as an expense. The key makes an import happen once per demo session,
+ * whichever group it went to; deleting the expense or the session frees it.
+ */
+export const bankImports = splitflow.table(
+  "bank_imports",
+  {
+    sessionId: text()
+      .notNull()
+      .references(() => demoSessions.id, { onDelete: "cascade" }),
+    provider: text().notNull(),
+    /** The bank's transaction id, such as OpenBank's tx_... */
+    externalTxId: text().notNull(),
+    expenseId: text()
+      .notNull()
+      .unique()
+      .references(() => expenses.id, { onDelete: "cascade" }),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.sessionId, t.provider, t.externalTxId] })],
+);

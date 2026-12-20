@@ -11,6 +11,17 @@ export interface BankTransfer {
 
 export type TransferLookup = { ok: true; transfer: BankTransfer } | { ok: false; code: "NOT_PAID" | "UNAVAILABLE" };
 
+/** A card payment as OpenBank reports it. */
+export interface BankTransaction {
+  id: string;
+  memberId: string;
+  description: string;
+  amountCents: number;
+  currency: string;
+}
+
+export type TransactionLookup = { ok: true; transaction: BankTransaction } | { ok: false; code: "NOT_FOUND" | "UNAVAILABLE" };
+
 const TIMEOUT_MS = 5000;
 
 /** OpenBank's origin, for server-to-server calls. */
@@ -23,16 +34,23 @@ function openbankOrigin(): string {
   return "http://127.0.0.1:3001";
 }
 
-/** Asks OpenBank's backend whether, and how, an intent was paid. Never trusts the browser or a model for it. */
-export async function lookupTransfer(intentId: string): Promise<TransferLookup> {
-  let response: Response;
+/** A GET to OpenBank's S2S API, or null when it cannot be reached. */
+async function getInternal(path: string): Promise<Response | null> {
   try {
-    response = await fetch(new URL(`/api/v1/internal/transfers/by-intent/${encodeURIComponent(intentId)}`, openbankOrigin()), {
+    return await fetch(new URL(`/api/v1/internal/${path}`, openbankOrigin()), {
       headers: { authorization: `Bearer ${s2sSecret()}` },
       cache: "no-store",
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
   } catch {
+    return null;
+  }
+}
+
+/** Asks OpenBank's backend whether, and how, an intent was paid. Never trusts the browser or a model for it. */
+export async function lookupTransfer(intentId: string): Promise<TransferLookup> {
+  const response = await getInternal(`transfers/by-intent/${encodeURIComponent(intentId)}`);
+  if (!response) {
     return { ok: false, code: "UNAVAILABLE" };
   }
   if (response.status === 404) {
@@ -40,6 +58,31 @@ export async function lookupTransfer(intentId: string): Promise<TransferLookup> 
   }
   const transfer = response.ok ? parseTransfer(await response.json().catch(() => null)) : null;
   return transfer ? { ok: true, transfer } : { ok: false, code: "UNAVAILABLE" };
+}
+
+/** Asks OpenBank's backend for a card payment, so its payer and amount never come from the browser or a model. */
+export async function lookupTransaction(transactionId: string): Promise<TransactionLookup> {
+  const response = await getInternal(`transactions/${encodeURIComponent(transactionId)}`);
+  if (response?.status === 404) {
+    return { ok: false, code: "NOT_FOUND" };
+  }
+  const transaction = response?.ok ? parseTransaction(await response.json().catch(() => null)) : null;
+  return transaction ? { ok: true, transaction } : { ok: false, code: "UNAVAILABLE" };
+}
+
+function parseTransaction(body: unknown): BankTransaction | null {
+  const t = (body as { transaction?: Record<string, unknown> } | null)?.transaction;
+  if (
+    !t ||
+    typeof t.id !== "string" ||
+    typeof t.member_id !== "string" ||
+    typeof t.description !== "string" ||
+    !Number.isSafeInteger(t.amount_cents) ||
+    typeof t.currency !== "string"
+  ) {
+    return null;
+  }
+  return { id: t.id, memberId: t.member_id, description: t.description, amountCents: t.amount_cents as number, currency: t.currency };
 }
 
 function parseTransfer(body: unknown): BankTransfer | null {
