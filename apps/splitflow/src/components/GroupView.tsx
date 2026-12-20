@@ -5,6 +5,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddExpenseForm } from "@/components/AddExpenseForm";
 import { askAssistant } from "@/components/Assistant";
+import { LoadState } from "@/components/LoadState";
 import { Balance, BalanceSummary } from "@/components/Money";
 import { groupTotal, memberName } from "@/lib/groups";
 import { useStore } from "@/lib/store";
@@ -14,7 +15,8 @@ const button = "rounded-md bg-emerald-700 px-3 py-1 text-sm font-medium text-whi
 const DEMO_RESERVE_EUROS = 30;
 
 export function GroupView({ groupId }: { groupId: string }) {
-  const { groups, persona, plan, addExpense } = useStore();
+  const { groups, loadError, persona, plan, addExpense } = useStore();
+  if (!groups) return <LoadState error={loadError} />;
   const group = groups.find((g) => g.id === groupId);
   if (!group) notFound();
 

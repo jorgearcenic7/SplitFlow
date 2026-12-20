@@ -2,21 +2,24 @@
 
 import type { Cents, MemberId } from "@splitflow/domain";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { DEMO_GROUPS, type Group, type GroupExpense } from "./groups";
-import { debtsOf, planPayment, type PaymentPlan, type PlanResult } from "./settlement";
+import type { Group, NewExpense } from "./groups";
+import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
 
 interface Store {
-  groups: Group[];
+  /** null while the groups load. */
+  groups: Group[] | null;
+  loadError: string | null;
   persona: MemberId;
   plan: PaymentPlan | null;
   setPersona: (id: MemberId) => void;
-  addExpense: (groupId: string, expense: GroupExpense) => void;
+  /** Saves the expense through the API. Throws with a readable message when it is refused. */
+  addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
 }
 
 /** What public/site-actions.js reads: the same rules the page uses, for the agent. */
 interface AgentPage {
   getState: () => { member: MemberId; debts: ReturnType<typeof debtsOf>; plan: PaymentPlan | null };
-  planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => PlanResult;
+  planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
 }
 
 declare global {
@@ -27,19 +30,47 @@ declare global {
 
 const StoreContext = createContext<Store | null>(null);
 
-/** In-memory demo state. It resets on reload until the SplitFlow API lands. */
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/v1/${path}`, {
+    ...init,
+    headers: { "Content-Type": "application/json", ...init?.headers },
+  });
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    throw new Error(body?.error?.message ?? `SplitFlow answered ${response.status}.`);
+  }
+  return body as T;
+}
+
+/** Demo state: groups come from the SplitFlow API; the persona and plan live in the page. */
 export function StoreProvider({ children }: { children: ReactNode }) {
-  const [groups, setGroups] = useState(DEMO_GROUPS);
+  const [groups, setGroups] = useState<Group[] | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<MemberId>("mario");
   const [plan, setPlan] = useState<PaymentPlan | null>(null);
+
+  useEffect(() => {
+    api<{ groups: Group[] }>("groups")
+      .then((body) => setGroups(body.groups))
+      .catch((error: Error) => setLoadError(error.message));
+  }, []);
 
   // A plan is only valid for the debts it was made from.
   const setPersona = (id: MemberId) => {
     setPersonaState(id);
     setPlan(null);
   };
-  const addExpense = (groupId: string, expense: GroupExpense) => {
-    setGroups((current) => current.map((g) => (g.id === groupId ? { ...g, expenses: [...g.expenses, expense] } : g)));
+  const addExpense = async (groupId: string, expense: NewExpense) => {
+    const { group } = await api<{ group: Group }>(`groups/${encodeURIComponent(groupId)}/expenses`, {
+      method: "POST",
+      body: JSON.stringify({
+        description: expense.description,
+        payer_id: expense.payerId,
+        amount_cents: expense.amountCents,
+        shares: expense.shares.map((s) => ({ member_id: s.memberId, cents: s.cents })),
+      }),
+    });
+    setGroups((current) => current?.map((g) => (g.id === groupId ? group : g)) ?? null);
     setPlan(null);
   };
 
@@ -53,11 +84,21 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.splitflowPage = {
       getState: () => {
         const { groups, persona, plan } = latest.current;
-        return { member: persona, debts: debtsOf(groups, persona), plan };
+        return { member: persona, debts: debtsOf(groups ?? [], persona), plan };
       },
-      planPayment: (args) => {
-        const { groups, persona } = latest.current;
-        const result = planPayment(groups, persona, args);
+      planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
+        const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
+          method: "POST",
+          body: JSON.stringify({
+            group_id: groupId,
+            payer_id: latest.current.persona,
+            bank_balance_cents: bankBalanceCents,
+            reserve_cents: reserveCents,
+          }),
+        }).then(
+          ({ plan }): PlanResult => plan,
+          (error: Error): PlanResult => ({ ok: false, reason: error.message }),
+        );
         if (result.ok) {
           latest.current = { ...latest.current, plan: result };
           setPlan(result);
@@ -71,7 +112,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, persona, plan, setPersona, addExpense }}>{children}</StoreContext.Provider>
+    <StoreContext.Provider value={{ groups, loadError, persona, plan, setPersona, addExpense }}>
+      {children}
+    </StoreContext.Provider>
   );
 }
 

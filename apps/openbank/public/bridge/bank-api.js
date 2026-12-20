@@ -3,36 +3,19 @@
 
 const API = new URL("../api/v1/", import.meta.url);
 
-/** Synthetic demo scenario whose payer the bridge reads and pays from. */
+/** Synthetic demo scenario whose payer the bridge reads. */
 export const DEMO_SCENARIO = "rome";
-export const DEMO_PAYER_ID = "acc_mario";
-export const DEMO_PAYEE_ID = "acc_jorge";
 
-const MAX_CENTS = 1_000_000;
-
-/** What a transfer action takes, both in OpenBank's page and through the bridge. */
+/** What a transfer action takes, both in OpenBank's page and through the bridge: only the intent id. */
 export const TRANSFER_INPUT_SCHEMA = {
   type: "object",
   additionalProperties: false,
-  required: ["amountCents", "reserveCents", "reference"],
+  required: ["intentId"],
   properties: {
-    amountCents: {
-      type: "integer",
-      minimum: 1,
-      maximum: MAX_CENTS,
-      description: "Amount to pay in integer cents, from the request, such as 5000 for 50 euros.",
-    },
-    reserveCents: {
-      type: "integer",
-      minimum: 0,
-      maximum: MAX_CENTS,
-      description: "Minimum balance to keep after paying, in integer cents, from the request. 0 when it gives none.",
-    },
-    reference: {
+    intentId: {
       type: "string",
-      minLength: 1,
-      maxLength: 80,
-      description: "Payment reference from the request, such as a SplitFlow payment intent id.",
+      pattern: "^pi_[A-Za-z0-9-]{1,64}$",
+      description: "SplitFlow payment intent id from the request, such as pi_6f1c2a.",
     },
   },
 };
@@ -62,20 +45,38 @@ export async function getDemoBalance() {
 }
 
 /**
- * Sends one transfer from the demo payer to the demo payee.
+ * A SplitFlow payment intent as OpenBank would pay it now. OpenBank's server verifies it with
+ * SplitFlow and checks the balance and reserve. Returns {ok: true, payment} or {ok: false, reason}.
+ */
+export async function getPaymentIntent(intentId) {
+  const response = await fetch(new URL(`payment-intents/${encodeURIComponent(intentId)}`, API));
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { ok: false, reason: body?.error?.message ?? `OpenBank answered ${response.status}.` };
+  }
+  return {
+    ok: true,
+    payment: {
+      intentId: body.intent.id,
+      amountCents: body.intent.amount_cents,
+      reserveCents: body.intent.reserve_cents,
+      fromHolder: body.from.holder,
+      balanceCents: body.from.balance_cents,
+      toHolder: body.to.holder,
+      balanceAfterCents: body.balance_after_cents,
+    },
+  };
+}
+
+/**
+ * Pays a SplitFlow payment intent. OpenBank's server verifies it with SplitFlow again first.
  * Returns {ok: true, transfer} or {ok: false, reason}. Throws when the outcome is unknown.
  */
-export async function createTransfer({ amountCents, reserveCents, reference }, idempotencyKey) {
+export async function createTransfer(intentId, idempotencyKey) {
   const response = await fetch(new URL("transfers", API), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({
-      from_account_id: DEMO_PAYER_ID,
-      to_account_id: DEMO_PAYEE_ID,
-      amount_cents: amountCents,
-      reserve_cents: reserveCents,
-      reference,
-    }),
+    body: JSON.stringify({ intent_id: intentId }),
   });
   const body = await response.json().catch(() => null);
   if (response.ok && body?.transfer) {
@@ -105,7 +106,7 @@ export function balanceAction() {
 export function pageTransferAction() {
   return {
     name: "authorize_transfer",
-    description: "Pay the synthetic demo payee from the demo account, in one call. Take amountCents, reserveCents and reference exactly from the request; never compute them. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with OpenBank's reason, such as the reserve.",
+    description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. OpenBank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with OpenBank's reason, such as an expired intent or the reserve.",
     effect: "irreversible",
     inputSchema: TRANSFER_INPUT_SCHEMA,
     execute: payFromPage,
@@ -113,7 +114,7 @@ export function pageTransferAction() {
 }
 
 async function payFromPage(args) {
-  const result = await createTransfer(args, crypto.randomUUID());
+  const result = await createTransfer(args.intentId, crypto.randomUUID());
   if (!result.ok) return result;
   const { transfer } = result;
   const after = await getDemoBalance().catch(() => null);
@@ -122,7 +123,7 @@ async function payFromPage(args) {
     transferId: transfer.id,
     amount: formatCents(transfer.amount_cents),
     balanceAfter: after?.balance ?? "unknown, reload the page to see it",
-    reference: transfer.reference,
+    intentId: transfer.intent_id,
     synthetic: true,
     note: "Paid. The visitor confirmed it on OpenBank. Reload the page to see the new balance in the accounts.",
   };

@@ -1,0 +1,61 @@
+import { bigint, integer, pgSchema, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+
+/** SplitFlow's own schema. Bank data is referenced by external id only, never by foreign key. */
+export const splitflow = pgSchema("splitflow");
+
+const cents = () => bigint({ mode: "number" }).notNull();
+const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
+
+export const groups = splitflow.table("groups", {
+  id: text().primaryKey(),
+  name: text().notNull(),
+  /** Increments with every expense, so a plan records which balances it was made from. */
+  version: integer().notNull().default(0),
+});
+
+export const groupMembers = splitflow.table(
+  "group_members",
+  {
+    groupId: text().notNull().references(() => groups.id),
+    memberId: text().notNull(),
+    name: text().notNull(),
+    position: integer().notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.groupId, t.memberId] })],
+);
+
+export const expenses = splitflow.table("expenses", {
+  seq: integer().primaryKey().generatedAlwaysAsIdentity(),
+  id: text().notNull().unique(),
+  groupId: text().notNull().references(() => groups.id),
+  description: text().notNull(),
+  payerId: text().notNull(),
+  amountCents: cents(),
+  createdAt: createdAt(),
+});
+
+export const expenseShares = splitflow.table(
+  "expense_shares",
+  {
+    expenseId: text().notNull().references(() => expenses.id),
+    memberId: text().notNull(),
+    cents: cents(),
+  },
+  (t) => [primaryKey({ columns: [t.expenseId, t.memberId] })],
+);
+
+/** What a plan asks the bank to pay. Immutable: never updated, only read by OpenBank (S2S). */
+export const paymentIntents = splitflow.table("payment_intents", {
+  id: text().primaryKey(),
+  groupId: text().notNull().references(() => groups.id),
+  groupVersion: integer().notNull(),
+  payerId: text().notNull(),
+  payeeId: text().notNull(),
+  debtCents: cents(),
+  amountCents: cents(),
+  reserveCents: cents(),
+  bankBalanceCents: cents(),
+  currency: text().notNull().default("EUR"),
+  createdAt: createdAt(),
+  expiresAt: timestamp({ withTimezone: true }).notNull(),
+});

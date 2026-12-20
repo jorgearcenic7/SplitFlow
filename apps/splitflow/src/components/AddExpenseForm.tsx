@@ -9,7 +9,7 @@ import {
   type Share,
 } from "@splitflow/domain";
 import { useState, type FormEvent } from "react";
-import type { Group, GroupExpense } from "@/lib/groups";
+import type { Group, NewExpense } from "@/lib/groups";
 
 type SplitMode = "equal" | "exact" | "percent";
 
@@ -49,7 +49,7 @@ function buildShares(
   }
 }
 
-export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense: GroupExpense) => void }) {
+export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense: NewExpense) => Promise<void> }) {
   const [description, setDescription] = useState("");
   const [amount, setAmount] = useState("");
   const [payerId, setPayerId] = useState(group.members[0]?.id ?? "");
@@ -57,6 +57,7 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
   const [included, setIncluded] = useState(() => new Set(group.members.map((m) => m.id)));
   const [values, setValues] = useState<Record<MemberId, string>>({});
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
 
   const toggle = (id: MemberId) =>
     setIncluded((current) => {
@@ -65,20 +66,24 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
       return next;
     });
 
-  const submit = (event: FormEvent) => {
+  const submit = async (event: FormEvent) => {
     event.preventDefault();
+    if (saving) return;
+    setSaving(true);
     try {
       if (!description.trim()) throw new Error("Add a description");
       const amountCents = parseCents(amount);
       if (amountCents === 0) throw new Error("The amount must be greater than zero");
       const shares = buildShares(mode, amountCents, group, included, values);
-      onAdd({ id: crypto.randomUUID(), description: description.trim(), payerId, amountCents, shares });
+      await onAdd({ description: description.trim(), payerId, amountCents, shares });
       setDescription("");
       setAmount("");
       setValues({});
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not add the expense");
+    } finally {
+      setSaving(false);
     }
   };
 
@@ -165,9 +170,10 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
       )}
       <button
         type="submit"
-        className="self-start rounded-md bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
+        disabled={saving}
+        className="self-start disabled:opacity-60 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
       >
-        Add expense
+        {saving ? "Saving…" : "Add expense"}
       </button>
     </form>
   );

@@ -23,6 +23,16 @@ Set both in **both** projects (Production), as origins: `https`, no path, no tra
 
 They are public URLs, not secrets. Use the production domain, not a per-deployment preview URL.
 
+OpenBank also uses `SPLITFLOW_ORIGIN` to verify payment intents with SplitFlow's backend. Secrets, server only:
+
+| Name | Project | What |
+| --- | --- | --- |
+| `DATABASE_URL` | both | Neon Postgres connection string (the Vercel Neon integration sets it). Each app uses its own schema. |
+| `S2S_SECRET` | both, same value | Bearer token OpenBank sends to SplitFlow's `/api/v1/internal/intents/:id`. Generate with `openssl rand -hex 32`. |
+
+On Vercel the apps refuse to start without them. After the first deploy, and after each schema change, apply the
+migrations once: `DATABASE_URL=... pnpm --filter @splitflow/<app> db:migrate`.
+
 ## What the build does
 
 The committed agent files name the local origins (`http://localhost:3000`, `http://127.0.0.1:3001`).

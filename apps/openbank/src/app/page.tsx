@@ -1,13 +1,15 @@
 import { formatCents } from "@splitflow/domain";
 import { Assistant } from "@/components/Assistant";
-import { demoBank } from "@/lib/demo-bank";
+import { getBank } from "@/lib/bank";
 
 // Balances change with every transfer, so never serve a cached render.
 export const dynamic = "force-dynamic";
 
-export default function HomePage() {
-  const bank = demoBank();
-  const accounts = bank.listAccounts();
+export default async function HomePage() {
+  const bank = await getBank();
+  const accounts = await Promise.all(
+    (await bank.listAccounts()).map(async (account) => ({ ...account, entries: await bank.listEntries(account.id) })),
+  );
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
@@ -19,7 +21,7 @@ export default function HomePage() {
       </header>
 
       {accounts.map((account) => {
-        const entries = bank.listEntries(account.id);
+        const { entries } = account;
         return (
           <section key={account.id} aria-labelledby={`${account.id}-title`} className="rounded-xl bg-white p-6 shadow-sm">
             <div className="flex items-baseline justify-between gap-4">
@@ -44,8 +46,8 @@ export default function HomePage() {
                 <tbody>
                   {entries.map((entry) => (
                     <tr key={entry.id} className="border-t border-slate-100">
-                      <td className="py-1">{new Date(entry.createdAt).toLocaleString("en-IE")}</td>
-                      <td className="py-1">{bank.getTransfer(entry.transferId)?.reference}</td>
+                      <td className="py-1">{entry.createdAt.toLocaleString("en-IE")}</td>
+                      <td className="py-1">{entry.intentId}</td>
                       <td className="py-1 text-right tabular-nums">{formatCents(entry.amountCents)}</td>
                     </tr>
                   ))}

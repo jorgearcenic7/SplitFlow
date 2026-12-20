@@ -2,12 +2,14 @@
 
 import { computeBalances, formatCents } from "@splitflow/domain";
 import Link from "next/link";
+import { LoadState } from "@/components/LoadState";
 import { BalanceSummary } from "@/components/Money";
 import { groupTotal } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 export default function DashboardPage() {
-  const { groups, persona } = useStore();
+  const { groups, loadError, persona } = useStore();
+  if (!groups) return <LoadState error={loadError} />;
   const myGroups = groups.filter((g) => g.members.some((m) => m.id === persona));
 
   return (

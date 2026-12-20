@@ -1,7 +1,7 @@
 # OpenBank
 
 Simulated bank for the SplitFlow demo. **All accounts, people and money are synthetic.**
-Amounts are integer cents. State is in memory for now and resets when the server restarts.
+Amounts are integer cents, stored in Postgres.
 
 ## API (`/api/v1`)
 
@@ -9,9 +9,24 @@ Amounts are integer cents. State is in memory for now and resets when the server
 | --- | --- |
 | `GET /demo/snapshots/rome` | Demo payer's balance with `snapshot_id` and `expires_at`. A snapshot never authorizes a payment. |
 | `GET /accounts/:id` | Account balance and ledger entries. |
-| `POST /transfers` | Same-origin only, `Idempotency-Key` header required. Body: `from_account_id`, `to_account_id`, `amount_cents`, `reserve_cents`, `reference`. Refuses with 422 if the payer would keep less than the reserve. Same key and body replay the first transfer; same key with another body is 409. |
+| `GET /payment-intents/:id` | Same-origin only. A SplitFlow payment intent verified with SplitFlow (S2S) and checked against the balance and reserve: what the confirmation window shows. Changes nothing. |
+| `POST /transfers` | Same-origin only, `Idempotency-Key` header required. Body: `intent_id` only. OpenBank fetches the intent from SplitFlow's `GET /api/v1/internal/intents/:id` with the shared `S2S_SECRET`, then pays it in one transaction: transfer plus two ledger entries that sum to zero, with the payer row locked. Refuses an unknown (404) or expired (422) intent, a broken reserve (422) and an intent already paid (409). Same key and intent replay the first transfer; same key with another intent is 409. |
 
 Errors use `{ error: { code, message, request_id } }`.
+
+## Data
+
+Postgres through Drizzle ORM, in its own `bank` schema (`src/db/schema.ts`, migrations in `drizzle/`). With
+`DATABASE_URL` set (Neon on Vercel) it uses `@neondatabase/serverless`; without it, an embedded PGlite database in
+`.data/` that migrates and seeds itself, so local development needs no setup. Environment variables are listed in
+`.env.example`.
+
+```bash
+pnpm --filter @splitflow/openbank db:generate   # after changing src/db/schema.ts
+DATABASE_URL=... pnpm --filter @splitflow/openbank db:migrate   # apply migrations to Neon
+```
+
+The demo data is seeded on first connection and never overwritten. Delete `.data/` to reset it locally.
 
 ## Agent network
 
@@ -22,7 +37,7 @@ with the origins in `CALLERS`:
 | Action | Effect | Where it runs |
 | --- | --- | --- |
 | `get_demo_balance` | read | Hidden frame on OpenBank's origin |
-| `authorize_transfer` | irreversible | OpenBank's own window: the visitor sees amount, balance after and reserve, and confirms or cancels there |
+| `authorize_transfer` | irreversible | OpenBank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
 
 Source of truth: `agents/openbank.hocon`. `public/runtime/` is the official runtime copied unchanged
 from `cognizant-ai-labs/agentic-web` at the commit pinned in `tools/agentic-web.mjs`. Never edit the

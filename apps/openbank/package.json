@@ -11,10 +11,15 @@
     "typecheck": "next typegen && tsc",
     "test": "vitest run",
     "agents:build": "node ../../.agentic-web/skills/agentify-website/scripts/build_network.mjs agents/openbank.hocon --manifest public/agent-manifest.json --runtime public/runtime --out public/openbank.network.json",
-    "agents:check": "node ../../.agentic-web/skills/agentify-website/scripts/build_network.mjs agents/openbank.hocon --manifest public/agent-manifest.json --runtime public/runtime --out public/openbank.network.json --check"
+    "agents:check": "node ../../.agentic-web/skills/agentify-website/scripts/build_network.mjs agents/openbank.hocon --manifest public/agent-manifest.json --runtime public/runtime --out public/openbank.network.json --check",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate"
   },
   "dependencies": {
+    "@electric-sql/pglite": "^0.6.3",
+    "@neondatabase/serverless": "^1.2.2",
     "@splitflow/domain": "workspace:*",
+    "drizzle-orm": "^0.45.4",
     "next": "^16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
@@ -24,6 +29,7 @@
     "@types/node": "^22",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "drizzle-kit": "^0.31.11",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",
     "vitest": "^5.1.2"
