@@ -1,4 +1,4 @@
-import { lt } from "drizzle-orm";
+import { eq, lt } from "drizzle-orm";
 import { DEMO_GROUPS } from "@/lib/groups";
 import { SESSION_TTL_MS } from "@/lib/demo-session";
 import type { Db } from "./client";
@@ -25,4 +25,9 @@ export async function ensureSession(db: Db, sessionId: string): Promise<void> {
       }
     }
   });
+}
+
+/** Deletes a visitor's session and everything in it. */
+export async function deleteSession(db: Db, sessionId: string): Promise<void> {
+  await db.delete(demoSessions).where(eq(demoSessions.id, sessionId));
 }
