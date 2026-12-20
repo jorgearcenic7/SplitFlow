@@ -33,7 +33,8 @@ Requires Node.js 22+ and Chrome or Chromium.
 ```sh
 # build a network from HOCON and check it against the manifest
 node ../agentic-web/skills/agentify-website/scripts/build_network.mjs agents/splitflow.hocon \
-  --manifest apps/splitflow/public/agents/agent-manifest.json --check
+  --manifest apps/splitflow/public/agents/agent-manifest.json \
+  --out apps/splitflow/public/agents/splitflow.network.json --check
 # serve a site locally for quick tests
 node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/splitflow/public
 ```
