@@ -1,0 +1,34 @@
+# Demo script: Trip to Rome
+
+The video and live demo for Devpost. Everything shown is synthetic. Each visitor has their own copy of the demo, so
+press **Reset demo** (top right in SplitFlow, or on OpenBank's page) before recording.
+
+## Setup
+
+- SplitFlow: https://splitflow-tau.vercel.app/dashboard, viewing as **Mario (pays)**.
+- OpenBank: https://openbank-two.vercel.app, in the same browser (Chrome, not incognito).
+- An AI provider key ready for the assistant's settings. It goes from the browser to the provider only.
+
+Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo €240, Mario €120, so Mario owes Jorge
+€120. Mario has €80 in OpenBank and wants to keep €30, so he pays €50 now and €70 later.
+
+## Shots and narration
+
+| # | On screen | Narration |
+| --- | --- | --- |
+| 1 | SplitFlow dashboard, "Trip to Rome" card. | "SplitFlow splits shared expenses. Mario owes €120 from a trip to Rome, but he only has €80 in the bank." |
+| 2 | Open the group: balances, expenses, "Mario pays Jorge €120". | "Every figure here is computed in code, in cents. The AI never decides an amount." |
+| 3 | Click **Pay with OpenBank**. The assistant reads Mario's debts. | "SplitFlow's own agent runs in the browser, on the model and key the visitor chooses." |
+| 4 | The consent card: "Contact OpenBank on your behalf?" Click **Allow**. | "Before it talks to another site's agent, the page asks. OpenBank only sees the request text." |
+| 5 | The assistant reports the €80 balance, read through OpenBank's bridge. | "OpenBank's agent reads the demo balance on OpenBank's own origin." |
+| 6 | The plan review: confirm. Payment plan: "Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank." | "SplitFlow saves an immutable payment intent: €50 now keeps €30 in the bank. It expires in five minutes." |
+| 7 | Click **Send to OpenBank**. OpenBank's window opens with From, To, Amount €50.00, Balance after €30.00. | "Money only moves in the bank's own window. OpenBank checked this intent with SplitFlow's server, not with the chat." |
+| 8 | Click **Pay €50.00**. The window says "Paid" and closes. | "The visitor confirms in the bank. The transfer posts two ledger entries that sum to zero, exactly once." |
+| 9 | OpenBank page: Mario €30.00, Jorge €300.00, the transfer in both statements. | "Two sites, two agents, one payment the visitor approved, and the reserve was respected." |
+| 10 | Back in SplitFlow, press **Reset demo**. | "Every judge gets their own fresh copy of the demo." |
+
+## If something goes wrong
+
+- "This payment intent has expired": plans last five minutes. Ask the assistant to plan again.
+- "The balance does not cover this amount" or a balance other than €80: press **Reset demo**.
+- The window does not open: allow pop-ups for SplitFlow.
