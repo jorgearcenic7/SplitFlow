@@ -24,4 +24,4 @@
 
 ## Notes
 
-<!-- Risks, follow-ups, AI assistance used. -->
+<!-- Risks and follow-ups. -->
