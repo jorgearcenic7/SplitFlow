@@ -1,0 +1,146 @@
+import { count, desc, eq } from "drizzle-orm";
+import type { Db } from "@/db/client";
+import { agentActivity, groups, paymentIntents, settlements } from "@/db/schema";
+
+export type Actor = "agent" | "code" | "person" | "bank";
+export type Effect = "read" | "write" | "irreversible";
+
+export interface ActivityEvent {
+  actor: Actor;
+  step: string;
+  tool?: string;
+  effect?: Effect;
+  authorizedBy?: string;
+  outcome: string;
+  ref?: string;
+  dedupeKey?: string;
+}
+
+export type ActivityRow = typeof agentActivity.$inferSelect;
+
+/** Events the page may report per session. Our own server events are never capped. */
+const MAX_REPORTED_EVENTS = 500;
+const LIST_LIMIT = 200;
+
+/** Tool calls the page reports from the runtime's trace, both networks. Anything else is ignored. */
+const TOOLS: Record<string, { network: string; step: string; effect?: Effect; authorizedBy: string }> = {
+  website_get_my_debts: { network: "SplitFlow", step: "Read the visitor's debts", effect: "read", authorizedBy: "Not needed: read only" },
+  splitflow_settlement_planner: { network: "SplitFlow", step: "Asked the settlement planner agent", authorizedBy: "Not needed: no data changes" },
+  website_plan_payment: { network: "SplitFlow", step: "Saved a payment plan", effect: "irreversible", authorizedBy: "You, on this page" },
+  openbank: { network: "OpenBank", step: "Asked OpenBank's assistant", authorizedBy: "You, on the consent card" },
+  website_get_demo_balance: { network: "OpenBank", step: "Read the bank balance", effect: "read", authorizedBy: "Not needed: read only" },
+  openbank_payments: { network: "OpenBank", step: "Asked OpenBank's payments agent", authorizedBy: "Not needed: no data changes" },
+  website_authorize_transfer: { network: "OpenBank", step: "Sent the payment to OpenBank's window", effect: "irreversible", authorizedBy: "You, in OpenBank's window" },
+};
+
+/** What the runtime reported about a website action, or "done" for agent and partner calls. */
+export type ToolOutcome = "done" | "succeeded" | "cancelled" | "unknown" | "error";
+
+const OUTCOMES: Record<ToolOutcome, string> = {
+  done: "Done",
+  succeeded: "Succeeded",
+  cancelled: "Declined, nothing was submitted",
+  unknown: "Unknown, check before retrying",
+  error: "Failed",
+};
+
+export function isKnownTool(tool: string): boolean {
+  return Object.hasOwn(TOOLS, tool);
+}
+
+/** An agent's tool call as a timeline event, with who had to authorize it. */
+export function toolEvent(tool: string, outcome: ToolOutcome): ActivityEvent {
+  const known = TOOLS[tool];
+  const declined = outcome === "cancelled" || outcome === "error";
+  return {
+    actor: "agent",
+    step: `${known.network} · ${known.step}`,
+    tool,
+    effect: known.effect,
+    authorizedBy: declined && known.effect === "irreversible" ? "Not authorized" : known.authorizedBy,
+    outcome: OUTCOMES[outcome],
+  };
+}
+
+export function consentEvent(peerOrigin: string, allowed: boolean): ActivityEvent {
+  return {
+    actor: "person",
+    step: allowed ? `Allowed the assistant to contact ${peerOrigin}` : `Declined contact with ${peerOrigin}`,
+    authorizedBy: "You, on the consent card",
+    outcome: allowed ? "Allowed" : "Declined",
+  };
+}
+
+/** Records an event. Never throws: the activity log must not break the action it describes. */
+export async function recordActivity(db: Db, sessionId: string, event: ActivityEvent): Promise<void> {
+  try {
+    await db.insert(agentActivity).values({ sessionId, ...event }).onConflictDoNothing();
+  } catch (error) {
+    console.error("Could not record agent activity", error);
+  }
+}
+
+/** Records an event the visitor's page reported, up to a fixed number per session. */
+export async function recordReported(db: Db, sessionId: string, event: ActivityEvent): Promise<void> {
+  const [{ total }] = await db.select({ total: count() }).from(agentActivity).where(eq(agentActivity.sessionId, sessionId));
+  if (total < MAX_REPORTED_EVENTS) await recordActivity(db, sessionId, event);
+}
+
+/** The session's timeline, oldest first. */
+export async function listActivity(db: Db, sessionId: string): Promise<ActivityRow[]> {
+  const rows = await db
+    .select()
+    .from(agentActivity)
+    .where(eq(agentActivity.sessionId, sessionId))
+    .orderBy(desc(agentActivity.seq))
+    .limit(LIST_LIMIT);
+  return rows.reverse();
+}
+
+/** The visitor session a payment intent belongs to, for events seen on the S2S API. */
+export async function sessionOfIntent(db: Db, intentId: string): Promise<string | null> {
+  const [found] = await db
+    .select({ sessionId: groups.sessionId })
+    .from(paymentIntents)
+    .innerJoin(groups, eq(groups.id, paymentIntents.groupId))
+    .where(eq(paymentIntents.id, intentId));
+  return found?.sessionId ?? null;
+}
+
+/** Records what reconciling an intent found: the bank's transfer and the updated debt, each once. */
+export async function recordReconcile(
+  db: Db,
+  sessionId: string,
+  intentId: string,
+  status: "paid" | "unpaid" | "unknown",
+): Promise<void> {
+  if (status !== "paid") {
+    await recordActivity(db, sessionId, {
+      actor: "code",
+      step: "Checked the payment with OpenBank",
+      outcome: status === "unpaid" ? "No payment yet, nothing recorded" : "Could not verify, nothing recorded",
+      ref: intentId,
+    });
+    return;
+  }
+  const [settled] = await db
+    .select({ transferRef: settlements.transferRef })
+    .from(settlements)
+    .where(eq(settlements.intentId, intentId));
+  const transferRef = settled?.transferRef;
+  await recordActivity(db, sessionId, {
+    actor: "bank",
+    step: "OpenBank posted the transfer",
+    authorizedBy: "You, in OpenBank's window",
+    outcome: "Paid",
+    ref: transferRef,
+    dedupeKey: `authorized:${intentId}`,
+  });
+  await recordActivity(db, sessionId, {
+    actor: "code",
+    step: "Reconciled the payment and updated the debt",
+    outcome: "Verified with OpenBank (S2S)",
+    ref: intentId,
+    dedupeKey: `reconciled:${intentId}`,
+  });
+}
