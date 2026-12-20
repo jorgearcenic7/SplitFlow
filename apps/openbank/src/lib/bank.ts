@@ -1,4 +1,5 @@
 import { and, asc, desc, eq } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import type { Cents } from "@splitflow/domain";
 import type { Db } from "@/db/client";
 import { accounts, ledgerEntries, transfers } from "@/db/schema";
@@ -184,4 +185,37 @@ export class Bank {
   private memberIs(memberId: string) {
     return and(eq(accounts.sessionId, this.sessionId), eq(accounts.splitflowMemberId, memberId));
   }
+}
+
+/** A transfer as SplitFlow sees it when it reconciles an intent: who paid whom, by member id. */
+export interface IntentTransfer {
+  transferId: string;
+  intentId: string;
+  amountCents: Cents;
+  fromMemberId: string;
+  toMemberId: string;
+  createdAt: Date;
+}
+
+/**
+ * The transfer that paid a SplitFlow intent, in any session. Only SplitFlow's backend asks (S2S):
+ * intent ids are unguessable and an intent is paid at most once.
+ */
+export async function findTransferByIntent(db: Db, intentId: string): Promise<IntentTransfer | null> {
+  const from = alias(accounts, "from_account");
+  const to = alias(accounts, "to_account");
+  const [row] = await db
+    .select({
+      transferId: transfers.id,
+      intentId: transfers.intentId,
+      amountCents: transfers.amountCents,
+      fromMemberId: from.splitflowMemberId,
+      toMemberId: to.splitflowMemberId,
+      createdAt: transfers.createdAt,
+    })
+    .from(transfers)
+    .innerJoin(from, eq(from.id, transfers.fromAccountId))
+    .innerJoin(to, eq(to.id, transfers.toAccountId))
+    .where(eq(transfers.intentId, intentId));
+  return row ?? null;
 }
