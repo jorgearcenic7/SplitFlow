@@ -1,39 +1,53 @@
 import { assertCents } from "@splitflow/domain";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { expenseShares, expenses, groupMembers, groups } from "@/db/schema";
 import type { Group, GroupExpense, NewExpense } from "./groups";
 
 export type AddExpenseResult = { ok: true; group: Group } | { ok: false; code: "NOT_FOUND" | "RULE_BROKEN"; message: string };
 
-export async function listGroups(db: Db): Promise<Group[]> {
-  const rows = await db.select().from(groups).orderBy(asc(groups.id));
+/** A group as the database keeps it: `id` is internal, `slug` is the id the page and the agent see. */
+export type GroupRow = typeof groups.$inferSelect;
+
+/** The groups of one visitor's demo session. */
+export async function listGroups(db: Db, sessionId: string): Promise<Group[]> {
+  const rows = await db.select().from(groups).where(eq(groups.sessionId, sessionId)).orderBy(asc(groups.slug));
   return assemble(db, rows);
 }
 
-export async function getGroup(db: Db, id: string): Promise<Group | null> {
-  const rows = await db.select().from(groups).where(eq(groups.id, id));
-  return (await assemble(db, rows))[0] ?? null;
+export async function getGroup(db: Db, sessionId: string, slug: string): Promise<Group | null> {
+  return (await findGroup(db, sessionId, slug))?.group ?? null;
+}
+
+/** The group with its database row, for writes that reference the row's internal id. */
+export async function findGroup(db: Db, sessionId: string, slug: string): Promise<{ row: GroupRow; group: Group } | null> {
+  const [row] = await db
+    .select()
+    .from(groups)
+    .where(and(eq(groups.sessionId, sessionId), eq(groups.slug, slug)));
+  // assemble returns one group per row.
+  return row ? { row, group: (await assemble(db, [row]))[0]! } : null;
 }
 
 /** Saves an expense after checking it against the group: members only, shares summing to the amount. */
-export async function addExpense(db: Db, groupId: string, expense: NewExpense): Promise<AddExpenseResult> {
-  const group = await getGroup(db, groupId);
-  if (!group) {
+export async function addExpense(db: Db, sessionId: string, slug: string, expense: NewExpense): Promise<AddExpenseResult> {
+  const found = await findGroup(db, sessionId, slug);
+  if (!found) {
     return { ok: false, code: "NOT_FOUND", message: "Unknown group." };
   }
-  const problem = checkExpense(group, expense);
+  const problem = checkExpense(found.group, expense);
   if (problem) {
     return { ok: false, code: "RULE_BROKEN", message: problem };
   }
 
   const id = `exp_${crypto.randomUUID()}`;
+  const groupId = found.row.id;
   await db.transaction(async (tx) => {
     await tx.insert(expenses).values({ id, groupId, description: expense.description, payerId: expense.payerId, amountCents: expense.amountCents });
     await tx.insert(expenseShares).values(expense.shares.map((s) => ({ expenseId: id, memberId: s.memberId, cents: s.cents })));
     await tx.update(groups).set({ version: sql`${groups.version} + 1` }).where(eq(groups.id, groupId));
   });
-  return { ok: true, group: (await getGroup(db, groupId))! };
+  return { ok: true, group: (await getGroup(db, sessionId, slug))! };
 }
 
 function checkExpense(group: Group, { description, payerId, amountCents, shares }: NewExpense): string | null {
@@ -52,7 +66,7 @@ function checkExpense(group: Group, { description, payerId, amountCents, shares 
   return null;
 }
 
-async function assemble(db: Db, rows: (typeof groups.$inferSelect)[]): Promise<Group[]> {
+async function assemble(db: Db, rows: GroupRow[]): Promise<Group[]> {
   if (rows.length === 0) return [];
   const ids = rows.map((g) => g.id);
   const [members, expenseRows, shareRows] = await Promise.all([
@@ -66,7 +80,7 @@ async function assemble(db: Db, rows: (typeof groups.$inferSelect)[]): Promise<G
   ]);
 
   return rows.map((g) => ({
-    id: g.id,
+    id: g.slug,
     name: g.name,
     version: g.version,
     members: members.filter((m) => m.groupId === g.id).map((m) => ({ id: m.memberId, name: m.name })),

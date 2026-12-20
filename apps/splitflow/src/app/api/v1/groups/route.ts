@@ -1,9 +1,10 @@
-import { getDb } from "@/db/client";
 import { listGroups } from "@/lib/group-repository";
+import { visitorDemo } from "@/lib/visitor";
 
 export const dynamic = "force-dynamic";
 
-/** Every demo group with its members and expenses. All data is synthetic. */
+/** The visitor's demo groups with their members and expenses. All data is synthetic. */
 export async function GET() {
-  return Response.json({ groups: await listGroups(await getDb()), synthetic: true });
+  const { db, sessionId } = await visitorDemo();
+  return Response.json({ groups: await listGroups(db, sessionId), synthetic: true });
 }

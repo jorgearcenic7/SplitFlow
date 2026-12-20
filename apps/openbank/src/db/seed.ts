@@ -1,17 +1,25 @@
+import { lt } from "drizzle-orm";
+import { SESSION_TTL_MS } from "@/lib/demo-session";
 import type { Db } from "./client";
-import { accounts } from "./schema";
+import { accounts, demoSessions } from "./schema";
 
-/** Synthetic demo accounts for the Rome trip scenario. No real people or money. */
-export const DEMO_PAYER_ID = "acc_mario";
-export const DEMO_PAYEE_ID = "acc_jorge";
+/** The SplitFlow members of the Rome trip scenario who bank here. */
+export const DEMO_PAYER_MEMBER = "mario";
+export const DEMO_PAYEE_MEMBER = "jorge";
 
-/** Inserts the demo accounts once. Existing rows, and their balances, are left alone. */
-export async function seed(db: Db): Promise<void> {
-  await db
-    .insert(accounts)
-    .values([
-      { id: DEMO_PAYER_ID, holder: "Mario (demo)", splitflowMemberId: "mario", balanceCents: 8000 },
-      { id: DEMO_PAYEE_ID, holder: "Jorge (demo)", splitflowMemberId: "jorge", balanceCents: 25000 },
-    ])
-    .onConflictDoNothing();
+/**
+ * Opens the synthetic demo accounts in a visitor's session the first time it is used, and drops
+ * sessions older than a day. An existing session, and its balances, are left alone.
+ */
+export async function ensureSession(db: Db, sessionId: string): Promise<void> {
+  await db.transaction(async (tx) => {
+    const created = await tx.insert(demoSessions).values({ id: sessionId }).onConflictDoNothing().returning({ id: demoSessions.id });
+    if (created.length === 0) return;
+
+    await tx.delete(demoSessions).where(lt(demoSessions.createdAt, new Date(Date.now() - SESSION_TTL_MS)));
+    await tx.insert(accounts).values([
+      { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Mario (demo)", splitflowMemberId: DEMO_PAYER_MEMBER, balanceCents: 8000 },
+      { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Jorge (demo)", splitflowMemberId: DEMO_PAYEE_MEMBER, balanceCents: 25000 },
+    ]);
+  });
 }

@@ -1,6 +1,6 @@
 import { formatCents } from "@splitflow/domain";
 import { Assistant } from "@/components/Assistant";
-import { getBank } from "@/lib/bank";
+import { getBank } from "@/lib/visitor";
 
 // Balances change with every transfer, so never serve a cached render.
 export const dynamic = "force-dynamic";

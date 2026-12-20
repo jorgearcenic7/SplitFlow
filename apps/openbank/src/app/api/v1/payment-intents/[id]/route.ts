@@ -1,4 +1,4 @@
-import { getBank } from "@/lib/bank";
+import { getBank } from "@/lib/visitor";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { verifyIntent } from "@/lib/splitflow";
 

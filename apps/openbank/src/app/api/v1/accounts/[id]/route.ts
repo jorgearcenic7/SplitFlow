@@ -1,4 +1,4 @@
-import { getBank } from "@/lib/bank";
+import { getBank } from "@/lib/visitor";
 import { apiError } from "@/lib/http";
 
 export async function GET(_request: Request, { params }: RouteContext<"/api/v1/accounts/[id]">) {
