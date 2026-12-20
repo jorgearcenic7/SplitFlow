@@ -8,7 +8,7 @@ SplitFlow and OpenBank are two Vercel projects from this repository, each on its
 | --- | --- | --- |
 | Root Directory | `apps/splitflow` | `apps/openbank` |
 | Framework | Next.js (from `vercel.json`) | Next.js (from `vercel.json`) |
-| Build Command | `pnpm build:vercel` (from `vercel.json`) | `pnpm build:vercel` (from `vercel.json`) |
+| Build Command | `pnpm build:vercel` (from `vercel.json`): migrate, set origins, build | `pnpm build:vercel` (from `vercel.json`): migrate, set origins, build |
 | Install Command | default (`pnpm install`) | default (`pnpm install`) |
 | Include files outside the Root Directory | on (default) | on (default) |
 
@@ -30,8 +30,8 @@ OpenBank also uses `SPLITFLOW_ORIGIN` to verify payment intents with SplitFlow's
 | `DATABASE_URL` | both | Neon Postgres connection string (the Vercel Neon integration sets it). Each app uses its own schema. |
 | `S2S_SECRET` | both, same value | Bearer token OpenBank sends to SplitFlow's `/api/v1/internal/intents/:id`. Generate with `openssl rand -hex 32`. |
 
-On Vercel the apps refuse to start without them. After the first deploy, and after each schema change, apply the
-migrations once: `DATABASE_URL=... pnpm --filter @splitflow/<app> db:migrate`.
+On Vercel the apps refuse to start without them. `build:vercel` applies pending migrations (`db:migrate`) before it
+builds, so a build fails loudly if the database is unreachable. Each app keeps its own migrations table.
 
 ## What the build does
 
