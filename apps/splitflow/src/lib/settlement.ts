@@ -10,19 +10,27 @@ export interface Debt {
   debt: string;
 }
 
-export interface PaymentPlan {
+/** How much to pay now, computed in code. It becomes a PaymentPlan once SplitFlow saves its intent. */
+export interface PaymentQuote {
   ok: true;
   groupId: string;
+  payToId: MemberId;
   payToName: string;
   debtCents: Cents;
   paymentCents: Cents;
   remainingCents: Cents;
   reserveCents: Cents;
-  reference: string;
   summary: string;
+}
+
+/** A saved quote: OpenBank pays it by intent id and reads the amounts from SplitFlow, not from the request. */
+export interface PaymentPlan extends PaymentQuote {
+  intentId: string;
+  expiresAt: string;
   bankRequest: string;
 }
 
+export type QuoteResult = PaymentQuote | { ok: false; reason: string };
 export type PlanResult = PaymentPlan | { ok: false; reason: string };
 
 /** What the member owes in each group: one suggested transfer per creditor. */
@@ -53,7 +61,7 @@ export function planPayment(
   groups: readonly Group[],
   memberId: MemberId,
   { groupId, bankBalanceCents, reserveCents }: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents },
-): PlanResult {
+): QuoteResult {
   const debt = debtsOf(groups, memberId)
     .filter((d) => d.groupId === groupId)
     .sort((a, b) => b.debtCents - a.debtCents)[0];
@@ -70,17 +78,15 @@ export function planPayment(
   }
 
   const remainingCents = debt.debtCents - paymentCents;
-  const reference = `splitflow-${groupId}-${memberId}`;
   return {
     ok: true,
     groupId,
+    payToId: debt.payToId,
     payToName: debt.payToName,
     debtCents: debt.debtCents,
     paymentCents,
     remainingCents,
     reserveCents,
-    reference,
     summary: `Pay ${debt.payToName} ${formatCents(paymentCents)} now and ${formatCents(remainingCents)} later, keeping ${formatCents(reserveCents)} in the bank.`,
-    bankRequest: `Pay ${paymentCents} cents, keep a reserve of ${reserveCents} cents, reference ${reference}.`,
   };
 }

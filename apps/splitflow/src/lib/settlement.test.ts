@@ -21,8 +21,7 @@ describe("planPayment", () => {
       ok: true,
       paymentCents: 5000,
       remainingCents: 7000,
-      reference: "splitflow-rome-mario",
-      bankRequest: "Pay 5000 cents, keep a reserve of 3000 cents, reference splitflow-rome-mario.",
+      payToId: "jorge",
     });
   });
 

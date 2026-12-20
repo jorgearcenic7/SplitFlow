@@ -1,7 +1,32 @@
 # SplitFlow
 
 Shared expenses for groups. **All people, groups and money are synthetic.** Amounts are integer cents,
-and state is in memory for now.
+stored in Postgres. The persona and the current plan live in the page.
+
+## API (`/api/v1`)
+
+| Method and path | What it does |
+| --- | --- |
+| `GET /groups` | Groups with members and expenses. |
+| `POST /groups/:id/expenses` | Same-origin only. `description`, `payer_id`, `amount_cents`, `shares` (`member_id`, `cents`). Refuses with 422 unless the payer and shares are members and the shares add up to the amount. |
+| `POST /settlement-plans` | Same-origin only. `group_id`, `payer_id`, `bank_balance_cents`, `reserve_cents`. Computes the payment with `payableNow` and saves an immutable payment intent that expires in 5 minutes. Moves no money. |
+| `GET /internal/intents/:id` | S2S only (`Authorization: Bearer $S2S_SECRET`): the intent OpenBank verifies before it pays. |
+
+Errors use `{ error: { code, message, request_id } }`.
+
+## Data
+
+Postgres through Drizzle ORM, in its own `splitflow` schema (`src/db/schema.ts`, migrations in `drizzle/`). With
+`DATABASE_URL` set (Neon on Vercel) it uses `@neondatabase/serverless`; without it, an embedded PGlite database in
+`.data/` that migrates and seeds itself, so local development needs no setup. Environment variables are listed in
+`.env.example`.
+
+```bash
+pnpm --filter @splitflow/splitflow db:generate   # after changing src/db/schema.ts
+DATABASE_URL=... pnpm --filter @splitflow/splitflow db:migrate   # apply migrations to Neon
+```
+
+The demo data is seeded on first connection and never overwritten. Delete `.data/` to reset it locally.
 
 ## Agent network
 
@@ -11,11 +36,11 @@ visitor's browser on the visitor's own key, which goes straight to their provide
 | Tool | Effect | What it does |
 | --- | --- | --- |
 | `website_get_my_debts` | read | What the current persona owes per group, and the saved payment plan. |
-| `website_plan_payment` | read | Computes the payment with `payableNow` from `@splitflow/domain` (`src/lib/settlement.ts`) and saves the plan. Moves no money. |
-| `openbank` (partner) | via OpenBank | Asks OpenBank's network for the balance, then sends the plan's `bankRequest`. The visitor allows each call on a consent card, and confirms the payment in OpenBank's own window. |
+| `website_plan_payment` | irreversible | Calls `POST /settlement-plans`, which computes the payment with `payableNow` and saves it as a payment intent. Moves no money, but writes, so the page asks first. |
+| `openbank` (partner) | via OpenBank | Asks OpenBank's network for the balance, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in OpenBank's own window. |
 
-The assistant only copies amounts between tools: the plan computes them in code, and OpenBank checks the
-balance and reserve again before it pays. A visitor message may call each partner once, so planning and
+The assistant never passes an amount to the bank: it sends only the intent id, and OpenBank reads the amount,
+reserve and payee from SplitFlow's backend before it shows the window and again before it pays. A visitor message may call each partner once, so planning and
 paying are two messages: **Pay with OpenBank** asks for the plan, and **Send to OpenBank** pays it.
 
 Source of truth: `agents/splitflow.hocon`. `public/runtime/` is the official runtime, unchanged. Never edit
@@ -40,4 +65,4 @@ node .agentic-web/conformance/check_site.mjs http://localhost:3000/ --local-site
 On Linux as root, Chrome refuses to start; run the check as a normal user. Before deploying, replace
 `http://127.0.0.1:3001/openbank` in the `.hocon` (`tools`, `link_labels`) and the manifest's `allowed_peers`
 with OpenBank's https URL, rebuild, and add SplitFlow's https origin to `CALLERS` in OpenBank's
-`public/bridge/bridge-actions.js`.
+`public/bridge/bridge-actions.js`. Set `DATABASE_URL` and `S2S_SECRET` in Vercel.

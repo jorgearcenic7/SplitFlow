@@ -20,8 +20,8 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "plan_payment",
-    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save that plan on the page. Moves no money. Take groupId from website_get_my_debts, bankBalanceCents from OpenBank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary and the exact bankRequest to send to OpenBank, or ok false with a reason.",
-    effect: "read",
+    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Take groupId from website_get_my_debts, bankBalanceCents from OpenBank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary, intentId and the exact bankRequest to send to OpenBank, or ok false with a reason.",
+    effect: "irreversible",
     inputSchema: {
       type: "object",
       additionalProperties: false,
