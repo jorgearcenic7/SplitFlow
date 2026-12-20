@@ -70,3 +70,36 @@ export function splitByAmounts(amount: Cents, shares: readonly Share[]): Share[]
   }
   return shares.map(({ memberId, cents }) => ({ memberId, cents }));
 }
+
+/** One receipt line and the members who share it. */
+export interface Item {
+  cents: Cents;
+  memberIds: readonly MemberId[];
+}
+
+/**
+ * Splits a receipt by item: each line equally among its members, then added up per member.
+ * Returns a share for every member, in the given order, adding up to the sum of the lines.
+ * Leftover cents of a line follow the members' order, so the result never depends on the order
+ * the lines' members were picked in.
+ */
+export function splitByItems(memberIds: readonly MemberId[], items: readonly Item[]): Share[] {
+  if (items.length === 0) {
+    throw new Error("A receipt split needs at least one line");
+  }
+  const totals = new Map(memberIds.map((id) => [id, 0]));
+  for (const item of items) {
+    const unknown = item.memberIds.find((id) => !totals.has(id));
+    if (unknown !== undefined) {
+      throw new Error(`"${unknown}" is not a member of this group`);
+    }
+    const sharing = memberIds.filter((id) => item.memberIds.includes(id));
+    if (sharing.length === 0) {
+      throw new Error("Every receipt line needs at least one member");
+    }
+    for (const { memberId, cents } of splitEqually(item.cents, sharing)) {
+      totals.set(memberId, (totals.get(memberId) ?? 0) + cents);
+    }
+  }
+  return memberIds.map((memberId) => ({ memberId, cents: totals.get(memberId) ?? 0 }));
+}
