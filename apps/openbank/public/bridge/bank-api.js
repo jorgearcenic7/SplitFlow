@@ -14,7 +14,9 @@ export const TRANSFER_INPUT_SCHEMA = {
   properties: {
     intentId: {
       type: "string",
-      pattern: "^pi_[A-Za-z0-9-]{1,64}$",
+      // The runtime's schema subset has no "pattern": OpenBank's server checks the format (isIntentId).
+      minLength: 4,
+      maxLength: 67,
       description: "SplitFlow payment intent id from the request, such as pi_6f1c2a.",
     },
   },
