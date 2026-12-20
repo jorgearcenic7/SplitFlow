@@ -37,7 +37,5 @@ pnpm --filter @splitflow/splitflow start                # http://localhost:3000
 node .agentic-web/conformance/check_site.mjs http://localhost:3000/ --local-site
 ```
 
-On Linux as root, Chrome refuses to start; run the check as a normal user. Before deploying, replace
-`http://127.0.0.1:3001/openbank` in the `.hocon` (`tools`, `link_labels`) and the manifest's `allowed_peers`
-with OpenBank's https URL, rebuild, and add SplitFlow's https origin to `CALLERS` in OpenBank's
-`public/bridge/bridge-actions.js`.
+On Linux as root, Chrome refuses to start; run the check as a normal user. Deployed builds swap these local
+origins for the production ones from environment variables: see [docs/DEPLOY.md](../../docs/DEPLOY.md).
