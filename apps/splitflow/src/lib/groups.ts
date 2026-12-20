@@ -1,0 +1,63 @@
+import { splitEqually, type Expense, type MemberId } from "@splitflow/domain";
+
+export interface Member {
+  id: MemberId;
+  name: string;
+}
+
+export interface GroupExpense extends Expense {
+  id: string;
+  description: string;
+}
+
+export interface Group {
+  id: string;
+  name: string;
+  members: Member[];
+  expenses: GroupExpense[];
+}
+
+const romeMembers: Member[] = [
+  { id: "jorge", name: "Jorge" },
+  { id: "gonzalo", name: "Gonzalo" },
+  { id: "mario", name: "Mario" },
+];
+const romeIds = romeMembers.map((m) => m.id);
+
+const flatMembers = romeMembers.slice(0, 2);
+const flatIds = flatMembers.map((m) => m.id);
+
+function demoExpense(id: string, description: string, payerId: MemberId, amountCents: number, ids: MemberId[]) {
+  return { id, description, payerId, amountCents, shares: splitEqually(amountCents, ids) };
+}
+
+/** Synthetic demo data: the Rome trip from the demo script (€720, €240 each). */
+export const DEMO_GROUPS: Group[] = [
+  {
+    id: "rome",
+    name: "Trip to Rome",
+    members: romeMembers,
+    expenses: [
+      demoExpense("rome-hotel", "Hotel, 2 nights", "jorge", 36000, romeIds),
+      demoExpense("rome-dinners", "Dinners", "gonzalo", 24000, romeIds),
+      demoExpense("rome-museums", "Vatican Museums tickets", "mario", 12000, romeIds),
+    ],
+  },
+  {
+    id: "flat",
+    name: "Shared flat",
+    members: flatMembers,
+    expenses: [
+      demoExpense("flat-groceries", "Groceries", "gonzalo", 8640, flatIds),
+      demoExpense("flat-internet", "Internet, December", "jorge", 3999, flatIds),
+    ],
+  },
+];
+
+export function memberName(group: Group, id: MemberId): string {
+  return group.members.find((m) => m.id === id)?.name ?? id;
+}
+
+export function groupTotal(group: Group): number {
+  return group.expenses.reduce((sum, e) => sum + e.amountCents, 0);
+}
