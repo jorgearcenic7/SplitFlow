@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { createPaymentIntent } from "@/lib/intents";
+import { visitorDemo } from "@/lib/visitor";
 
 const MAX_CENTS = 10_000_000;
 const cents = z.int().min(0).max(MAX_CENTS);
@@ -25,7 +25,8 @@ export async function POST(request: Request) {
     return apiError("INVALID_REQUEST", "Expected group_id, payer_id, bank_balance_cents and reserve_cents in integer cents.");
   }
   const { group_id, payer_id, bank_balance_cents, reserve_cents } = body.data;
-  const plan = await createPaymentIntent(await getDb(), payer_id, {
+  const { db, sessionId } = await visitorDemo();
+  const plan = await createPaymentIntent(db, sessionId, payer_id, {
     groupId: group_id,
     bankBalanceCents: bank_balance_cents,
     reserveCents: reserve_cents,

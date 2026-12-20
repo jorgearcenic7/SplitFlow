@@ -2,7 +2,7 @@ import type { Cents, MemberId } from "@splitflow/domain";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { paymentIntents } from "@/db/schema";
-import { getGroup } from "./group-repository";
+import { findGroup } from "./group-repository";
 import { planPayment, type PlanResult } from "./settlement";
 
 export const INTENT_TTL_MS = 5 * 60 * 1000;
@@ -15,13 +15,15 @@ export type PaymentIntent = typeof paymentIntents.$inferSelect;
  */
 export async function createPaymentIntent(
   db: Db,
+  sessionId: string,
   payerId: MemberId,
   input: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents },
 ): Promise<PlanResult> {
-  const group = await getGroup(db, input.groupId);
-  if (!group) {
+  const found = await findGroup(db, sessionId, input.groupId);
+  if (!found) {
     return { ok: false, reason: `There is no group "${input.groupId}".` };
   }
+  const { row, group } = found;
   const quote = planPayment([group], payerId, input);
   if (!quote.ok) {
     return quote;
@@ -29,7 +31,7 @@ export async function createPaymentIntent(
 
   const intent: PaymentIntent = {
     id: `pi_${crypto.randomUUID()}`,
-    groupId: group.id,
+    groupId: row.id,
     groupVersion: group.version,
     payerId,
     payeeId: quote.payToId,

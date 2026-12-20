@@ -18,7 +18,7 @@ Errors use `{ error: { code, message, request_id } }`.
 
 Postgres through Drizzle ORM, in its own `splitflow` schema (`src/db/schema.ts`, migrations in `drizzle/`). With
 `DATABASE_URL` set (Neon on Vercel) it uses `@neondatabase/serverless`; without it, an embedded PGlite database in
-`.data/` that migrates and seeds itself, so local development needs no setup. Environment variables are listed in
+`.data/` that migrates itself, so local development needs no setup. Environment variables are listed in
 `.env.example`.
 
 ```bash
@@ -26,7 +26,8 @@ pnpm --filter @splitflow/splitflow db:generate   # after changing src/db/schema.
 DATABASE_URL=... pnpm --filter @splitflow/splitflow db:migrate   # apply migrations to Neon
 ```
 
-The demo data is seeded on first connection and never overwritten. Delete `.data/` to reset it locally.
+Each visitor gets their own copy of the synthetic demo groups and expenses, keyed by the `splitflow_demo` cookie that `src/proxy.ts`
+sets. It is created on the visitor's first request and deleted after a day. Clear the cookie to start over.
 
 ## Agent network
 

@@ -1,4 +1,4 @@
-import { bigint, integer, pgSchema, primaryKey, text, timestamp } from "drizzle-orm/pg-core";
+import { bigint, integer, pgSchema, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 /** SplitFlow's own schema. Bank data is referenced by external id only, never by foreign key. */
 export const splitflow = pgSchema("splitflow");
@@ -6,17 +6,34 @@ export const splitflow = pgSchema("splitflow");
 const cents = () => bigint({ mode: "number" }).notNull();
 const createdAt = () => timestamp({ withTimezone: true }).notNull().defaultNow();
 
-export const groups = splitflow.table("groups", {
+/** One visitor's copy of the demo. Deleting it deletes everything the visitor did. */
+export const demoSessions = splitflow.table("demo_sessions", {
   id: text().primaryKey(),
-  name: text().notNull(),
-  /** Increments with every expense, so a plan records which balances it was made from. */
-  version: integer().notNull().default(0),
+  createdAt: createdAt(),
 });
+
+export const groups = splitflow.table(
+  "groups",
+  {
+    id: text().primaryKey(),
+    sessionId: text()
+      .notNull()
+      .references(() => demoSessions.id, { onDelete: "cascade" }),
+    /** The id the page and the agent use, such as "rome". Unique within a session. */
+    slug: text().notNull(),
+    name: text().notNull(),
+    /** Increments with every expense, so a plan records which balances it was made from. */
+    version: integer().notNull().default(0),
+  },
+  (t) => [unique().on(t.sessionId, t.slug)],
+);
 
 export const groupMembers = splitflow.table(
   "group_members",
   {
-    groupId: text().notNull().references(() => groups.id),
+    groupId: text()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
     memberId: text().notNull(),
     name: text().notNull(),
     position: integer().notNull(),
@@ -27,7 +44,9 @@ export const groupMembers = splitflow.table(
 export const expenses = splitflow.table("expenses", {
   seq: integer().primaryKey().generatedAlwaysAsIdentity(),
   id: text().notNull().unique(),
-  groupId: text().notNull().references(() => groups.id),
+  groupId: text()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
   description: text().notNull(),
   payerId: text().notNull(),
   amountCents: cents(),
@@ -37,7 +56,9 @@ export const expenses = splitflow.table("expenses", {
 export const expenseShares = splitflow.table(
   "expense_shares",
   {
-    expenseId: text().notNull().references(() => expenses.id),
+    expenseId: text()
+      .notNull()
+      .references(() => expenses.id, { onDelete: "cascade" }),
     memberId: text().notNull(),
     cents: cents(),
   },
@@ -47,7 +68,9 @@ export const expenseShares = splitflow.table(
 /** What a plan asks the bank to pay. Immutable: never updated, only read by OpenBank (S2S). */
 export const paymentIntents = splitflow.table("payment_intents", {
   id: text().primaryKey(),
-  groupId: text().notNull().references(() => groups.id),
+  groupId: text()
+      .notNull()
+      .references(() => groups.id, { onDelete: "cascade" }),
   groupVersion: integer().notNull(),
   payerId: text().notNull(),
   payeeId: text().notNull(),

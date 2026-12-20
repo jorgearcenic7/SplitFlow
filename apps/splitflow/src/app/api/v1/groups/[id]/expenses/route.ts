@@ -1,7 +1,7 @@
 import { z } from "zod";
-import { getDb } from "@/db/client";
 import { addExpense } from "@/lib/group-repository";
 import { apiError, isSameOrigin } from "@/lib/http";
+import { visitorDemo } from "@/lib/visitor";
 
 const cents = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
 const Body = z.object({
@@ -22,7 +22,8 @@ export async function POST(request: Request, { params }: RouteContext<"/api/v1/g
   }
   const { id } = await params;
   const { description, payer_id, amount_cents, shares } = body.data;
-  const result = await addExpense(await getDb(), id, {
+  const { db, sessionId } = await visitorDemo();
+  const result = await addExpense(db, sessionId, id, {
     description,
     payerId: payer_id,
     amountCents: amount_cents,
