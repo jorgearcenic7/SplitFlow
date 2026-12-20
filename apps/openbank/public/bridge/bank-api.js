@@ -97,3 +97,33 @@ export function balanceAction() {
     execute: getDemoBalance,
   };
 }
+
+/**
+ * The transfer for OpenBank's own page. The visitor is already on the bank, so the
+ * runtime's confirmation dialog for an irreversible action is the bank's confirmation.
+ */
+export function pageTransferAction() {
+  return {
+    name: "authorize_transfer",
+    description: "Pay the synthetic demo payee from the demo account, in one call. Take amountCents, reserveCents and reference exactly from the request; never compute them. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with OpenBank's reason, such as the reserve.",
+    effect: "irreversible",
+    inputSchema: TRANSFER_INPUT_SCHEMA,
+    execute: payFromPage,
+  };
+}
+
+async function payFromPage(args) {
+  const result = await createTransfer(args, crypto.randomUUID());
+  if (!result.ok) return result;
+  const { transfer } = result;
+  const after = await getDemoBalance().catch(() => null);
+  return {
+    ok: true,
+    transferId: transfer.id,
+    amount: formatCents(transfer.amount_cents),
+    balanceAfter: after?.balance ?? "unknown, reload the page to see it",
+    reference: transfer.reference,
+    synthetic: true,
+    note: "Paid. The visitor confirmed it on OpenBank. Reload the page to see the new balance in the accounts.",
+  };
+}
