@@ -23,7 +23,7 @@
 - [ ] `packages/domain`: splits, balances, settlement plan, with tests.
 - [ ] Official runtime copied into both apps; minimal networks; check green locally.
 - [ ] Consent and bridge read from SplitFlow to OpenBank on separate local origins.
-- [ ] Database schemas and seed for the Rome scenario.
+- [x] Database schemas and seed for the Rome scenario.
 - [ ] SplitFlow API: demo sessions, groups, expenses, imports, settlement plans, reconcile.
 - [ ] OpenBank API: snapshots, transactions, transfers with ledger and idempotency, intent verification.
 - [ ] Bank confirmation window and reconciliation.
