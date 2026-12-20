@@ -1,60 +1,87 @@
-import { beforeEach, describe, expect, it } from "vitest";
-import { Bank, type TransferRequest } from "./bank";
+import { beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { createLocalDb, type Db } from "@/db/client";
+import { DEMO_PAYEE_ID, DEMO_PAYER_ID, seed } from "@/db/seed";
+import { Bank, type PaymentIntent } from "./bank";
 
-const request: TransferRequest = {
-  fromAccountId: "payer",
-  toAccountId: "payee",
+const intent: PaymentIntent = {
+  id: "pi_demo-01",
+  payerMemberId: "mario",
+  payeeMemberId: "jorge",
   amountCents: 5000,
   reserveCents: 3000,
-  reference: "intent-demo-01",
+  currency: "EUR",
+  expiresAt: new Date(Date.now() + 5 * 60 * 1000),
 };
 
 describe("Bank.transfer", () => {
+  let db: Db;
   let bank: Bank;
 
-  beforeEach(() => {
-    bank = new Bank([
-      { id: "payer", holder: "Payer", balanceCents: 8000 },
-      { id: "payee", holder: "Payee", balanceCents: 1000 },
-    ]);
+  beforeAll(async () => {
+    db = await createLocalDb();
   });
 
-  it("pays the demo case down to the reserve: 80 - 50 leaves 30", () => {
-    const result = bank.transfer(request, "key-1");
-
-    expect(result.ok).toBe(true);
-    expect(bank.getAccount("payer")).toMatchObject({ balanceCents: 3000, version: 1 });
-    expect(bank.getAccount("payee")).toMatchObject({ balanceCents: 6000, version: 1 });
+  beforeEach(async () => {
+    await db.execute("TRUNCATE bank.ledger_entries, bank.transfers, bank.accounts");
+    await seed(db);
+    bank = new Bank(db);
   });
 
-  it("writes two ledger entries that sum to zero", () => {
-    const result = bank.transfer(request, "key-1");
+  it("pays the demo case down to the reserve: 80 - 50 leaves 30", async () => {
+    const result = await bank.transfer(intent, "key-1");
+
+    expect(result).toMatchObject({ ok: true, replayed: false, transfer: { amountCents: 5000, intentId: intent.id } });
+    expect(await bank.getAccount(DEMO_PAYER_ID)).toMatchObject({ balanceCents: 3000, version: 1 });
+    expect(await bank.getAccount(DEMO_PAYEE_ID)).toMatchObject({ balanceCents: 30000, version: 1 });
+  });
+
+  it("writes two ledger entries that sum to zero", async () => {
+    const result = await bank.transfer(intent, "key-1");
     if (!result.ok) throw new Error(result.message);
 
-    const entries = [...bank.listEntries("payer"), ...bank.listEntries("payee")];
+    const entries = [...(await bank.listEntries(DEMO_PAYER_ID)), ...(await bank.listEntries(DEMO_PAYEE_ID))];
     expect(entries).toHaveLength(2);
-    expect(entries.every((entry) => entry.transferId === result.transfer.id)).toBe(true);
+    expect(entries.every((entry) => entry.transferId === result.transfer.id && entry.intentId === intent.id)).toBe(true);
     expect(entries.reduce((sum, entry) => sum + entry.amountCents, 0)).toBe(0);
   });
 
-  it("replays the same key and request without moving money twice", () => {
-    const first = bank.transfer(request, "key-1");
-    const second = bank.transfer(request, "key-1");
+  it("replays the same key and intent without moving money twice", async () => {
+    const first = await bank.transfer(intent, "key-1");
+    const second = await bank.transfer(intent, "key-1");
 
     expect(second).toMatchObject({ ok: true, replayed: true });
     expect(first.ok && second.ok && second.transfer.id === first.transfer.id).toBe(true);
-    expect(bank.getAccount("payer")?.balanceCents).toBe(3000);
-    expect(bank.listEntries("payer")).toHaveLength(1);
+    expect((await bank.getAccount(DEMO_PAYER_ID))?.balanceCents).toBe(3000);
+    expect(await bank.listEntries(DEMO_PAYER_ID)).toHaveLength(1);
   });
 
-  it("refuses the same key with another request", () => {
-    bank.transfer(request, "key-1");
+  it("refuses the same key for another intent", async () => {
+    await bank.transfer(intent, "key-1");
 
-    expect(bank.transfer({ ...request, amountCents: 100 }, "key-1")).toMatchObject({
+    expect(await bank.transfer({ ...intent, id: "pi_other", amountCents: 100 }, "key-1")).toMatchObject({
       ok: false,
       code: "IDEMPOTENCY_CONFLICT",
     });
-    expect(bank.getAccount("payer")?.balanceCents).toBe(3000);
+  });
+
+  it("pays an intent only once, even with another key", async () => {
+    await bank.transfer({ ...intent, amountCents: 1000 }, "key-1");
+
+    expect(await bank.transfer({ ...intent, amountCents: 1000 }, "key-2")).toMatchObject({
+      ok: false,
+      code: "INTENT_ALREADY_PAID",
+    });
+    expect((await bank.getAccount(DEMO_PAYER_ID))?.balanceCents).toBe(7000);
+  });
+
+  it("does not let two confirmations at once spend the same balance", async () => {
+    const results = await Promise.all([
+      bank.transfer({ ...intent, id: "pi_a" }, "key-a"),
+      bank.transfer({ ...intent, id: "pi_b" }, "key-b"),
+    ]);
+
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect((await bank.getAccount(DEMO_PAYER_ID))?.balanceCents).toBe(3000);
   });
 
   it.each([
@@ -63,22 +90,24 @@ describe("Bank.transfer", () => {
     ["a zero amount", { amountCents: 0 }, "INVALID_REQUEST"],
     ["a fractional amount", { amountCents: 10.5 }, "INVALID_REQUEST"],
     ["a negative reserve", { reserveCents: -1 }, "INVALID_REQUEST"],
-    ["an empty reference", { reference: "" }, "INVALID_REQUEST"],
-    ["the same account twice", { toAccountId: "payer" }, "INVALID_REQUEST"],
-    ["an unknown account", { toAccountId: "nobody" }, "ACCOUNT_NOT_FOUND"],
-  ] as const)("refuses %s and changes nothing", (_name, change, code) => {
-    expect(bank.transfer({ ...request, ...change }, "key-1")).toMatchObject({ ok: false, code });
-    expect(bank.getAccount("payer")).toMatchObject({ balanceCents: 8000, version: 0 });
-    expect(bank.listEntries("payer")).toHaveLength(0);
+    ["another currency", { currency: "USD" }, "INVALID_REQUEST"],
+    ["an expired intent", { expiresAt: new Date(Date.now() - 1) }, "INTENT_EXPIRED"],
+    ["the same person twice", { payeeMemberId: "mario" }, "INVALID_REQUEST"],
+    ["a payee with no account", { payeeMemberId: "gonzalo" }, "ACCOUNT_NOT_FOUND"],
+  ] as const)("refuses %s and changes nothing", async (_name, change, code) => {
+    expect(await bank.transfer({ ...intent, ...change }, "key-1")).toMatchObject({ ok: false, code });
+    expect(await bank.getAccount(DEMO_PAYER_ID)).toMatchObject({ balanceCents: 8000, version: 0 });
+    expect(await bank.listEntries(DEMO_PAYER_ID)).toHaveLength(0);
   });
 
-  it("accepts a transfer that leaves exactly the reserve", () => {
-    expect(bank.transfer({ ...request, amountCents: 5000, reserveCents: 3000 }, "key-1").ok).toBe(true);
+  it("does not let a refused key block a later valid transfer", async () => {
+    await bank.transfer({ ...intent, amountCents: 9000 }, "key-1");
+
+    expect((await bank.transfer(intent, "key-1")).ok).toBe(true);
   });
 
-  it("does not let a refused key block a later valid transfer", () => {
-    bank.transfer({ ...request, amountCents: 9000 }, "key-1");
-
-    expect(bank.transfer(request, "key-1").ok).toBe(true);
+  it("quotes the balance after without changing anything", async () => {
+    expect(await bank.quote(intent)).toMatchObject({ ok: true, balanceAfterCents: 3000 });
+    expect(await bank.getAccount(DEMO_PAYER_ID)).toMatchObject({ balanceCents: 8000, version: 0 });
   });
 });

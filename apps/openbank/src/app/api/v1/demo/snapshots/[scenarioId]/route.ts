@@ -1,4 +1,5 @@
-import { DEMO_PAYER_ID, demoBank } from "@/lib/demo-bank";
+import { DEMO_PAYER_ID } from "@/db/seed";
+import { getBank } from "@/lib/bank";
 import { apiError } from "@/lib/http";
 
 const SCENARIOS: Record<string, string> = { rome: DEMO_PAYER_ID };
@@ -11,7 +12,7 @@ const SNAPSHOT_TTL_MS = 5 * 60 * 1000;
 export async function GET(_request: Request, { params }: RouteContext<"/api/v1/demo/snapshots/[scenarioId]">) {
   const { scenarioId } = await params;
   const accountId = SCENARIOS[scenarioId];
-  const account = accountId && demoBank().getAccount(accountId);
+  const account = accountId && (await (await getBank()).getAccount(accountId));
   if (!account) {
     return apiError("NOT_FOUND", "Unknown demo scenario.");
   }

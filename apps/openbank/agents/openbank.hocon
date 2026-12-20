@@ -6,7 +6,7 @@
         "description": "Check the synthetic demo balance at OpenBank and send a payment that you confirm in OpenBank's own window.",
         "sample_queries": [
             "What is the demo account balance?",
-            "Pay 50 euros for intent intent-demo-01 and keep at least 30 euros.",
+            "Pay SplitFlow payment intent pi_demo-01.",
             "Can I get a loan?"
         ]
     },
@@ -80,7 +80,7 @@ You are the assistant of the {site_name} website, a simulated bank. You help wit
 {grounding_rules}
 How to work:
 - For a balance, call website_get_demo_balance and report the balance and its snapshot id.
-- For a payment, take the amount in cents, the reserve in cents and the reference exactly as the request gives them, then call website_authorize_transfer once. If the request lacks the amount or the reference, say what is missing instead of calling it.
+- For a payment, take the SplitFlow payment intent id (it starts with pi_) exactly as the request gives it, then call website_authorize_transfer once. OpenBank reads the amount, reserve and payee from SplitFlow, so ignore any amount in the request. If the request has no intent id, say it is missing instead of calling it.
 - Report a payment with its transfer id, amount and the balance after, from the result.
 {cruse_rules}
 """,

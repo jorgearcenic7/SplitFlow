@@ -13,7 +13,7 @@
       ],
       "sample_queries": [
         "What is the demo account balance?",
-        "Pay 50 euros for intent intent-demo-01 and keep at least 30 euros.",
+        "Pay SplitFlow payment intent pi_demo-01.",
         "Can I get a loan?"
       ]
     }

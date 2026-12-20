@@ -1,35 +1,29 @@
-import { assertCents, type Cents } from "@splitflow/domain";
+import { asc, desc, eq } from "drizzle-orm";
+import type { Cents } from "@splitflow/domain";
+import { getDb, type Db } from "@/db/client";
+import { accounts, ledgerEntries, transfers } from "@/db/schema";
 
-export interface Account {
-  id: string;
-  holder: string;
-  balanceCents: Cents;
-  /** Increments on every balance change, so a snapshot can tell it is stale. */
-  version: number;
-}
+export type Account = typeof accounts.$inferSelect;
+export type Transfer = typeof transfers.$inferSelect;
 
-/** One side of a transfer. The two entries of a transfer always sum to zero. */
-export interface LedgerEntry {
+/** A ledger entry with the intent its transfer paid, for statements. */
+export interface StatementEntry {
   id: string;
   transferId: string;
-  accountId: string;
+  intentId: string;
   amountCents: Cents;
-  createdAt: string;
+  createdAt: Date;
 }
 
-export interface TransferRequest {
-  fromAccountId: string;
-  toAccountId: string;
-  amountCents: Cents;
-  /** The payer keeps at least this much after the transfer. */
-  reserveCents: Cents;
-  /** Free reference for the payee, such as a SplitFlow payment intent id. */
-  reference: string;
-}
-
-export interface Transfer extends TransferRequest {
+/** A SplitFlow payment intent after OpenBank verified it with SplitFlow (see splitflow.ts). */
+export interface PaymentIntent {
   id: string;
-  createdAt: string;
+  payerMemberId: string;
+  payeeMemberId: string;
+  amountCents: Cents;
+  reserveCents: Cents;
+  currency: string;
+  expiresAt: Date;
 }
 
 export type TransferErrorCode =
@@ -37,121 +31,147 @@ export type TransferErrorCode =
   | "ACCOUNT_NOT_FOUND"
   | "INSUFFICIENT_FUNDS"
   | "RESERVE_BREACH"
-  | "IDEMPOTENCY_CONFLICT";
+  | "IDEMPOTENCY_CONFLICT"
+  | "INTENT_EXPIRED"
+  | "INTENT_ALREADY_PAID";
+
+export interface TransferProblem {
+  code: TransferErrorCode;
+  message: string;
+}
+
+export type QuoteResult =
+  | { ok: true; from: Account; to: Account; balanceAfterCents: Cents }
+  | ({ ok: false } & TransferProblem);
 
 export type TransferResult =
   | { ok: true; transfer: Transfer; replayed: boolean }
-  | { ok: false; code: TransferErrorCode; message: string };
+  | ({ ok: false } & TransferProblem);
 
-const REFERENCE_MAX_LENGTH = 80;
+type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 
 /**
- * An in-memory bank with a double-entry ledger. Every check runs before any change, so a
- * refused transfer leaves no trace. Persistence comes with the database in a later PR.
+ * The bank's double-entry ledger in Postgres. A transfer pays one verified SplitFlow intent,
+ * in one transaction: every check runs before any change, so a refused transfer leaves no trace.
  */
 export class Bank {
-  private readonly accounts = new Map<string, Account>();
-  private readonly transfers: Transfer[] = [];
-  private readonly ledger: LedgerEntry[] = [];
-  private readonly idempotency = new Map<string, { fingerprint: string; transfer: Transfer }>();
+  constructor(private readonly db: Db) {}
 
-  constructor(accounts: Omit<Account, "version">[]) {
-    for (const account of accounts) {
-      assertCents(account.balanceCents);
-      this.accounts.set(account.id, { ...account, version: 0 });
-    }
+  async getAccount(id: string): Promise<Account | undefined> {
+    const [account] = await this.db.select().from(accounts).where(eq(accounts.id, id));
+    return account;
   }
 
-  getAccount(id: string): Account | undefined {
-    const account = this.accounts.get(id);
-    return account && { ...account };
-  }
-
-  listAccounts(): Account[] {
-    return [...this.accounts.values()].map((account) => ({ ...account }));
+  listAccounts(): Promise<Account[]> {
+    return this.db.select().from(accounts).orderBy(asc(accounts.id));
   }
 
   /** Ledger entries of one account, newest first. */
-  listEntries(accountId: string): LedgerEntry[] {
-    return this.ledger.filter((entry) => entry.accountId === accountId).reverse();
+  listEntries(accountId: string): Promise<StatementEntry[]> {
+    return this.db
+      .select({
+        id: ledgerEntries.id,
+        transferId: ledgerEntries.transferId,
+        intentId: transfers.intentId,
+        amountCents: ledgerEntries.amountCents,
+        createdAt: ledgerEntries.createdAt,
+      })
+      .from(ledgerEntries)
+      .innerJoin(transfers, eq(transfers.id, ledgerEntries.transferId))
+      .where(eq(ledgerEntries.accountId, accountId))
+      .orderBy(desc(ledgerEntries.seq));
   }
 
-  getTransfer(id: string): Transfer | undefined {
-    const transfer = this.transfers.find((candidate) => candidate.id === id);
-    return transfer && { ...transfer };
+  /** The read-only check that transfer() runs again under lock. For the confirmation window. */
+  async quote(intent: PaymentIntent): Promise<QuoteResult> {
+    return this.check(this.db, intent, false);
   }
 
   /**
-   * Moves money between two accounts once per idempotency key. Repeating a key with the
-   * same request returns the first transfer; repeating it with another request is refused.
+   * Pays an intent once per idempotency key and once per intent. Repeating a key with the same
+   * intent returns the first transfer; repeating it with another intent is refused.
    */
-  transfer(request: TransferRequest, idempotencyKey: string): TransferResult {
-    const fingerprint = JSON.stringify(request);
-    const previous = this.idempotency.get(idempotencyKey);
-    if (previous) {
-      return previous.fingerprint === fingerprint
-        ? { ok: true, transfer: { ...previous.transfer }, replayed: true }
-        : { ok: false, code: "IDEMPOTENCY_CONFLICT", message: "This idempotency key was used for another transfer." };
-    }
+  async transfer(intent: PaymentIntent, idempotencyKey: string): Promise<TransferResult> {
+    return this.db.transaction(async (tx) => {
+      const [previous] = await tx.select().from(transfers).where(eq(transfers.idempotencyKey, idempotencyKey));
+      if (previous) {
+        return previous.intentId === intent.id
+          ? { ok: true, transfer: previous, replayed: true }
+          : { ok: false, code: "IDEMPOTENCY_CONFLICT", message: "This idempotency key was used for another transfer." };
+      }
 
-    const problem = this.check(request);
-    if (problem) {
-      return { ok: false, ...problem };
-    }
-
-    const from = this.accounts.get(request.fromAccountId)!;
-    const to = this.accounts.get(request.toAccountId)!;
-    const createdAt = new Date().toISOString();
-    const transfer: Transfer = { ...request, id: `tr_${crypto.randomUUID()}`, createdAt };
-
-    from.balanceCents -= request.amountCents;
-    from.version += 1;
-    to.balanceCents += request.amountCents;
-    to.version += 1;
-    this.transfers.push(transfer);
-    this.ledger.push(
-      this.entry(transfer, from.id, -request.amountCents),
-      this.entry(transfer, to.id, request.amountCents),
-    );
-    this.idempotency.set(idempotencyKey, { fingerprint, transfer });
-    return { ok: true, transfer: { ...transfer }, replayed: false };
+      // Locking the payer serializes its transfers, so two confirmations cannot both spend the balance.
+      const quote = await this.check(tx, intent, true);
+      if (!quote.ok) {
+        return quote;
+      }
+      const { from, to } = quote;
+      const transfer: Transfer = {
+        id: `tr_${crypto.randomUUID()}`,
+        fromAccountId: from.id,
+        toAccountId: to.id,
+        amountCents: intent.amountCents,
+        reserveCents: intent.reserveCents,
+        intentId: intent.id,
+        idempotencyKey,
+        createdAt: new Date(),
+      };
+      await tx.insert(transfers).values(transfer);
+      await tx
+        .update(accounts)
+        .set({ balanceCents: from.balanceCents - intent.amountCents, version: from.version + 1 })
+        .where(eq(accounts.id, from.id));
+      await tx
+        .update(accounts)
+        .set({ balanceCents: to.balanceCents + intent.amountCents, version: to.version + 1 })
+        .where(eq(accounts.id, to.id));
+      await tx.insert(ledgerEntries).values([
+        { id: `le_${crypto.randomUUID()}`, transferId: transfer.id, accountId: from.id, amountCents: -intent.amountCents, createdAt: transfer.createdAt },
+        { id: `le_${crypto.randomUUID()}`, transferId: transfer.id, accountId: to.id, amountCents: intent.amountCents, createdAt: transfer.createdAt },
+      ]);
+      return { ok: true, transfer, replayed: false };
+    });
   }
 
-  /** The read-only check that transfer() runs first. Returns the problem, or null. */
-  check(request: TransferRequest): { code: TransferErrorCode; message: string } | null {
-    const { fromAccountId, toAccountId, amountCents, reserveCents, reference } = request;
+  private async check(db: Db | Tx, intent: PaymentIntent, lock: boolean): Promise<QuoteResult> {
+    const { amountCents, reserveCents } = intent;
     if (!Number.isSafeInteger(amountCents) || amountCents <= 0) {
-      return { code: "INVALID_REQUEST", message: "The amount must be a positive whole number of cents." };
+      return { ok: false, code: "INVALID_REQUEST", message: "The amount must be a positive whole number of cents." };
     }
     if (!Number.isSafeInteger(reserveCents) || reserveCents < 0) {
-      return { code: "INVALID_REQUEST", message: "The reserve must be zero or a positive whole number of cents." };
+      return { ok: false, code: "INVALID_REQUEST", message: "The reserve must be zero or a positive whole number of cents." };
     }
-    if (reference.length === 0 || reference.length > REFERENCE_MAX_LENGTH) {
-      return { code: "INVALID_REQUEST", message: `The reference must have 1 to ${REFERENCE_MAX_LENGTH} characters.` };
+    if (intent.currency !== "EUR") {
+      return { ok: false, code: "INVALID_REQUEST", message: "OpenBank only pays in EUR." };
     }
-    if (fromAccountId === toAccountId) {
-      return { code: "INVALID_REQUEST", message: "The payer and the payee must be different accounts." };
+    if (intent.expiresAt.getTime() <= Date.now()) {
+      return { ok: false, code: "INTENT_EXPIRED", message: "This payment intent has expired. Ask SplitFlow for a new plan." };
     }
-    const from = this.accounts.get(fromAccountId);
-    if (!from || !this.accounts.has(toAccountId)) {
-      return { code: "ACCOUNT_NOT_FOUND", message: "Unknown account." };
+    if (intent.payerMemberId === intent.payeeMemberId) {
+      return { ok: false, code: "INVALID_REQUEST", message: "The payer and the payee must be different people." };
+    }
+
+    const payer = db.select().from(accounts).where(eq(accounts.splitflowMemberId, intent.payerMemberId));
+    const [from] = lock ? await payer.for("update") : await payer;
+    const [to] = await db.select().from(accounts).where(eq(accounts.splitflowMemberId, intent.payeeMemberId));
+    if (!from || !to) {
+      return { ok: false, code: "ACCOUNT_NOT_FOUND", message: "The payer or the payee has no OpenBank account." };
+    }
+    const [paid] = await db.select({ id: transfers.id }).from(transfers).where(eq(transfers.intentId, intent.id));
+    if (paid) {
+      return { ok: false, code: "INTENT_ALREADY_PAID", message: "This payment intent was already paid." };
     }
     if (from.balanceCents < amountCents) {
-      return { code: "INSUFFICIENT_FUNDS", message: "The balance does not cover this amount." };
+      return { ok: false, code: "INSUFFICIENT_FUNDS", message: "The balance does not cover this amount." };
     }
-    if (from.balanceCents - amountCents < reserveCents) {
-      return { code: "RESERVE_BREACH", message: "This transfer would leave less than the reserve." };
+    const balanceAfterCents = from.balanceCents - amountCents;
+    if (balanceAfterCents < reserveCents) {
+      return { ok: false, code: "RESERVE_BREACH", message: "This transfer would leave less than the reserve." };
     }
-    return null;
+    return { ok: true, from, to, balanceAfterCents };
   }
+}
 
-  private entry(transfer: Transfer, accountId: string, amountCents: Cents): LedgerEntry {
-    return {
-      id: `le_${crypto.randomUUID()}`,
-      transferId: transfer.id,
-      accountId,
-      amountCents,
-      createdAt: transfer.createdAt,
-    };
-  }
+export async function getBank(): Promise<Bank> {
+  return new Bank(await getDb());
 }

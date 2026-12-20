@@ -3,10 +3,8 @@
 
 const API = new URL("../api/v1/", import.meta.url);
 
-/** Synthetic demo scenario whose payer the bridge reads and pays from. */
+/** Synthetic demo scenario whose payer the bridge reads. */
 export const DEMO_SCENARIO = "rome";
-export const DEMO_PAYER_ID = "acc_mario";
-export const DEMO_PAYEE_ID = "acc_jorge";
 
 const money = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
 
@@ -33,20 +31,38 @@ export async function getDemoBalance() {
 }
 
 /**
- * Sends one transfer from the demo payer to the demo payee.
+ * A SplitFlow payment intent as OpenBank would pay it now. OpenBank's server verifies it with
+ * SplitFlow and checks the balance and reserve. Returns {ok: true, payment} or {ok: false, reason}.
+ */
+export async function getPaymentIntent(intentId) {
+  const response = await fetch(new URL(`payment-intents/${encodeURIComponent(intentId)}`, API));
+  const body = await response.json().catch(() => null);
+  if (!response.ok) {
+    return { ok: false, reason: body?.error?.message ?? `OpenBank answered ${response.status}.` };
+  }
+  return {
+    ok: true,
+    payment: {
+      intentId: body.intent.id,
+      amountCents: body.intent.amount_cents,
+      reserveCents: body.intent.reserve_cents,
+      fromHolder: body.from.holder,
+      balanceCents: body.from.balance_cents,
+      toHolder: body.to.holder,
+      balanceAfterCents: body.balance_after_cents,
+    },
+  };
+}
+
+/**
+ * Pays a SplitFlow payment intent. OpenBank's server verifies it with SplitFlow again first.
  * Returns {ok: true, transfer} or {ok: false, reason}. Throws when the outcome is unknown.
  */
-export async function createTransfer({ amountCents, reserveCents, reference }, idempotencyKey) {
+export async function createTransfer(intentId, idempotencyKey) {
   const response = await fetch(new URL("transfers", API), {
     method: "POST",
     headers: { "Content-Type": "application/json", "Idempotency-Key": idempotencyKey },
-    body: JSON.stringify({
-      from_account_id: DEMO_PAYER_ID,
-      to_account_id: DEMO_PAYEE_ID,
-      amount_cents: amountCents,
-      reserve_cents: reserveCents,
-      reference,
-    }),
+    body: JSON.stringify({ intent_id: intentId }),
   });
   const body = await response.json().catch(() => null);
   if (response.ok && body?.transfer) {
