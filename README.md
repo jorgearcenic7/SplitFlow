@@ -14,7 +14,7 @@ without going below a minimum reserve, and sends the user to confirm the payment
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) (Cognizant), following the
 [official specification and runtime](https://github.com/cognizant-ai-labs/agentic-web).
 
-> **Status:** documentation and setup. No application code yet. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** P0 in progress. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Three roles, always separate
 
@@ -50,13 +50,14 @@ Vitest, Playwright. Details in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Getting started
 
-Not runnable yet. Once the monorepo is scaffolded:
+Requires Node.js 22+ and pnpm (`corepack enable` installs the pinned version).
 
 ```sh
 corepack enable
 pnpm install
-pnpm dev            # runs apps/splitflow and apps/openbank on separate origins
-pnpm test
+pnpm dev            # SplitFlow on http://localhost:3000, OpenBank on http://localhost:3001
+pnpm check          # lint, typecheck and unit tests
+pnpm build
 ```
 
 Local AI and conformance setup: [docs/AI_SETUP.md](docs/AI_SETUP.md).

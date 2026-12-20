@@ -19,7 +19,7 @@
 
 ## P0 backlog
 
-- [ ] Monorepo scaffold: pnpm workspaces, `apps/splitflow`, `apps/openbank`, `packages/domain`, CI.
+- [x] Monorepo scaffold: pnpm workspaces, `apps/splitflow`, `apps/openbank`, `packages/domain`, CI.
 - [ ] `packages/domain`: splits, balances, settlement plan, with tests.
 - [ ] Official runtime copied into both apps; minimal networks; check green locally.
 - [ ] Consent and bridge read from SplitFlow to OpenBank on separate local origins.

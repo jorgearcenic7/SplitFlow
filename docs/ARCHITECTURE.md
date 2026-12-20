@@ -40,10 +40,10 @@ No microservices and no Redis in P0.
 ```text
 apps/
   splitflow/
-    app/                     # pages and app/api/v1 route handlers
+    src/app/                 # pages and src/app/api/v1 route handlers
     public/agents/           # agent-manifest.json, splitflow.network.json, site-actions.js, runtime/
   openbank/
-    app/
+    src/app/
     public/agents/           # agent-manifest.json, openbank.network.json, bridge/
 packages/
   domain/                    # cents, splits, balances, settlement plan (pure, tested)
