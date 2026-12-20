@@ -1,8 +1,6 @@
 // The transfer a partner's assistant asks for. It runs in OpenBank's own window: the
 // visitor sees what will happen and confirms or cancels here, never in the partner's chat.
-import { createTransfer, formatCents, getDemoBalance } from "./bank-api.js";
-
-const MAX_CENTS = 1_000_000;
+import { TRANSFER_INPUT_SCHEMA, createTransfer, formatCents, getDemoBalance } from "./bank-api.js";
 
 export class TransferWindow {
   static definition(callers) {
@@ -13,31 +11,7 @@ export class TransferWindow {
       availability: "bridge",
       callerOrigins: callers,
       confirmsInWindow: true,
-      inputSchema: {
-        type: "object",
-        additionalProperties: false,
-        required: ["amountCents", "reserveCents", "reference"],
-        properties: {
-          amountCents: {
-            type: "integer",
-            minimum: 1,
-            maximum: MAX_CENTS,
-            description: "Amount to pay in integer cents, from the request, such as 5000 for 50 euros.",
-          },
-          reserveCents: {
-            type: "integer",
-            minimum: 0,
-            maximum: MAX_CENTS,
-            description: "Minimum balance to keep after paying, in integer cents, from the request. 0 when it gives none.",
-          },
-          reference: {
-            type: "string",
-            minLength: 1,
-            maxLength: 80,
-            description: "Payment reference from the request, such as a SplitFlow payment intent id.",
-          },
-        },
-      },
+      inputSchema: TRANSFER_INPUT_SCHEMA,
       execute: TransferWindow.start,
     };
   }

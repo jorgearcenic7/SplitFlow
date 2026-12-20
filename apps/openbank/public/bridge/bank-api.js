@@ -8,6 +8,35 @@ export const DEMO_SCENARIO = "rome";
 export const DEMO_PAYER_ID = "acc_mario";
 export const DEMO_PAYEE_ID = "acc_jorge";
 
+const MAX_CENTS = 1_000_000;
+
+/** What a transfer action takes, both in OpenBank's page and through the bridge. */
+export const TRANSFER_INPUT_SCHEMA = {
+  type: "object",
+  additionalProperties: false,
+  required: ["amountCents", "reserveCents", "reference"],
+  properties: {
+    amountCents: {
+      type: "integer",
+      minimum: 1,
+      maximum: MAX_CENTS,
+      description: "Amount to pay in integer cents, from the request, such as 5000 for 50 euros.",
+    },
+    reserveCents: {
+      type: "integer",
+      minimum: 0,
+      maximum: MAX_CENTS,
+      description: "Minimum balance to keep after paying, in integer cents, from the request. 0 when it gives none.",
+    },
+    reference: {
+      type: "string",
+      minLength: 1,
+      maxLength: 80,
+      description: "Payment reference from the request, such as a SplitFlow payment intent id.",
+    },
+  },
+};
+
 const money = new Intl.NumberFormat("en-IE", { style: "currency", currency: "EUR" });
 
 /** Formats integer cents for people, such as "€80.00". */
