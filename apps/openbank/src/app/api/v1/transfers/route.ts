@@ -5,7 +5,7 @@ import { apiError, isSameOrigin } from "@/lib/http";
 const IDEMPOTENCY_KEY_MAX_LENGTH = 100;
 
 /**
- * Makes a transfer. Only the bank's own confirmation window calls it, so it accepts
+ * Makes a transfer. Only OpenBank's own pages call it, after the visitor confirms, so it accepts
  * same-origin requests only and requires an Idempotency-Key header.
  */
 export async function POST(request: Request) {
