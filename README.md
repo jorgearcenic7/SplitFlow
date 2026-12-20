@@ -55,7 +55,7 @@ Requires Node.js 22+ and pnpm (`corepack enable` installs the pinned version).
 ```sh
 corepack enable
 pnpm install
-pnpm dev            # SplitFlow on http://localhost:3000, OpenBank on http://localhost:3001
+pnpm dev            # SplitFlow on http://localhost:3000, OpenBank on http://127.0.0.1:3001 (open each by that host)
 pnpm check          # lint, typecheck and unit tests
 pnpm build
 ```

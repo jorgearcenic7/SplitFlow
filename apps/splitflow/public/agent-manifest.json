@@ -1,0 +1,80 @@
+{
+  "brand": "SplitFlow Assistant",
+  "networks": [
+    {
+      "name": "splitflow",
+      "front_man": "splitflow_assistant",
+      "hocon": "./splitflow.network.json",
+      "description": "See what you owe in your groups and pay it through OpenBank, confirmed in OpenBank's own window.",
+      "tags": [
+        "agentified-website",
+        "shared-expenses",
+        "synthetic-data"
+      ],
+      "sample_queries": [
+        "What do I owe?",
+        "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
+        "Pay the planned payment with OpenBank.",
+        "Can you lend me money?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "http://127.0.0.1:3001"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "SplitFlow calls the partner sites in allowed_peers (OpenBank) only after the visitor agrees on a consent card."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "splitflow",
+    "front_man": "splitflow_assistant",
+    "available": false,
+    "reason": "No public MCP facade."
+  },
+  "theme": {
+    "primary": "#047857"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "splitflow",
+        "front_man": "splitflow_assistant",
+        "aliases": [
+          "splitflow",
+          "splitflow_assistant"
+        ],
+        "url": "splitflow"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_my_debts",
+      "plan_payment"
+    ]
+  }
+}

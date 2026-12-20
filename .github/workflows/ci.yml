@@ -29,3 +29,4 @@ jobs:
       - run: pnpm build
       - run: pnpm agents:fetch
       - run: pnpm --filter @splitflow/openbank agents:check
+      - run: pnpm --filter @splitflow/splitflow agents:check

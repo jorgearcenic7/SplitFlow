@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "splitflow"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}

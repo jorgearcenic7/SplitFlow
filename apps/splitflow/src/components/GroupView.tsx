@@ -4,14 +4,17 @@ import { computeBalances, formatCents, suggestTransfers } from "@splitflow/domai
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddExpenseForm } from "@/components/AddExpenseForm";
+import { askAssistant } from "@/components/Assistant";
 import { Balance, BalanceSummary } from "@/components/Money";
 import { groupTotal, memberName } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 const card = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
+const button = "rounded-md bg-emerald-700 px-3 py-1 text-sm font-medium text-white hover:bg-emerald-800";
+const DEMO_RESERVE_EUROS = 30;
 
 export function GroupView({ groupId }: { groupId: string }) {
-  const { groups, persona, addExpense } = useStore();
+  const { groups, persona, plan, addExpense } = useStore();
   const group = groups.find((g) => g.id === groupId);
   if (!group) notFound();
 
@@ -68,9 +71,12 @@ export function GroupView({ groupId }: { groupId: string }) {
                   {t.fromId === persona && (
                     <button
                       type="button"
-                      disabled
-                      title="Coming soon: the SplitFlow agent will prepare this payment for you to confirm in OpenBank"
-                      className="rounded-md bg-slate-200 px-3 py-1 text-sm text-slate-500"
+                      onClick={() =>
+                        askAssistant(
+                          `Plan my payment for the group ${group.name} (id ${group.id}) with OpenBank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
+                        )
+                      }
+                      className={button}
                     >
                       Pay with OpenBank
                     </button>
@@ -78,6 +84,19 @@ export function GroupView({ groupId }: { groupId: string }) {
                 </li>
               ))}
             </ul>
+          )}
+          {plan?.groupId === group.id && (
+            <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm">
+              <p className="font-medium text-emerald-900">Payment plan</p>
+              <p className="text-emerald-900">{plan.summary}</p>
+              <button
+                type="button"
+                onClick={() => askAssistant("Pay the planned payment with OpenBank.")}
+                className={`${button} mt-2`}
+              >
+                Send to OpenBank
+              </button>
+            </div>
           )}
         </section>
       </div>

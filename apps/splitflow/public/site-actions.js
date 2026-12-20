@@ -1,0 +1,37 @@
+// Registers SplitFlow's page actions with the agent runtime ("actions.module" in the
+// manifest). The rules live in the React app (src/lib/settlement.ts), which publishes them
+// as window.splitflowPage; this file only describes them to the agents.
+
+const MAX_CENTS = 10_000_000;
+
+function page() {
+  const current = globalThis.splitflowPage;
+  if (!current) throw new Error("The SplitFlow page has not loaded yet.");
+  return current;
+}
+
+export function registerActions(actions) {
+  actions.register({
+    name: "get_my_debts",
+    description: "Read who the visitor is, what they owe in each SplitFlow group (group id, who to pay, amount in cents) and their current payment plan, if any. Changes nothing. Call it before answering about debts or paying, in each turn that needs it: the visitor can also use the page.",
+    effect: "read",
+    inputSchema: { type: "object", properties: {}, additionalProperties: false },
+    execute: () => page().getState(),
+  });
+  actions.register({
+    name: "plan_payment",
+    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save that plan on the page. Moves no money. Take groupId from website_get_my_debts, bankBalanceCents from OpenBank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary and the exact bankRequest to send to OpenBank, or ok false with a reason.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["groupId", "bankBalanceCents", "reserveCents"],
+      properties: {
+        groupId: { type: "string", minLength: 1, maxLength: 40, description: "Group id from website_get_my_debts, such as \"rome\"." },
+        bankBalanceCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Bank balance in integer cents, from OpenBank's reply, such as 8000 for 80 euros." },
+        reserveCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Minimum balance to keep, in integer cents, from the visitor. 0 when they gave none." },
+      },
+    },
+    execute: (args) => page().planPayment(args),
+  });
+}
