@@ -51,6 +51,23 @@ Full scope, user stories and acceptance criteria are in [docs/PRODUCT.md](docs/P
 
 Roles and responsibilities are pending approval. See [docs/TEAM.md](docs/TEAM.md).
 
+## Local development
+
+Requires Node.js 22+ and pnpm (`corepack enable` installs the pinned version).
+
+```bash
+pnpm install
+pnpm dev          # SplitFlow on http://localhost:3000, OpenBank on http://localhost:3001
+pnpm check        # lint, typecheck and unit tests
+pnpm build
+```
+
+| Path | What it is |
+| --- | --- |
+| `apps/splitflow` | SplitFlow web app and API (Next.js) |
+| `apps/openbank` | OpenBank simulated bank web app and API (Next.js) |
+| `packages/domain` | Pure money logic in integer cents, shared by both apps |
+
 ## Developer AI setup
 
 Start with [docs/AI_SETUP.md](docs/AI_SETUP.md) for hardware inspection, model selection, authorized installation,
