@@ -18,17 +18,18 @@ describe("agent activity", () => {
   });
 
   it("says who authorized each tool call", () => {
-    expect(toolEvent("website_get_my_debts", "done")).toMatchObject({ effect: "read", authorizedBy: "Not needed: read only" });
+    expect(toolEvent("website_get_my_debts", "done")!).toMatchObject({ effect: "read", authorizedBy: "Not needed: read only" });
     expect(toolEvent("website_plan_payment", "succeeded")).toMatchObject({ effect: "irreversible", authorizedBy: "You, on this page" });
     expect(toolEvent("website_plan_payment", "cancelled")).toMatchObject({ authorizedBy: "Not authorized" });
     expect(toolEvent("website_authorize_transfer", "succeeded")).toMatchObject({ authorizedBy: "You, in OpenBank's window" });
+    expect(toolEvent("unknown_tool", "done")).toBeNull();
     expect(consentEvent("bank.example", false)).toMatchObject({ actor: "person", outcome: "Declined" });
   });
 
   it("keeps each visitor's timeline separate and in order", async () => {
-    await recordActivity(db, SESSION, toolEvent("website_get_my_debts", "done"));
+    await recordActivity(db, SESSION, toolEvent("website_get_my_debts", "done")!);
     await recordActivity(db, SESSION, consentEvent("bank.example", true));
-    await recordActivity(db, OTHER_SESSION, toolEvent("website_get_demo_balance", "done"));
+    await recordActivity(db, OTHER_SESSION, toolEvent("website_get_demo_balance", "done")!);
 
     expect((await listActivity(db, SESSION)).map((e) => e.actor)).toEqual(["agent", "person"]);
     expect(await listActivity(db, OTHER_SESSION)).toHaveLength(1);

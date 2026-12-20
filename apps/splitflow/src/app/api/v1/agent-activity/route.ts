@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { consentEvent, isKnownTool, recordReported, toolEvent } from "@/lib/activity";
+import { consentEvent, recordReported, toolEvent } from "@/lib/activity";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { visitorDemo } from "@/lib/visitor";
 
@@ -28,14 +28,10 @@ export async function POST(request: Request) {
     return apiError("INVALID_REQUEST", "Expected a tool call or a consent decision.");
   }
   const report = body.data;
-  if (report.kind === "tool" && !isKnownTool(report.tool)) {
-    return new Response(null, { status: 204 });
+  const event = report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed);
+  if (event) {
+    const { db, sessionId } = await visitorDemo();
+    await recordReported(db, sessionId, event);
   }
-  const { db, sessionId } = await visitorDemo();
-  await recordReported(
-    db,
-    sessionId,
-    report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed),
-  );
   return new Response(null, { status: 204 });
 }

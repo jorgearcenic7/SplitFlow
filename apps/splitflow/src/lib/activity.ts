@@ -44,13 +44,10 @@ const OUTCOMES: Record<ToolOutcome, string> = {
   error: "Failed",
 };
 
-export function isKnownTool(tool: string): boolean {
-  return Object.hasOwn(TOOLS, tool);
-}
-
-/** An agent's tool call as a timeline event, with who had to authorize it. */
-export function toolEvent(tool: string, outcome: ToolOutcome): ActivityEvent {
-  const known = TOOLS[tool];
+/** An agent's tool call as a timeline event, with who had to authorize it. null for tools we do not know. */
+export function toolEvent(tool: string, outcome: ToolOutcome): ActivityEvent | null {
+  const known = Object.hasOwn(TOOLS, tool) ? TOOLS[tool] : undefined;
+  if (!known) return null;
   const declined = outcome === "cancelled" || outcome === "error";
   return {
     actor: "agent",
@@ -82,8 +79,8 @@ export async function recordActivity(db: Db, sessionId: string, event: ActivityE
 
 /** Records an event the visitor's page reported, up to a fixed number per session. */
 export async function recordReported(db: Db, sessionId: string, event: ActivityEvent): Promise<void> {
-  const [{ total }] = await db.select({ total: count() }).from(agentActivity).where(eq(agentActivity.sessionId, sessionId));
-  if (total < MAX_REPORTED_EVENTS) await recordActivity(db, sessionId, event);
+  const [row] = await db.select({ total: count() }).from(agentActivity).where(eq(agentActivity.sessionId, sessionId));
+  if ((row?.total ?? 0) < MAX_REPORTED_EVENTS) await recordActivity(db, sessionId, event);
 }
 
 /** The session's timeline, oldest first. */
