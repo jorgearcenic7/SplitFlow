@@ -1,11 +1,59 @@
 import { formatCents } from "@splitflow/domain";
+import { demoBank } from "@/lib/demo-bank";
+
+// Balances change with every transfer, so never serve a cached render.
+export const dynamic = "force-dynamic";
 
 export default function HomePage() {
+  const bank = demoBank();
+  const accounts = bank.listAccounts();
+
   return (
-    <main className="mx-auto flex max-w-2xl flex-col gap-4 px-6 py-16">
-      <h1 className="text-4xl font-bold">OpenBank</h1>
-      <p className="text-lg text-slate-600">A simulated bank. All accounts and money are fictitious.</p>
-      <p className="text-sm text-slate-500">Synthetic demo balance: {formatCents(8000)}</p>
+    <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
+      <header className="flex flex-col gap-2">
+        <h1 className="text-4xl font-bold">OpenBank</h1>
+        <p className="text-slate-600">
+          A simulated bank. <strong>All accounts, people and money here are synthetic demo data.</strong>
+        </p>
+      </header>
+
+      {accounts.map((account) => {
+        const entries = bank.listEntries(account.id);
+        return (
+          <section key={account.id} aria-labelledby={`${account.id}-title`} className="rounded-xl bg-white p-6 shadow-sm">
+            <div className="flex items-baseline justify-between gap-4">
+              <h2 id={`${account.id}-title`} className="text-xl font-semibold">
+                {account.holder}
+              </h2>
+              <p className="text-2xl font-bold tabular-nums">{formatCents(account.balanceCents)}</p>
+            </div>
+            <p className="text-sm text-slate-500">Account {account.id}</p>
+
+            {entries.length === 0 ? (
+              <p className="mt-4 text-sm text-slate-500">No transactions yet.</p>
+            ) : (
+              <table className="mt-4 w-full text-sm">
+                <thead className="text-left text-slate-500">
+                  <tr>
+                    <th className="py-1 font-medium">Date</th>
+                    <th className="py-1 font-medium">Reference</th>
+                    <th className="py-1 text-right font-medium">Amount</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {entries.map((entry) => (
+                    <tr key={entry.id} className="border-t border-slate-100">
+                      <td className="py-1">{new Date(entry.createdAt).toLocaleString("en-IE")}</td>
+                      <td className="py-1">{bank.getTransfer(entry.transferId)?.reference}</td>
+                      <td className="py-1 text-right tabular-nums">{formatCents(entry.amountCents)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+          </section>
+        );
+      })}
     </main>
   );
 }

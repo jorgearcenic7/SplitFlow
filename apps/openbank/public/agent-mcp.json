@@ -1,0 +1,7 @@
+{
+  "protocol": "nsdeploy-agent-mcp/v1",
+  "network": "openbank",
+  "front_man": "openbank_assistant",
+  "available": false,
+  "reason": "No public MCP facade."
+}

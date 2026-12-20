@@ -27,3 +27,5 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+      - run: pnpm agents:fetch
+      - run: pnpm --filter @splitflow/openbank agents:check
