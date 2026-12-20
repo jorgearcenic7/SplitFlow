@@ -25,7 +25,8 @@ Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo 
 | 7 | Click **Send to OpenBank**. OpenBank's window opens with From, To, Amount €50.00, Balance after €30.00. | "Money only moves in the bank's own window. OpenBank checked this intent with SplitFlow's server, not with the chat." |
 | 8 | Click **Pay €50.00**. The window says "Paid" and closes. | "The visitor confirms in the bank. The transfer posts two ledger entries that sum to zero, exactly once." |
 | 9 | OpenBank page: Mario €30.00, Jorge €300.00, the transfer in both statements. | "Two sites, two agents, one payment the visitor approved, and the reserve was respected." |
-| 10 | Back in SplitFlow, press **Reset demo**. | "Every judge gets their own fresh copy of the demo." |
+| 10 | Back in SplitFlow, click **Verify payment**. "Paid through OpenBank: Mario paid Jorge €50.00", and the debt drops to €70.00. | "SplitFlow doesn't take the chat's word for it: its server asks the bank's server, and only then records the payment." |
+| 11 | Press **Reset demo**. | "Every judge gets their own fresh copy of the demo." |
 
 ## If something goes wrong
 
