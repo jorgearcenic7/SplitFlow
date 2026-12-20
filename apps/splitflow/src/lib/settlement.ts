@@ -1,5 +1,5 @@
-import { computeBalances, formatCents, payableNow, suggestTransfers, type Cents, type MemberId } from "@splitflow/domain";
-import { memberName, type Group } from "./groups";
+import { formatCents, payableNow, suggestTransfers, type Cents, type MemberId } from "@splitflow/domain";
+import { groupBalances, memberName, type Group } from "./groups";
 
 export interface Debt {
   groupId: string;
@@ -36,10 +36,7 @@ export type PlanResult = PaymentPlan | { ok: false; reason: string };
 /** What the member owes in each group: one suggested transfer per creditor. */
 export function debtsOf(groups: readonly Group[], memberId: MemberId): Debt[] {
   return groups.flatMap((group) => {
-    const balances = computeBalances(
-      group.members.map((m) => m.id),
-      group.expenses,
-    );
+    const balances = groupBalances(group);
     return suggestTransfers(balances)
       .filter((t) => t.fromId === memberId)
       .map((t) => ({

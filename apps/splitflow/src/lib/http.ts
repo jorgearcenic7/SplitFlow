@@ -1,6 +1,6 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-export type ApiErrorCode = "INVALID_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "RULE_BROKEN";
+export type ApiErrorCode = "INVALID_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "RULE_BROKEN" | "UNAVAILABLE";
 
 const STATUS: Record<ApiErrorCode, number> = {
   INVALID_REQUEST: 400,
@@ -8,6 +8,7 @@ const STATUS: Record<ApiErrorCode, number> = {
   FORBIDDEN: 403,
   NOT_FOUND: 404,
   RULE_BROKEN: 422,
+  UNAVAILABLE: 503,
 };
 
 /** The API's single error shape: { error: { code, message, request_id } }. */
@@ -29,7 +30,7 @@ export function isSameOrigin(request: Request): boolean {
 }
 
 /** Shared secret for server-to-server calls. Off Vercel it falls back to a fixed local value. */
-function s2sSecret(): string {
+export function s2sSecret(): string {
   const secret = process.env.S2S_SECRET;
   if (secret) return secret;
   if (process.env.VERCEL) {

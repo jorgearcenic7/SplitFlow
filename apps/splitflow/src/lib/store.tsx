@@ -14,6 +14,11 @@ interface Store {
   setPersona: (id: MemberId) => void;
   /** Saves the expense through the API. Throws with a readable message when it is refused. */
   addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
+  /**
+   * Asks SplitFlow to check the plan's payment with OpenBank. When the bank paid it, the debt is
+   * updated and the plan cleared. Throws with a readable message when the bank cannot be reached.
+   */
+  reconcilePlan: () => Promise<"paid" | "unpaid">;
 }
 
 /** What public/site-actions.js reads: the same rules the page uses, for the agent. */
@@ -74,6 +79,20 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPlan(null);
   };
 
+  const reconcilePlan = async () => {
+    if (!plan) return "unpaid";
+    const result = await api<{ status: "paid"; group: Group } | { status: "unpaid" }>(
+      `settlements/${encodeURIComponent(plan.intentId)}/reconcile`,
+      { method: "POST" },
+    );
+    if (result.status === "paid") {
+      const { group } = result;
+      setGroups((current) => current?.map((g) => (g.id === group.id ? group : g)) ?? null);
+      setPlan(null);
+    }
+    return result.status;
+  };
+
   // The agent runs outside React, so it reads the latest state through a ref.
   const latest = useRef({ groups, persona, plan });
   useEffect(() => {
@@ -112,7 +131,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, persona, plan, setPersona, addExpense }}>
+    <StoreContext.Provider value={{ groups, loadError, persona, plan, setPersona, addExpense, reconcilePlan }}>
       {children}
     </StoreContext.Provider>
   );

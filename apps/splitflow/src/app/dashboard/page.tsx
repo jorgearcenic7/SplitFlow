@@ -1,10 +1,10 @@
 "use client";
 
-import { computeBalances, formatCents } from "@splitflow/domain";
+import { formatCents } from "@splitflow/domain";
 import Link from "next/link";
 import { LoadState } from "@/components/LoadState";
 import { BalanceSummary } from "@/components/Money";
-import { groupTotal } from "@/lib/groups";
+import { groupBalances, groupTotal } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 export default function DashboardPage() {
@@ -20,10 +20,7 @@ export default function DashboardPage() {
       </div>
       <ul className="grid gap-4 sm:grid-cols-2">
         {myGroups.map((group) => {
-          const balances = computeBalances(
-            group.members.map((m) => m.id),
-            group.expenses,
-          );
+          const balances = groupBalances(group);
           const mine = balances.get(persona) ?? 0;
           return (
             <li key={group.id}>

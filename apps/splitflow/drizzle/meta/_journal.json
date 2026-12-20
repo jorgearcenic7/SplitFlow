@@ -15,6 +15,13 @@
       "when": 1797803773535,
       "tag": "0001_per_visitor_sessions",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797805300729,
+      "tag": "0002_settlements",
+      "breakpoints": true
     }
   ]
 }
