@@ -12,6 +12,8 @@ const PUBLIC_AGENT_FILES = [
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@splitflow/domain"],
+  // PGlite (local database) loads its own WebAssembly files, so Next.js must not bundle it.
+  serverExternalPackages: ["@electric-sql/pglite"],
   async headers() {
     return [
       ...PUBLIC_AGENT_FILES.map((source) => ({
