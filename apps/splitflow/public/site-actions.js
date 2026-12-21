@@ -13,7 +13,7 @@ function page() {
 export function registerActions(actions) {
   actions.register({
     name: "get_my_debts",
-    description: "Read who the visitor is, what they owe in each SplitFlow group (group id, who to pay, amount in cents) and their current payment plan, if any. Changes nothing. Call it before answering about debts or paying, in each turn that needs it: the visitor can also use the page.",
+    description: "Read who the visitor is, their SplitFlow groups (id and name), what they owe in each group (group id, who to pay, amount in cents) and their current payment plan, if any. Changes nothing. Call it before answering about debts or paying, in each turn that needs it: the visitor can also use the page.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: () => page().getState(),
@@ -33,5 +33,20 @@ export function registerActions(actions) {
       },
     },
     execute: (args) => page().planPayment(args),
+  });
+  actions.register({
+    name: "import_expense",
+    description: "Import one OpenBank card payment into a SplitFlow group as an expense split equally between its members. Takes only ids: SplitFlow reads who paid, the description and the amount from OpenBank's server, never from you. The page asks the visitor before importing. Take groupId from website_get_my_debts and transactionId (tx_...) exactly as OpenBank gave it. Returns status \"imported\" with the expense, status \"duplicate\" when it was imported before (nothing changed), or ok false with a reason.",
+    effect: "irreversible",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["groupId", "transactionId"],
+      properties: {
+        groupId: { type: "string", minLength: 1, maxLength: 40, description: "Group id from website_get_my_debts, such as \"rome\"." },
+        transactionId: { type: "string", minLength: 4, maxLength: 60, description: "OpenBank transaction id, starting with tx_." },
+      },
+    },
+    execute: (args) => page().importExpense(args),
   });
 }

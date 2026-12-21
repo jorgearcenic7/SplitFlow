@@ -3,9 +3,10 @@
 # Only the browser runtime's HOCON subset works here: no includes, no substitutions.
 {
     "metadata": {
-        "description": "See what you owe in your SplitFlow groups and pay it through OpenBank, keeping a minimum balance, after you confirm in OpenBank's own window.",
+        "description": "See what you owe in your SplitFlow groups, import your OpenBank card payments as expenses and pay through OpenBank, keeping a minimum balance, after you confirm in OpenBank's own window.",
         "sample_queries": [
             "What do I owe?",
+            "Import my OpenBank card payments into the Trip to Rome.",
             "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
             "Pay the planned payment with OpenBank.",
             "Can you lend me money?"
@@ -34,7 +35,7 @@
 Facts come only from website_* tool results, partner replies and this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
 Never invent or compute amounts, balances, debts, references or statuses. Amounts come only from tool results; copy them exactly.
-Offer only what your tools can do. For anything you have no tool for, such as adding expenses or changing groups, say it is done on this site's own page.
+Offer only what your tools can do. For anything you have no tool for, such as typing expenses or changing groups, say it is done on this site's own page.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
 - Status "succeeded" with result.ok false: the site refused and nothing changed. Tell the visitor result.reason and ask for what is missing.
@@ -71,7 +72,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "splitflow_assistant",
             "function": {
-                "description": "SplitFlow's assistant: shows what the visitor owes in their shared-expense groups and pays it through OpenBank, keeping a minimum bank balance.",
+                "description": "SplitFlow's assistant: shows what the visitor owes in their shared-expense groups, imports their OpenBank card payments as expenses and pays debts through OpenBank, keeping a minimum bank balance.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -84,16 +85,17 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant on the {site_name} website. You help the visitor see what they owe in their shared-expense groups and settle it through their bank, OpenBank.
+You are the assistant on the {site_name} website. You help the visitor see what they owe, import OpenBank card payments as expenses and pay debts through OpenBank.
 {grounding_rules}
 How to work:
 - For what the visitor owes, call website_get_my_debts.
-- To plan a payment, call website_get_my_debts for the group id, then ask openbank "What is the demo account balance in cents?", then ask splitflow_settlement_planner at once, in one request, with that group id, the balance in cents from OpenBank's reply and the reserve the visitor wants to keep, in cents (0 if they gave none). Report the planner's summary and say that they can now ask you to pay it within 5 minutes, before the plan expires.
+- To plan a payment, call website_get_my_debts for the group id, then ask openbank "What is the demo account balance in cents?", then ask splitflow_settlement_planner at once, in one request, with that group id, the balance in cents from OpenBank's reply and the reserve the visitor wants to keep, in cents (0 if they gave none). Report the planner's summary and that they can ask you to pay it within 5 minutes.
+- To import card payments, ask openbank "List the demo account's card payments with transaction ids and amounts in cents." When the visitor picks payments and a group, ask splitflow_expenses at once with the group id from website_get_my_debts and those transaction ids, unchanged. Import only what they chose.
 - To pay, call website_get_my_debts and take its plan. If there is no plan, plan one first in a later message. Otherwise ask openbank with the plan's bankRequest text, unchanged. OpenBank checks the plan with SplitFlow and opens its own window, where the visitor confirms or cancels. If OpenBank says the plan expired, offer to plan again.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_get_my_debts", "splitflow_settlement_planner", "http://127.0.0.1:3001/openbank"]
+            "tools": ["website_get_my_debts", "splitflow_settlement_planner", "splitflow_expenses", "http://127.0.0.1:3001/openbank"]
         },
         {
             "name": "splitflow_settlement_planner",
@@ -122,6 +124,35 @@ How to work:
 Do not call render_cruse.
 """,
             "tools": ["website_plan_payment"]
+        },
+        {
+            "name": "splitflow_expenses",
+            "function": {
+                "description": "Imports OpenBank card payments into a SplitFlow group as expenses split equally. It cannot see the chat, so give the group id and the OpenBank transaction ids.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "request": {
+                            "type": "string",
+                            "description": "The group id and the OpenBank transaction ids (tx_...) to import."
+                        }
+                    },
+                    "required": ["request"]
+                }
+            },
+            "instructions": """
+You import bank card payments as expenses at {site_name}. The site's assistant talks to the visitor and sends you their request. You cannot see that chat or ask the visitor anything. Your reply goes to that assistant, which tells the visitor.
+{grounding_rules}
+When those rules say to tell or ask the visitor, say it in your reply instead.
+How to work:
+- Use only the group id and the transaction ids (they start with tx_) in the request, exactly as given. If the group id or every transaction id is missing, change nothing and reply with what is missing.
+- Call website_import_expense once for each transaction id, with that group id. SplitFlow reads who paid and the amount from OpenBank; never pass or compute amounts.
+- The browser asks the visitor to confirm each import. Do not ask for confirmation.
+- Status "duplicate" means it was imported before and nothing changed. That is not an error: do not retry it.
+- Reply in short plain text with, for each transaction id, the expense imported with its amount, already imported, or why it was not imported.
+Do not call render_cruse.
+""",
+            "tools": ["website_import_expense"]
         }
     ]
 }

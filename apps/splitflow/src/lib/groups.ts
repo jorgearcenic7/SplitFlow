@@ -8,10 +8,12 @@ export interface Member {
 export interface GroupExpense extends Expense {
   id: string;
   description: string;
+  /** The OpenBank transaction it was imported from, if any. */
+  bankTxId?: string;
 }
 
 /** An expense before SplitFlow saves it and gives it an id. */
-export type NewExpense = Omit<GroupExpense, "id">;
+export type NewExpense = Omit<GroupExpense, "id" | "bankTxId">;
 
 export interface Group {
   id: string;

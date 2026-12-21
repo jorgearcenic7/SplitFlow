@@ -8,7 +8,11 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const bank = await getBank();
   const accounts = await Promise.all(
-    (await bank.listAccounts()).map(async (account) => ({ ...account, entries: await bank.listEntries(account.id) })),
+    (await bank.listAccounts()).map(async (account) => ({
+      ...account,
+      entries: await bank.listEntries(account.id),
+      cardPayments: await bank.listCardTransactions(account.id),
+    })),
   );
 
   return (
@@ -27,7 +31,7 @@ export default async function HomePage() {
       </header>
 
       {accounts.map((account) => {
-        const { entries } = account;
+        const { entries, cardPayments } = account;
         return (
           <section key={account.id} aria-labelledby={`${account.id}-title`} className="rounded-xl bg-white p-6 shadow-sm">
             <div className="flex items-baseline justify-between gap-4">
@@ -59,6 +63,32 @@ export default async function HomePage() {
                   ))}
                 </tbody>
               </table>
+            )}
+
+            {cardPayments.length > 0 && (
+              <>
+                <h3 className="mt-6 font-semibold">Card payments</h3>
+                <table className="mt-2 w-full text-sm">
+                  <thead className="text-left text-slate-500">
+                    <tr>
+                      <th className="py-1 font-medium">Date</th>
+                      <th className="py-1 font-medium">Description</th>
+                      <th className="py-1 font-medium">Transaction</th>
+                      <th className="py-1 text-right font-medium">Amount</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {cardPayments.map((payment) => (
+                      <tr key={payment.id} className="border-t border-slate-100">
+                        <td className="py-1">{payment.bookedAt.toLocaleDateString("en-IE")}</td>
+                        <td className="py-1">{payment.description}</td>
+                        <td className="py-1 text-slate-500">{payment.id}</td>
+                        <td className="py-1 text-right tabular-nums">{formatCents(-payment.amountCents)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </>
             )}
           </section>
         );

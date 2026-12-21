@@ -1,11 +1,12 @@
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Cents } from "@splitflow/domain";
 import type { Db } from "@/db/client";
-import { accounts, ledgerEntries, transfers } from "@/db/schema";
+import { accounts, cardTransactions, ledgerEntries, transfers } from "@/db/schema";
 
 export type Account = typeof accounts.$inferSelect;
 export type Transfer = typeof transfers.$inferSelect;
+export type CardTransaction = typeof cardTransactions.$inferSelect;
 
 /** A ledger entry with the intent its transfer paid, for statements. */
 export interface StatementEntry {
@@ -91,6 +92,16 @@ export class Bank {
       .innerJoin(transfers, eq(transfers.id, ledgerEntries.transferId))
       .where(eq(ledgerEntries.accountId, accountId))
       .orderBy(desc(ledgerEntries.seq));
+  }
+
+  /** Card payments of one of this session's accounts, newest first. */
+  listCardTransactions(accountId: string): Promise<CardTransaction[]> {
+    return this.db
+      .select(getTableColumns(cardTransactions))
+      .from(cardTransactions)
+      .innerJoin(accounts, eq(accounts.id, cardTransactions.accountId))
+      .where(and(eq(accounts.sessionId, this.sessionId), eq(cardTransactions.accountId, accountId)))
+      .orderBy(desc(cardTransactions.bookedAt));
   }
 
   /** The read-only check that transfer() runs again under lock. For the confirmation window. */
@@ -217,5 +228,35 @@ export async function findTransferByIntent(db: Db, intentId: string): Promise<In
     .innerJoin(from, eq(from.id, transfers.fromAccountId))
     .innerJoin(to, eq(to.id, transfers.toAccountId))
     .where(eq(transfers.intentId, intentId));
+  return row ?? null;
+}
+
+/** A card payment as SplitFlow imports it: who paid, by member id, and how much. */
+export interface MemberCardTransaction {
+  id: string;
+  memberId: string;
+  description: string;
+  amountCents: Cents;
+  currency: string;
+  bookedAt: Date;
+}
+
+/**
+ * A card payment in any session. Only SplitFlow's backend asks (S2S), to import it as an expense:
+ * transaction ids are unguessable, and SplitFlow takes the amount from here, never from a model.
+ */
+export async function findCardTransaction(db: Db, id: string): Promise<MemberCardTransaction | null> {
+  const [row] = await db
+    .select({
+      id: cardTransactions.id,
+      memberId: accounts.splitflowMemberId,
+      description: cardTransactions.description,
+      amountCents: cardTransactions.amountCents,
+      currency: cardTransactions.currency,
+      bookedAt: cardTransactions.bookedAt,
+    })
+    .from(cardTransactions)
+    .innerJoin(accounts, eq(accounts.id, cardTransactions.accountId))
+    .where(eq(cardTransactions.id, id));
   return row ?? null;
 }

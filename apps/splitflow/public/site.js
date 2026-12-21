@@ -2,7 +2,7 @@
 // The runtime asks the visitor before it contacts OpenBank, and OpenBank's own window asks
 // before any money moves, so SplitFlow adds no dialog of its own.
 
-const GREETING = "I can show what you owe in your groups, plan a payment that keeps a minimum balance in your bank, and send it to OpenBank for you to confirm there.";
+const GREETING = "I can show what you owe in your groups, import your OpenBank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to OpenBank for you to confirm there.";
 
 function needsKey(engine) {
   return !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
