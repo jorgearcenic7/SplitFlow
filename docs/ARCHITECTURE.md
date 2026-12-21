@@ -72,6 +72,10 @@ visitor picks, by id only. SplitFlow's server reads payer, description and amoun
 
 Action effects: reads are `read`; anything that writes or moves money is `irreversible`.
 
+`/agent-activity` shows each visitor's timeline: tool calls and consent reported by `public/site.js` from the
+runtime's trace (names and outcomes only), plus what the server sees itself: the saved intent, OpenBank's S2S
+intent check and reconciliation. No chat text, model output or keys are stored.
+
 Runtime limits per visitor message: 4 partner calls (1 per network), 24 agent calls, 90 seconds, nesting depth 5.
 A bridge write has 3 minutes from the call. Partners receive only the request text.
 
@@ -104,6 +108,7 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /settlement-plans` | group_id, reserve_cents, snapshot_id → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |
 | SplitFlow | `GET /internal/intents/:id` | → immutable intent | OpenBank, S2S |
+| SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
 | OpenBank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
 | OpenBank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |

@@ -1,36 +1,83 @@
 {
-  "id": "d34a39c4-2ac4-4dd0-b027-65926fb93148",
+  "id": "a533a2d4-8ed9-4bb1-bb90-6da42e53fce1",
   "prevId": "e9123698-7df1-4b3a-bf27-da064b49da76",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "splitflow.bank_imports": {
-      "name": "bank_imports",
+    "splitflow.agent_activity": {
+      "name": "agent_activity",
       "schema": "splitflow",
       "columns": {
+        "seq": {
+          "name": "seq",
+          "type": "integer",
+          "primaryKey": true,
+          "notNull": true,
+          "identity": {
+            "type": "always",
+            "name": "agent_activity_seq_seq",
+            "schema": "splitflow",
+            "increment": "1",
+            "startWith": "1",
+            "minValue": "1",
+            "maxValue": "2147483647",
+            "cache": "1",
+            "cycle": false
+          }
+        },
         "session_id": {
           "name": "session_id",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "provider": {
-          "name": "provider",
+        "actor": {
+          "name": "actor",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "external_tx_id": {
-          "name": "external_tx_id",
+        "step": {
+          "name": "step",
           "type": "text",
           "primaryKey": false,
           "notNull": true
         },
-        "expense_id": {
-          "name": "expense_id",
+        "tool": {
+          "name": "tool",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "effect": {
+          "name": "effect",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "authorized_by": {
+          "name": "authorized_by",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "outcome": {
+          "name": "outcome",
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "ref": {
+          "name": "ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "dedupe_key": {
+          "name": "dedupe_key",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -42,9 +89,9 @@
       },
       "indexes": {},
       "foreignKeys": {
-        "bank_imports_session_id_demo_sessions_id_fk": {
-          "name": "bank_imports_session_id_demo_sessions_id_fk",
-          "tableFrom": "bank_imports",
+        "agent_activity_session_id_demo_sessions_id_fk": {
+          "name": "agent_activity_session_id_demo_sessions_id_fk",
+          "tableFrom": "agent_activity",
           "tableTo": "demo_sessions",
           "schemaTo": "splitflow",
           "columnsFrom": [
@@ -55,38 +102,15 @@
           ],
           "onDelete": "cascade",
           "onUpdate": "no action"
-        },
-        "bank_imports_expense_id_expenses_id_fk": {
-          "name": "bank_imports_expense_id_expenses_id_fk",
-          "tableFrom": "bank_imports",
-          "tableTo": "expenses",
-          "schemaTo": "splitflow",
-          "columnsFrom": [
-            "expense_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
         }
       },
-      "compositePrimaryKeys": {
-        "bank_imports_session_id_provider_external_tx_id_pk": {
-          "name": "bank_imports_session_id_provider_external_tx_id_pk",
-          "columns": [
-            "session_id",
-            "provider",
-            "external_tx_id"
-          ]
-        }
-      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "bank_imports_expenseId_unique": {
-          "name": "bank_imports_expenseId_unique",
+        "agent_activity_dedupeKey_unique": {
+          "name": "agent_activity_dedupeKey_unique",
           "nullsNotDistinct": false,
           "columns": [
-            "expense_id"
+            "dedupe_key"
           ]
         }
       },
