@@ -1,0 +1,91 @@
+{
+  "id": "ad0c79c1-ea02-45fb-b2da-28c5a09a88b6",
+  "prevId": "00000000-0000-0000-0000-000000000000",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "receipts.matches": {
+      "name": "matches",
+      "schema": "receipts",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "session_id": {
+          "name": "session_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "receipt_id": {
+          "name": "receipt_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bank_tx_ref": {
+          "name": "bank_tx_ref",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "confidence": {
+          "name": "confidence",
+          "type": "match_confidence",
+          "typeSchema": "receipts",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "matches_sessionId_receiptId_bankTxRef_unique": {
+          "name": "matches_sessionId_receiptId_bankTxRef_unique",
+          "nullsNotDistinct": false,
+          "columns": [
+            "session_id",
+            "receipt_id",
+            "bank_tx_ref"
+          ]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "receipts.match_confidence": {
+      "name": "match_confidence",
+      "schema": "receipts",
+      "values": [
+        "high",
+        "medium"
+      ]
+    }
+  },
+  "schemas": {
+    "receipts": "receipts"
+  },
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

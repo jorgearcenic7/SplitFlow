@@ -1,0 +1,47 @@
+import { mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { PGlite } from "@electric-sql/pglite";
+import { Pool } from "@neondatabase/serverless";
+import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
+import { drizzle as drizzleNeon } from "drizzle-orm/neon-serverless";
+import { drizzle as drizzlePglite } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import * as schema from "./schema";
+
+export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
+
+const LOCAL_DATA_DIR = ".data/pglite";
+
+// Kept on globalThis so Next.js hot reload in development reuses one connection.
+const holder = globalThis as typeof globalThis & { openreceiptsDb?: Promise<Db> };
+
+/**
+ * Neon Postgres when DATABASE_URL is set (Vercel), otherwise an embedded PGlite database in
+ * .data/ on your machine. A Vercel deployment refuses to start without DATABASE_URL.
+ */
+export function getDb(): Promise<Db> {
+  holder.openreceiptsDb ??= connect().catch((error: unknown) => {
+    holder.openreceiptsDb = undefined;
+    throw error;
+  });
+  return holder.openreceiptsDb;
+}
+
+async function connect(): Promise<Db> {
+  const url = process.env.DATABASE_URL;
+  if (url) {
+    return drizzleNeon({ client: new Pool({ connectionString: url }), schema, casing: "snake_case" }) as unknown as Db;
+  }
+  if (process.env.VERCEL) {
+    throw new Error("DATABASE_URL is required on Vercel.");
+  }
+  return createLocalDb(LOCAL_DATA_DIR);
+}
+
+/** An embedded database with migrations applied. No dataDir means in memory (tests). */
+export async function createLocalDb(dataDir?: string): Promise<Db> {
+  if (dataDir) mkdirSync(dataDir, { recursive: true });
+  const db = drizzlePglite({ client: new PGlite(dataDir), schema, casing: "snake_case" });
+  await migrate(db, { migrationsFolder: join(process.cwd(), "drizzle"), migrationsTable: "__drizzle_migrations_receipts" });
+  return db as unknown as Db;
+}

@@ -53,7 +53,8 @@ agents/
 ```
 
 Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two apps actually share them. OpenReceipts
-(`apps/openreceipts`) is P1.
+(`apps/openreceipts`, P1) is a third site on its own origin: synthetic itemized receipts and suggested
+receipt-to-bank-movement matches (see its [README](../apps/openreceipts/README.md)).
 
 ## Agents
 
@@ -64,6 +65,8 @@ Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two app
 | Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
 | OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |
 | OpenBank payments (`openbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
+| OpenReceipts front agent (`openreceipts_assistant`, P1) | `website_get_demo_receipt`, matcher | Read line descriptions | Receipt data in cents |
+| OpenReceipts matcher (`openreceipts_matcher`, P1) | `website_propose_match` | Pass on receipt id, reference, amount | Code decides confidence; OpenReceipts window |
 
 Each site's network has a front agent and specialists (spec §6): the front agent talks to the visitor and delegates the `irreversible`
 action to a specialist that sees only the request text and gets no private context (`sly_data` is denied by default).
@@ -114,6 +117,8 @@ Field names must match the official template at the pinned revision.
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
 | OpenBank | `POST /transfers` | intent_id, confirm_nonce, `Idempotency-Key` → transfer | Bank window (own session, CSRF) |
 | OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
+| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents, `bank_tx_ref` | Bridge read, SplitFlow page |
+| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref, amount_cents → suggested match | OpenReceipts window |
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404
 not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unavailable.
@@ -131,6 +136,7 @@ not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unav
 | `bank.card_transactions` | account_id, amount_cents, booked_at | Synthetic history, already in the balance |
 | `bank.accounts`, `snapshots` | balance_cents, version, scenario_id | Balance ≥ 0 |
 | `bank.transfers`, `ledger_entries` | UNIQUE(intent_ref), UNIQUE(actor, idempotency_key) | Entries per transfer sum to zero |
+| `receipts.matches` | receipt_id, bank_tx_ref, confidence; UNIQUE(session, receipt, ref) | A suggested match is not a reconciliation |
 
 Cross-schema references use external IDs, not foreign keys. Rules in [DOMAIN.md](DOMAIN.md).
 

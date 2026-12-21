@@ -1,0 +1,77 @@
+{
+  "brand": "OpenReceipts Assistant",
+  "networks": [
+    {
+      "name": "openreceipts",
+      "front_man": "openreceipts_assistant",
+      "hocon": "./openreceipts.network.json",
+      "description": "Read synthetic itemized receipts line by line and save a suggested match with a bank payment, confirmed in OpenReceipts' own window.",
+      "tags": [
+        "agentified-website",
+        "receipts",
+        "synthetic-data"
+      ],
+      "sample_queries": [
+        "What is on receipt rcp_rome-trattoria?",
+        "Match receipt rcp_rome-trattoria with bank movement obk_card_7f3a21 of 97.50 euros.",
+        "Can you scan a paper receipt?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "OpenReceipts calls no partner sites. Partners may run this network and use the bridge actions it shares with them."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "openreceipts",
+    "front_man": "openreceipts_assistant",
+    "available": false,
+    "reason": "No public MCP facade."
+  },
+  "theme": {
+    "primary": "#92400e"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "openreceipts",
+        "front_man": "openreceipts_assistant",
+        "aliases": [
+          "openreceipts",
+          "openreceipts_assistant"
+        ],
+        "url": "openreceipts"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_demo_receipt",
+      "propose_match"
+    ]
+  }
+}
