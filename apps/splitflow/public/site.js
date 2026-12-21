@@ -22,6 +22,43 @@ function focusConsentCard() {
   title.focus();
 }
 
+// What the runtime did, for /agent-activity: names and outcomes only, never text or keys. Sent
+// when the turn ends, so nothing leaves the page while an action or a question is still open.
+const MAX_BATCH = 20;
+let pending = [];
+
+function report(event) {
+  pending.push(event);
+}
+
+function flushReports() {
+  while (pending.length > 0) {
+    const events = pending.splice(0, MAX_BATCH);
+    fetch("/api/v1/agent-activity", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ events }),
+      keepalive: true,
+    }).catch(() => {});
+  }
+}
+
+/** A website action's receipt status, or "done" for agent and partner calls. */
+function toolOutcome(span) {
+  if (span.status !== "ok") return "error";
+  if (span.toolKind !== "website") return "done";
+  return /"status":"(succeeded|cancelled|unknown)"/.exec(span.resultPreview ?? "")?.[1] ?? "unknown";
+}
+
+function reportToolCalls(trace) {
+  trace.addEventListener("event", ({ detail: span }) => {
+    if (span.kind === "tool" && span.phase === "end" && typeof span.tool === "string") {
+      report({ kind: "tool", tool: span.tool, outcome: toolOutcome(span) });
+    }
+    if (span.kind === "run" && span.phase === "end") flushReports();
+  });
+}
+
 async function start() {
   const status = document.querySelector("#assistant-status");
   const siteBase = new URL("./", import.meta.url).href;
@@ -31,11 +68,15 @@ async function start() {
       originUrl: siteBase,
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
+    reportToolCalls(engine.trace);
+    addEventListener("pagehide", flushReports);
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {
       const answer = defaultConsent(info);
       focusConsentCard();
-      return answer;
+      const decision = await answer;
+      report({ kind: "consent", peer_host: info.peerOrigin, allowed: decision !== "decline" });
+      return decision;
     };
     if (needsKey(engine)) {
       status.textContent = "The assistant needs your AI provider key. Add it in AI model settings below; it goes straight from your browser to your provider.";

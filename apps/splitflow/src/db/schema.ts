@@ -98,3 +98,27 @@ export const settlements = splitflow.table("settlements", {
   transferRef: text().notNull().unique(),
   createdAt: createdAt(),
 });
+
+/**
+ * What the agents, our code, the visitor and the bank did in a visitor's session, newest last.
+ * Only fixed labels, tool names and ids: never chat text, model output or keys.
+ */
+export const agentActivity = splitflow.table("agent_activity", {
+  seq: integer().primaryKey().generatedAlwaysAsIdentity(),
+  sessionId: text()
+    .notNull()
+    .references(() => demoSessions.id, { onDelete: "cascade" }),
+  /** Who acted: "agent", "code", "person" or "bank". */
+  actor: text().notNull(),
+  step: text().notNull(),
+  tool: text(),
+  /** The action's effect when it is a site action: "read", "write" or "irreversible". */
+  effect: text(),
+  authorizedBy: text(),
+  outcome: text().notNull(),
+  /** Payment intent or transfer id. */
+  ref: text(),
+  /** Set for events that must appear once, such as a reconciled intent. */
+  dedupeKey: text().unique(),
+  createdAt: createdAt(),
+});

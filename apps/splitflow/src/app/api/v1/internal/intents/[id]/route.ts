@@ -1,4 +1,5 @@
 import { getDb } from "@/db/client";
+import { recordActivity, sessionOfIntent } from "@/lib/activity";
 import { apiError, hasS2sToken } from "@/lib/http";
 import { getPaymentIntent } from "@/lib/intents";
 
@@ -8,9 +9,20 @@ export async function GET(request: Request, { params }: RouteContext<"/api/v1/in
     return apiError("UNAUTHORIZED", "Server-to-server credentials required.");
   }
   const { id } = await params;
-  const intent = await getPaymentIntent(await getDb(), id);
+  const db = await getDb();
+  const intent = await getPaymentIntent(db, id);
   if (!intent) {
     return apiError("NOT_FOUND", "Unknown payment intent.");
+  }
+  const sessionId = await sessionOfIntent(db, id);
+  if (sessionId) {
+    await recordActivity(db, sessionId, {
+      actor: "bank",
+      step: "OpenBank verified the payment intent with SplitFlow (S2S)",
+      outcome: "Amounts read from SplitFlow, not from the request",
+      ref: id,
+      dedupeKey: `verified:${id}`,
+    });
   }
   return Response.json(
     {
