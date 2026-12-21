@@ -26,8 +26,11 @@ const LIST_LIMIT = 200;
 const TOOLS: Record<string, { network: string; step: string; effect?: Effect; authorizedBy: string }> = {
   website_get_my_debts: { network: "SplitFlow", step: "Read the visitor's debts", effect: "read", authorizedBy: "Not needed: read only" },
   splitflow_settlement_planner: { network: "SplitFlow", step: "Asked the settlement planner agent", authorizedBy: "Not needed: no data changes" },
+  splitflow_expenses: { network: "SplitFlow", step: "Asked the expenses agent", authorizedBy: "Not needed: no data changes" },
+  website_import_expense: { network: "SplitFlow", step: "Imported a bank payment as an expense", effect: "irreversible", authorizedBy: "You, on this page" },
   website_plan_payment: { network: "SplitFlow", step: "Saved a payment plan", effect: "irreversible", authorizedBy: "You, on this page" },
   openbank: { network: "OpenBank", step: "Asked OpenBank's assistant", authorizedBy: "You, on the consent card" },
+  website_list_transactions: { network: "OpenBank", step: "Read the card payments", effect: "read", authorizedBy: "Not needed: read only" },
   website_get_demo_balance: { network: "OpenBank", step: "Read the bank balance", effect: "read", authorizedBy: "Not needed: read only" },
   openbank_payments: { network: "OpenBank", step: "Asked OpenBank's payments agent", authorizedBy: "Not needed: no data changes" },
   website_authorize_transfer: { network: "OpenBank", step: "Sent the payment to OpenBank's window", effect: "irreversible", authorizedBy: "You, in OpenBank's window" },

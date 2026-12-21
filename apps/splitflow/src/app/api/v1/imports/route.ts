@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordActivity } from "@/lib/activity";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { importBankTransaction } from "@/lib/imports";
 import { visitorDemo } from "@/lib/visitor";
@@ -25,5 +26,11 @@ export async function POST(request: Request) {
   if (result.status === "refused") {
     return apiError(result.code, result.message);
   }
+  await recordActivity(db, sessionId, {
+    actor: "code",
+    step: "Read the payment from OpenBank (S2S) and split it equally",
+    outcome: result.status === "imported" ? "Imported as an expense" : "Already imported, nothing changed",
+    ref: body.data.bank_tx_id,
+  });
   return Response.json(result, { status: result.status === "imported" ? 201 : 200 });
 }
