@@ -84,4 +84,6 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 
 ## License
 
-Not chosen yet. The official runtime copied into `runtime/` keeps its Apache-2.0 license.
+The [attribution license](LICENSE) covers only work owned by Jorge Arce Nicolás. Commercial use or integration into an app, website, product or service (including SaaS) requires visible credit with his name and [GitHub profile](https://github.com/jorgearcenic7). See section 4 for details.
+
+No project-wide license has been agreed for the other contributors' work. The official runtime copied into `runtime/` keeps its Apache-2.0 license.
