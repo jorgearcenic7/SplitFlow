@@ -17,6 +17,7 @@
         "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
         "Pay the planned payment with OpenBank.",
         "Split receipt rcp_rome-trattoria in the Trip to Rome. I paid; Jorge and Gonzalo shared the wine.",
+        "Propose paying what is left in the Trip to Rome in 2 monthly instalments.",
         "Can you lend me money?"
       ]
     }
@@ -79,7 +80,8 @@
       "get_my_debts",
       "plan_payment",
       "import_expense",
-      "propose_receipt_split"
+      "propose_receipt_split",
+      "propose_schedule"
     ]
   }
 }

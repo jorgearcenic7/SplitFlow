@@ -79,4 +79,20 @@ export function registerActions(actions) {
     },
     execute: (args) => page().proposeReceiptSplit(args),
   });
+  actions.register({
+    name: "propose_schedule",
+    description: "Propose instalments with dates for what the visitor still owes in one group: what is left after today's payment plan, or the whole debt without one. SplitFlow computes every amount and date; never pass amounts. Only shows the proposal on the group page: nobody has accepted it, nothing is saved and no money moves. Take groupId from website_get_my_debts and instalments and intervalDays from the visitor (monthly is 30 days). Returns the instalments and a summary, or ok false with a reason.",
+    effect: "write",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["groupId", "instalments", "intervalDays"],
+      properties: {
+        groupId: { type: "string", minLength: 1, maxLength: 40, description: "Group id from website_get_my_debts, such as \"rome\"." },
+        instalments: { type: "integer", minimum: 1, maximum: 12, description: "Number of instalments the visitor wants, such as 2." },
+        intervalDays: { type: "integer", minimum: 1, maximum: 90, description: "Days between instalments: 7 weekly, 30 monthly." },
+      },
+    },
+    execute: (args) => page().proposeSchedule(args),
+  });
 }

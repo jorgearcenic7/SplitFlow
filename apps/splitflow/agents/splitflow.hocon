@@ -10,6 +10,7 @@
             "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
             "Pay the planned payment with OpenBank.",
             "Split receipt rcp_rome-trattoria in the Trip to Rome. I paid; Jorge and Gonzalo shared the wine.",
+            "Propose paying what is left in the Trip to Rome in 2 monthly instalments.",
             "Can you lend me money?"
         ]
     },
@@ -103,13 +104,13 @@ How to work:
         {
             "name": "splitflow_settlement_planner",
             "function": {
-                "description": "Plans a SplitFlow group payment through OpenBank that keeps a minimum bank balance. It cannot see the chat, so give the group id, the bank balance in cents and the reserve in cents.",
+                "description": "Plans a SplitFlow group payment through OpenBank that keeps a minimum bank balance, or proposes instalments for what is left of a debt. It cannot see the chat, so give the group id and either the bank balance and reserve in cents, or the number of instalments and days between them.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The group id, the demo bank balance in cents and the reserve to keep in cents."
+                            "description": "The group id and either the demo bank balance and reserve to keep in cents, or the number of instalments and days between them."
                         }
                     },
                     "required": ["request"]
@@ -120,13 +121,14 @@ You plan payments at {site_name}. The site's assistant talks to the visitor and 
 {grounding_rules}
 When those rules say to tell or ask the visitor, say it in your reply instead.
 How to work:
-- Use only the group id, balance and reserve in the request. Never guess or compute one. If one is missing, change nothing and reply with what is missing.
+- For a payment, use only the group id, balance and reserve in the request. Never guess or compute one. If one is missing, change nothing and reply with what is missing.
 - Call website_plan_payment once with them. SplitFlow computes every amount; copy them from the result.
 - The browser asks the visitor to confirm the plan. Do not ask for confirmation.
 - Reply in short plain text with the plan's summary and when it expires, or why nothing was planned.
+- For instalments, use only the group id, the number of instalments and the days between them (monthly is 30) from the request, and call website_propose_schedule once. Reply with its summary and say it is only a proposal on the group page: the other person has not accepted it, nothing is saved and no money moves.
 Do not call render_cruse.
 """,
-            "tools": ["website_plan_payment"]
+            "tools": ["website_plan_payment", "website_propose_schedule"]
         },
         {
             "name": "splitflow_expenses",
