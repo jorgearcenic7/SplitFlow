@@ -3,7 +3,8 @@
 import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, NewExpense } from "./groups";
-import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
+import { draftReceipt, draftSummary, fetchReceipt, type DraftResult, type ReceiptDraft } from "./receipts";
+import { debtsOf, scheduleRemaining, type PaymentPlan, type PlanResult, type SchedulePlan, type ScheduleResult } from "./settlement";
 
 interface Store {
   /** null while the groups load. */
@@ -13,6 +14,14 @@ interface Store {
   reload: () => void;
   persona: MemberId;
   plan: PaymentPlan | null;
+  /** Instalments proposed for what is left of a debt. Nobody has accepted them and nothing is saved. */
+  schedule: SchedulePlan | null;
+  clearSchedule: () => void;
+  /** A receipt split by item, waiting for the visitor to review it. */
+  receiptDraft: ReceiptDraft | null;
+  setReceiptDraft: (draft: ReceiptDraft | null) => void;
+  /** Reads the receipt from OpenReceipts and shows it as a draft shared by everyone. */
+  loadReceipt: (groupId: string, receiptId: string) => Promise<DraftResult>;
   setPersona: (id: MemberId) => void;
   /** Saves the expense through the API. Throws with a readable message when it is refused. */
   addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
@@ -32,12 +41,21 @@ type ImportOutcome =
 interface AgentPage {
   getState: () => Promise<{
     member: MemberId;
-    groups: { id: string; name: string }[];
+    groups: { id: string; name: string; members: Group["members"] }[];
     debts: ReturnType<typeof debtsOf>;
     plan: PaymentPlan | null;
   }>;
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
+  proposeSchedule: (args: { groupId: string; instalments: number; intervalDays: number }) => Promise<ScheduleResult>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
+  proposeReceiptSplit: (args: ReceiptSplitArgs) => Promise<ReturnType<typeof draftSummary> | { ok: false; reason: string }>;
+}
+
+interface ReceiptSplitArgs {
+  groupId: string;
+  receiptId: string;
+  payerId: MemberId;
+  lines?: { lineId: string; memberIds: MemberId[] }[];
 }
 
 declare global {
@@ -47,6 +65,13 @@ declare global {
 }
 
 const StoreContext = createContext<Store | null>(null);
+
+/** The first instalment falls one interval after today, in the visitor's own calendar. */
+function firstDueDate(intervalDays: number): string {
+  const due = new Date();
+  due.setDate(due.getDate() + intervalDays);
+  return [due.getFullYear(), String(due.getMonth() + 1).padStart(2, "0"), String(due.getDate()).padStart(2, "0")].join("-");
+}
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1/${path}`, {
@@ -68,6 +93,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<MemberId>("mario");
   const [plan, setPlan] = useState<PaymentPlan | null>(null);
+  const [schedule, setSchedule] = useState<SchedulePlan | null>(null);
+  const [receiptDraft, setReceiptDraft] = useState<ReceiptDraft | null>(null);
 
   const load = useCallback(() => {
     api<{ groups: Group[] }>("groups")
@@ -84,6 +111,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setPersona = (id: MemberId) => {
     setPersonaState(id);
     setPlan(null);
+    setSchedule(null);
   };
   const addExpense = async (groupId: string, expense: NewExpense) => {
     const { group } = await api<{ group: Group }>(`groups/${encodeURIComponent(groupId)}/expenses`, {
@@ -97,6 +125,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     setGroups((current) => current?.map((g) => (g.id === groupId ? group : g)) ?? null);
     setPlan(null);
+    setSchedule(null);
   };
 
   const reconcilePlan = async () => {
@@ -109,6 +138,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { group } = result;
       setGroups((current) => current?.map((g) => (g.id === group.id ? group : g)) ?? null);
       setPlan(null);
+      setSchedule(null);
     }
     return result.status;
   };
@@ -119,18 +149,42 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     latest.current = { groups, persona, plan };
   }, [groups, persona, plan]);
 
+  // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
+  const currentGroups = useCallback(async () => latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups, []);
+
+  /** Reads the receipt from OpenReceipts and drafts the split in code; the assistant never gives amounts. */
+  const draftFromReceipt = useCallback(async ({ groupId, receiptId, payerId, lines }: ReceiptSplitArgs): Promise<DraftResult> => {
+    try {
+      const group = (await currentGroups()).find((g) => g.id === groupId);
+      if (!group) return { ok: false, reason: `There is no group "${groupId}".` };
+      const result = draftReceipt(group, await fetchReceipt(receiptId), payerId, lines);
+      if (result.ok) setReceiptDraft(result.draft);
+      return result;
+    } catch (error) {
+      return { ok: false, reason: (error as Error).message };
+    }
+  }, [currentGroups]);
+  const loadReceipt = (groupId: string, receiptId: string) =>
+    draftFromReceipt({ groupId, receiptId, payerId: latest.current.persona });
+
   useEffect(() => {
     window.splitflowPage = {
       getState: async () => {
-        // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
-        const groups = latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups;
+        const groups = await currentGroups();
         const { persona, plan } = latest.current;
         return {
           member: persona,
-          groups: groups.map((g) => ({ id: g.id, name: g.name })),
+          groups: groups.map(({ id, name, members }) => ({ id, name, members })),
           debts: debtsOf(groups, persona),
           plan,
         };
+      },
+      proposeSchedule: async (args) => {
+        const groups = await currentGroups();
+        const { persona, plan } = latest.current;
+        const result = scheduleRemaining(groups, persona, plan, { ...args, firstDate: firstDueDate(args.intervalDays) });
+        if (result.ok) setSchedule(result);
+        return result;
       },
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
@@ -148,8 +202,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (result.ok) {
           latest.current = { ...latest.current, plan: result };
           setPlan(result);
+          // The new plan changes what is left to spread.
+          setSchedule(null);
         }
         return result;
+      },
+      proposeReceiptSplit: async (args) => {
+        const result = await draftFromReceipt(args);
+        const group = (await currentGroups()).find((g) => g.id === args.groupId);
+        if (!result.ok || !group) return result.ok ? { ok: false, reason: "The group is gone." } : result;
+        return draftSummary(group, result.draft);
       },
       importExpense: async ({ groupId, transactionId }) => {
         try {
@@ -163,9 +225,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (status === "duplicate") {
             return { ok: true, status, groupId };
           }
-          // An import changes the debts a plan was made from.
+          // An import changes the debts a plan and its instalments were made from.
           latest.current = { ...latest.current, plan: null };
           setPlan(null);
+          setSchedule(null);
           const expense = group.expenses.find((e) => e.bankTxId === transactionId);
           return {
             ok: true,
@@ -181,10 +244,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       delete window.splitflowPage;
     };
-  }, []);
+  }, [currentGroups, draftFromReceipt]);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, setPersona, addExpense, reconcilePlan }}>
+    <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, schedule, clearSchedule: () => setSchedule(null), receiptDraft, setReceiptDraft, loadReceipt, setPersona, addExpense, reconcilePlan }}>
       {children}
     </StoreContext.Provider>
   );

@@ -7,6 +7,8 @@ import { notFound } from "next/navigation";
 import { AddExpenseForm } from "@/components/AddExpenseForm";
 import { askAssistant } from "@/components/Assistant";
 import { LoadState } from "@/components/LoadState";
+import { ReceiptSplit } from "@/components/ReceiptSplit";
+import { ScheduleProposal } from "@/components/ScheduleProposal";
 import { Balance, BalanceSummary } from "@/components/Money";
 import { card, primaryButton, secondaryButton } from "@/components/styles";
 import { groupBalances, groupTotal, memberName } from "@/lib/groups";
@@ -21,7 +23,7 @@ interface PaymentCheck {
 }
 
 export function GroupView({ groupId }: { groupId: string }) {
-  const { groups, loadError, reload, persona, plan, addExpense, reconcilePlan } = useStore();
+  const { groups, loadError, reload, persona, plan, schedule, clearSchedule, addExpense, reconcilePlan } = useStore();
   const [check, setCheck] = useState<PaymentCheck>({ busy: false });
   if (!groups) return <LoadState error={loadError} onRetry={reload} />;
   const group = groups.find((g) => g.id === groupId);
@@ -125,9 +127,19 @@ export function GroupView({ groupId }: { groupId: string }) {
                 >
                   {check.busy ? "Checking…" : "Verify payment"}
                 </button>
+                {plan.remainingCents > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => askAssistant(`Propose paying what is left in ${group.name} (id ${group.id}) in 2 monthly instalments.`)}
+                    className={secondaryButton}
+                  >
+                    Spread the rest
+                  </button>
+                )}
               </div>
             </div>
           )}
+          {schedule?.groupId === group.id && <ScheduleProposal schedule={schedule} onDiscard={clearSchedule} />}
           {check.message && (
             <p role={check.failed ? "alert" : "status"} className={`mt-3 text-sm ${check.failed ? "text-rose-700" : "text-slate-600"}`}>
               {check.message}
@@ -166,6 +178,8 @@ export function GroupView({ groupId }: { groupId: string }) {
           ))}
         </ul>
       </section>
+
+      <ReceiptSplit group={group} onAdd={(expense) => addExpense(group.id, expense)} />
 
       <AddExpenseForm group={group} onAdd={(expense) => addExpense(group.id, expense)} />
     </div>

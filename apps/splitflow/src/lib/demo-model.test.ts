@@ -5,6 +5,7 @@ const FRONT = ["website_get_my_debts", "splitflow_settlement_planner", "splitflo
 const receipt = (result: unknown, status = "succeeded") => JSON.stringify({ status, result });
 const state = (plan: unknown = null) =>
   receipt({
+    member: "mario",
     groups: [{ id: "rome", name: "Trip to Rome" }],
     debts: [{ groupId: "rome", groupName: "Trip to Rome", payToName: "Jorge", debt: "€120.00" }],
     plan,
@@ -79,6 +80,28 @@ describe("SplitFlow's assistant", () => {
     });
   });
 
+  it("shows a receipt split between everyone, paid by the visitor", () => {
+    const request = "Split OpenReceipts receipt rcp_rome-trattoria by item in the group Trip to Rome (id rome). I paid it.";
+    const asked = "Group id: rome. Receipt id: rcp_rome-trattoria. Payer id: mario.";
+    expect(ask(FRONT, request, { website_get_my_debts: state() })).toEqual({ calls: [{ name: "splitflow_expenses", args: { request: asked } }] });
+    const tools = ["website_import_expense", "website_propose_receipt_split"];
+    expect(ask(tools, asked)).toEqual({
+      calls: [{ name: "website_propose_receipt_split", args: { groupId: "rome", receiptId: "rcp_rome-trattoria", payerId: "mario" } }],
+    });
+    const shown = receipt({ ok: true, total: "€97.50", paidBy: "Mario", shares: [{ member: "Mario", share: "€32.50" }] });
+    expect(ask(tools, asked, { website_propose_receipt_split: shown })).toMatchObject({ text: expect.stringContaining("- Mario: €32.50") });
+  });
+
+  it("proposes instalments for what is left, with the page's own amounts", () => {
+    const request = "Propose paying what is left in Trip to Rome (id rome) in 3 monthly instalments.";
+    const asked = "Group id: rome. Instalments: 3. Interval: 30 days.";
+    expect(ask(FRONT, request, { website_get_my_debts: state() })).toEqual({ calls: [{ name: "splitflow_settlement_planner", args: { request: asked } }] });
+    const tools = ["website_plan_payment", "website_propose_schedule"];
+    expect(ask(tools, asked)).toEqual({ calls: [{ name: "website_propose_schedule", args: { groupId: "rome", instalments: 3, intervalDays: 30 } }] });
+    const proposed = receipt({ ok: true, summary: "3 instalments of €40.00 to Jorge." });
+    expect(ask(tools, asked, { website_propose_schedule: proposed })).toMatchObject({ text: expect.stringContaining("3 instalments of €40.00") });
+  });
+
   it("refuses loans", () => {
     expect(ask(FRONT, "Can you lend me money?")).toMatchObject({ text: expect.stringContaining("cannot lend money") });
   });
@@ -101,6 +124,33 @@ describe("the other agents", () => {
     });
     expect(ask(front, "Pay SplitFlow payment intent pi_1.")).toEqual({ calls: [{ name: "openbank_payments", args: { request: "pi_1" } }] });
     expect(ask(["website_authorize_transfer"], "pi_1")).toEqual({ calls: [{ name: "website_authorize_transfer", args: { intentId: "pi_1" } }] });
+  });
+
+  it("reads a receipt's lines and saves a match at OpenReceipts", () => {
+    const front = ["website_get_demo_receipt", "openreceipts_matcher"];
+    expect(ask(front, "What is on receipt rcp_rome-taxi?")).toEqual({ calls: [{ name: "website_get_demo_receipt", args: { receiptId: "rcp_rome-taxi" } }] });
+    const read = receipt({
+      ok: true,
+      receipt: {
+        merchant: "Taxi Roma",
+        purchasedAt: "2026-12-06T10:00:00+01:00",
+        lines: [{ lineId: "l1", description: "Ride", quantity: 1, lineTotal: "€50.00", lineTotalCents: 5000 }],
+        total: "€50.00",
+      },
+    });
+    expect(ask(front, "What is on receipt rcp_rome-taxi?", { website_get_demo_receipt: read })).toMatchObject({
+      text: expect.stringContaining("l1: 1 × Ride, €50.00 (5000 cents)"),
+    });
+    expect(ask(front, "Match receipt rcp_rome-taxi with tx_9.")).toEqual({
+      calls: [{ name: "openreceipts_matcher", args: { request: "Receipt id: rcp_rome-taxi. Card payment id: tx_9." } }],
+    });
+    expect(ask(["website_propose_match"], "Receipt id: rcp_rome-taxi. Card payment id: tx_9.")).toEqual({
+      calls: [{ name: "website_propose_match", args: { receiptId: "rcp_rome-taxi", bankTxId: "tx_9" } }],
+    });
+    const saved = receipt({ ok: true, match: { matchId: "m_1", confidence: "high" } });
+    expect(ask(["website_propose_match"], "Receipt id: rcp_rome-taxi. Card payment id: tx_9.", { website_propose_match: saved })).toMatchObject({
+      text: expect.stringContaining("m_1 with high confidence"),
+    });
   });
 
   it("never retries or claims success when an action was cancelled or its outcome is unknown", () => {
