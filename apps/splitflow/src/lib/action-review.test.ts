@@ -20,7 +20,7 @@ describe("reviewAction", () => {
     expect(review?.note).toContain("nothing can be paid now");
   });
 
-  it("asks to save nothing when the bank was not asked", () => {
+  it("asks to save nothing when the bank gave no answer for this plan", () => {
     expect(reviewAction(plan, DEMO_GROUPS, "mario", null)).toMatchObject({ title: "Check this payment plan?", figures: [] });
   });
 

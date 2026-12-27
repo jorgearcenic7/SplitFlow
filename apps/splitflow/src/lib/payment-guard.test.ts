@@ -60,3 +60,15 @@ it("takes what can be paid only from the bank's own answer, for one message", as
   await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "bridge", effect: "read" } }]);
   expect(setPayable).toHaveBeenLastCalledWith(receipts[0]!.result);
 });
+
+it.each([
+  ["Plan my payment, keeping 30 euros in the bank.", true],
+  ["Plan my payment, keeping 30.50 euros in the bank.", false],
+  ["Plan my payment, keeping 100 euros in the bank.", false],
+  ["Liquida el viaje sin bajar de 30 €", true],
+])("ignores an answer for another reserve than the visitor typed: \"%s\"", async (message, accepted) => {
+  const { engine, setPayable } = guarded();
+  await engine.runTurn(message);
+  await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "bridge", effect: "read" } }]);
+  expect(setPayable).toHaveBeenCalledTimes(accepted ? 2 : 1);
+});

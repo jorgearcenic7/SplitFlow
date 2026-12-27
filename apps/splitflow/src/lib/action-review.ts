@@ -15,8 +15,8 @@ export type ReviewedAction =
   | { action: "plan_payment"; arguments: { groupId: string } }
   | { action: "import_expense"; arguments: { groupId: string; transactionId: string } };
 
-/** Why a plan stops when the bank was not asked in the same message. */
-export const NOT_ASKED = { ok: false, reason: "Tessel Bank has not said how much can be paid. Ask it first." } as const;
+/** Why a plan stops when the bank was not asked in the same message, or was asked with another reserve. */
+export const NOT_ASKED = { ok: false, reason: "Tessel Bank has not said how much can be paid while keeping your reserve, so nothing was planned." } as const;
 
 /** Words an action for the visitor, with amounts computed here. null for an action it does not know. */
 export function reviewAction(item: ReviewedAction, groups: readonly Group[], memberId: MemberId, payable: Payable | null): ActionReview | null {

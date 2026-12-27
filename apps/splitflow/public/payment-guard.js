@@ -4,6 +4,14 @@
 
 const PAY = /^\W*(?:(?:yes|ok|okay|please|sí|vale)\W+)?(?:(?:pay|send)(?: (?:it|now|the plan|the payment|the planned payment))*(?: (?:with|to|through) tessel bank)?|págalo|envíalo|(?:paga|envía)(?: el (?:plan|pago(?: planificado)?))?(?: (?:con|a) tessel bank)?)(?: now| please| ya)?\W*$/i;
 
+/** The reserve as the page's own button writes it. Any other wording is left to the model, and the visitor checks it in the plan. */
+const RESERVE = /\bkeeping (\d+)(?:[.,](\d{2}))? euros\b/i;
+
+function typedReserveCents(text) {
+  const [, euros, cents = "0"] = RESERVE.exec(text) ?? [];
+  return euros === undefined ? null : Number(euros) * 100 + Number(cents);
+}
+
 /** After this many refusals in one message, the visitor decides on the consent card as usual. */
 const MAX_REFUSALS = 2;
 
@@ -16,6 +24,7 @@ export function guardPayments(engine, getPlan, setPayable) {
   const requestConsent = engine.requestConsent.bind(engine);
   const execute = engine.actions.execute.bind(engine.actions);
   let plan = null; // The plan this message pays, if any.
+  let reserveCents = null; // What the visitor typed, so a tricked model cannot ask the bank to keep less.
   let refusals = 0;
   let turn = null;
 
@@ -23,6 +32,7 @@ export function guardPayments(engine, getPlan, setPayable) {
   engine.runTurn = async (text, options) => {
     refusals = 0;
     setPayable(null);
+    reserveCents = typedReserveCents(text);
     // Only a plain "pay it" counts, never a message that names a group or an amount.
     const saved = PAY.test(text) ? await getPlan() : null;
     plan = saved && !saved.expired ? saved : null;
@@ -46,7 +56,8 @@ export function guardPayments(engine, getPlan, setPayable) {
     const inBankWindow = actions.some(({ entry }) => entry.availability === "bridge" && entry.effect !== "read");
     const receipts = await (inBankWindow ? engine.askVisitor(run, turn) : run());
     const asked = actions.findIndex(({ entry }) => entry.availability === "bridge" && entry.name === "get_payable_amount");
-    if (receipts?.[asked]?.status === "succeeded") setPayable(receipts[asked].result);
+    const answer = receipts?.[asked]?.status === "succeeded" ? receipts[asked].result : null;
+    if (answer && (reserveCents === null || answer.reserveCents === reserveCents)) setPayable(answer);
     return receipts;
   };
 }
