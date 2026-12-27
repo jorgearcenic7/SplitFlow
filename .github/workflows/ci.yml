@@ -26,7 +26,23 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
       - run: pnpm agents:fetch
-      - run: pnpm --filter @splitflow/openbank agents:check
-      - run: pnpm --filter @splitflow/splitflow agents:check
+      - run: pnpm agents:check
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      # Turbopack reuses what it compiled in an earlier run.
+      - uses: actions/cache@v6
+        with:
+          path: apps/*/.next/cache
+          key: next-${{ hashFiles('pnpm-lock.yaml') }}-${{ github.sha }}
+          restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build

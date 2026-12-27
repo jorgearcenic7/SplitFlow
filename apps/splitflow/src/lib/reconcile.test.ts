@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createLocalDb, type Db } from "@/db/client";
+import type { Db } from "@/db/client";
 import { ensureSession } from "@/db/seed";
+import { emptyTestDb } from "@/db/test-db";
 import { createPaymentIntent } from "./intents";
 import type { TransferLookup } from "./openbank";
 import { reconcileIntent } from "./reconcile";
@@ -19,7 +20,7 @@ describe("reconcileIntent", () => {
     });
 
   beforeEach(async () => {
-    db = await createLocalDb();
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
     const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 });
     if (!plan.ok) throw new Error(plan.reason);
