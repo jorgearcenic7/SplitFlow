@@ -81,7 +81,8 @@ const Import = z.object({
 });
 const Transfer = z.object({ transferId: z.string(), amount: z.string(), balanceAfter: z.string() });
 
-const Receipt = z.object({ status: z.string(), result: z.unknown() });
+/** A declined or failed action has no result. */
+const Receipt = z.object({ status: z.string(), result: z.unknown().optional() });
 const Refusal = z.object({ ok: z.literal(false), reason: z.string() });
 
 type Outcome<T> = { ok: true; value: T } | { ok: false; reason: string };

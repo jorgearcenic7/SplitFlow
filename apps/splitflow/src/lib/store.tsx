@@ -2,6 +2,7 @@
 
 import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
 import { agentState, groupReport, type AgentState, type GroupReport } from "./agent-view";
 import type { Group, NewExpense } from "./groups";
 import type { PaymentPlan, PlanResult } from "./settlement";
@@ -29,12 +30,13 @@ type ImportOutcome =
   | { ok: true; status: "imported" | "duplicate"; groupId: string; expense?: { description: string; amount: string; paidBy: MemberId } }
   | { ok: false; reason: string };
 
-/** What public/site-actions.js reads: the same rules the page uses, for the agent. */
+/** What public/site-actions.js and public/confirm-dialog.js read: the same rules the page uses, for the agent. */
 interface AgentPage {
   getState: () => Promise<AgentState>;
   getGroup: (args: { groupId: string }) => Promise<GroupReport>;
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
+  reviewAction: (item: ReviewedAction) => Promise<ActionReview | null>;
 }
 
 declare global {
@@ -126,6 +128,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return agentState(groups, latest.current.persona, latest.current.plan);
       },
       getGroup: async ({ groupId }) => groupReport(await loadedGroups(), latest.current.persona, groupId),
+      reviewAction: async (item) => reviewAction(item, await loadedGroups(), latest.current.persona),
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
           method: "POST",

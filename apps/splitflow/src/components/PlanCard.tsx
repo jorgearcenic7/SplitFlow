@@ -10,11 +10,13 @@ const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
 export function PlanCard({
   plan,
   checking,
+  assistantBusy,
   onSend,
   onVerify,
 }: {
   plan: PaymentPlan;
   checking: boolean;
+  assistantBusy: boolean;
   onSend: () => void;
   onVerify: () => void;
 }) {
@@ -42,9 +44,9 @@ export function PlanCard({
           ))}
         </dl>
         <div className="mt-2 flex flex-wrap gap-2.5">
-          <button type="button" onClick={onSend} className={`${primaryButton} grow sm:grow-0`}>
-            Send to OpenBank
-            <ArrowUpRight aria-hidden="true" className="size-4.5" />
+          <button type="button" onClick={onSend} disabled={assistantBusy} className={`${primaryButton} grow sm:grow-0`}>
+            {assistantBusy ? "Assistant is working…" : "Send to OpenBank"}
+            {!assistantBusy && <ArrowUpRight aria-hidden="true" className="size-4.5" />}
           </button>
           <button type="button" onClick={onVerify} disabled={checking} className={`${secondaryButton} grow sm:grow-0`}>
             {checking ? "Checking…" : "Verify payment"}
