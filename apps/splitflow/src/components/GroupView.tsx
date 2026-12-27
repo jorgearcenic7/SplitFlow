@@ -8,6 +8,7 @@ import { AddExpenseForm } from "@/components/AddExpenseForm";
 import { askAssistant } from "@/components/Assistant";
 import { LoadState } from "@/components/LoadState";
 import { ReceiptSplit } from "@/components/ReceiptSplit";
+import { ScheduleProposal } from "@/components/ScheduleProposal";
 import { Balance, BalanceSummary } from "@/components/Money";
 import { groupBalances, groupTotal, memberName } from "@/lib/groups";
 import { useStore } from "@/lib/store";
@@ -17,7 +18,7 @@ const button = "rounded-md bg-emerald-700 px-3 py-1 text-sm font-medium text-whi
 const DEMO_RESERVE_EUROS = 30;
 
 export function GroupView({ groupId }: { groupId: string }) {
-  const { groups, loadError, persona, plan, addExpense, reconcilePlan } = useStore();
+  const { groups, loadError, persona, plan, schedule, clearSchedule, addExpense, reconcilePlan } = useStore();
   const [check, setCheck] = useState<{ busy: boolean; message: string | null }>({ busy: false, message: null });
   if (!groups) return <LoadState error={loadError} />;
   const group = groups.find((g) => g.id === groupId);
@@ -121,9 +122,19 @@ export function GroupView({ groupId }: { groupId: string }) {
                 >
                   {check.busy ? "Checking…" : "Verify payment"}
                 </button>
+                {plan.remainingCents > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => askAssistant(`Propose paying what is left in ${group.name} (id ${group.id}) in 2 monthly instalments.`)}
+                    className="rounded-md border border-emerald-700 px-3 py-1 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+                  >
+                    Spread the rest
+                  </button>
+                )}
               </div>
             </div>
           )}
+          {schedule?.groupId === group.id && <ScheduleProposal schedule={schedule} onDiscard={clearSchedule} />}
           {check.message && (
             <p role="status" className="mt-3 text-sm text-slate-600">
               {check.message}

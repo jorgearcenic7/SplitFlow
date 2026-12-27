@@ -1,4 +1,4 @@
-import { formatCents, payableNow, suggestTransfers, type Cents, type MemberId } from "@splitflow/domain";
+import { formatCents, payableNow, proposeInstalments, suggestTransfers, type Cents, type Instalment, type MemberId } from "@splitflow/domain";
 import { groupBalances, memberName, type Group } from "./groups";
 
 export interface Debt {
@@ -86,4 +86,50 @@ export function planPayment(
     reserveCents,
     summary: `Pay ${debt.payToName} ${formatCents(paymentCents)} now and ${formatCents(remainingCents)} later, keeping ${formatCents(reserveCents)} in the bank.`,
   };
+}
+
+/**
+ * Instalments for what the member still owes in a group: after today's plan when there is one, else
+ * the whole debt. A proposal shown on the page only: nobody has accepted it, nothing is saved.
+ */
+export interface SchedulePlan {
+  ok: true;
+  groupId: string;
+  payToId: MemberId;
+  payToName: string;
+  totalCents: Cents;
+  instalments: Instalment[];
+  summary: string;
+}
+
+export type ScheduleResult = SchedulePlan | { ok: false; reason: string };
+
+export function scheduleRemaining(
+  groups: readonly Group[],
+  memberId: MemberId,
+  plan: PaymentPlan | null,
+  { groupId, instalments, intervalDays, firstDate }: { groupId: string; instalments: number; intervalDays: number; firstDate: string },
+): ScheduleResult {
+  const debt = debtsOf(groups, memberId)
+    .filter((d) => d.groupId === groupId)
+    .sort((a, b) => b.debtCents - a.debtCents)[0];
+  if (!debt) {
+    return { ok: false, reason: `You owe nothing in the group "${groupId}".` };
+  }
+  const afterPlan = plan?.groupId === groupId && plan.payToId === debt.payToId;
+  const totalCents = afterPlan ? plan.remainingCents : debt.debtCents;
+  try {
+    const parts = proposeInstalments(totalCents, instalments, firstDate, intervalDays);
+    return {
+      ok: true,
+      groupId,
+      payToId: debt.payToId,
+      payToName: debt.payToName,
+      totalCents,
+      instalments: parts,
+      summary: `Proposal: pay ${debt.payToName} ${formatCents(totalCents)}${afterPlan ? " left after today's payment" : ""} in ${parts.length} instalments: ${parts.map((p) => `${formatCents(p.cents)} on ${p.dueDate}`).join(", ")}. ${debt.payToName} has not accepted it and nothing is saved.`,
+    };
+  } catch (error) {
+    return { ok: false, reason: (error as Error).message };
+  }
 }

@@ -4,7 +4,7 @@ import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, NewExpense } from "./groups";
 import { draftReceipt, draftSummary, fetchReceipt, type DraftResult, type ReceiptDraft } from "./receipts";
-import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
+import { debtsOf, scheduleRemaining, type PaymentPlan, type PlanResult, type SchedulePlan, type ScheduleResult } from "./settlement";
 
 interface Store {
   /** null while the groups load. */
@@ -12,6 +12,9 @@ interface Store {
   loadError: string | null;
   persona: MemberId;
   plan: PaymentPlan | null;
+  /** Instalments proposed for what is left of a debt. Nobody has accepted them and nothing is saved. */
+  schedule: SchedulePlan | null;
+  clearSchedule: () => void;
   /** A receipt split by item, waiting for the visitor to review it. */
   receiptDraft: ReceiptDraft | null;
   setReceiptDraft: (draft: ReceiptDraft | null) => void;
@@ -41,6 +44,7 @@ interface AgentPage {
     plan: PaymentPlan | null;
   };
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
+  proposeSchedule: (args: { groupId: string; instalments: number; intervalDays: number }) => ScheduleResult;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
   proposeReceiptSplit: (args: ReceiptSplitArgs) => Promise<ReturnType<typeof draftSummary> | { ok: false; reason: string }>;
 }
@@ -60,6 +64,13 @@ declare global {
 
 const StoreContext = createContext<Store | null>(null);
 
+/** The first instalment falls one interval after today, in the visitor's own calendar. */
+function firstDueDate(intervalDays: number): string {
+  const due = new Date();
+  due.setDate(due.getDate() + intervalDays);
+  return [due.getFullYear(), String(due.getMonth() + 1).padStart(2, "0"), String(due.getDate()).padStart(2, "0")].join("-");
+}
+
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1/${path}`, {
     ...init,
@@ -78,6 +89,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<MemberId>("mario");
   const [plan, setPlan] = useState<PaymentPlan | null>(null);
+  const [schedule, setSchedule] = useState<SchedulePlan | null>(null);
   const [receiptDraft, setReceiptDraft] = useState<ReceiptDraft | null>(null);
 
   useEffect(() => {
@@ -90,6 +102,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setPersona = (id: MemberId) => {
     setPersonaState(id);
     setPlan(null);
+    setSchedule(null);
   };
   const addExpense = async (groupId: string, expense: NewExpense) => {
     const { group } = await api<{ group: Group }>(`groups/${encodeURIComponent(groupId)}/expenses`, {
@@ -103,6 +116,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     setGroups((current) => current?.map((g) => (g.id === groupId ? group : g)) ?? null);
     setPlan(null);
+    setSchedule(null);
   };
 
   const reconcilePlan = async () => {
@@ -115,6 +129,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       const { group } = result;
       setGroups((current) => current?.map((g) => (g.id === group.id ? group : g)) ?? null);
       setPlan(null);
+      setSchedule(null);
     }
     return result.status;
   };
@@ -150,6 +165,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           debts: debtsOf(groups ?? [], persona),
           plan,
         };
+      },
+      proposeSchedule: (args) => {
+        const { groups, persona, plan } = latest.current;
+        const result = scheduleRemaining(groups ?? [], persona, plan, { ...args, firstDate: firstDueDate(args.intervalDays) });
+        if (result.ok) setSchedule(result);
+        return result;
       },
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
@@ -209,7 +230,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, persona, plan, receiptDraft, setReceiptDraft, loadReceipt, setPersona, addExpense, reconcilePlan }}>
+    <StoreContext.Provider value={{ groups, loadError, persona, plan, schedule, clearSchedule: () => setSchedule(null), receiptDraft, setReceiptDraft, loadReceipt, setPersona, addExpense, reconcilePlan }}>
       {children}
     </StoreContext.Provider>
   );
