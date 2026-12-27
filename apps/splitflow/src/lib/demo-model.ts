@@ -44,6 +44,8 @@ const AGENTS: Record<string, (turn: Turn) => DemoReply> = {
   website_import_expense: expenseImporter,
   website_get_demo_balance: openbankAssistant,
   website_authorize_transfer: openbankPayments,
+  website_get_demo_receipt: openreceiptsAssistant,
+  website_propose_match: openreceiptsMatcher,
 };
 
 export function demoReply({ messages, tools }: DemoRequest): DemoReply {
@@ -74,6 +76,15 @@ const Import = z.object({
   expense: z.object({ description: z.string(), amount: z.string() }).optional(),
 });
 const Transfer = z.object({ transferId: z.string(), amount: z.string(), balanceAfter: z.string() });
+const ReceiptLines = z.object({
+  receipt: z.object({
+    merchant: z.string(),
+    purchasedAt: z.string(),
+    lines: z.array(z.object({ lineId: z.string(), description: z.string(), quantity: z.int(), lineTotal: z.string(), lineTotalCents: z.int() })),
+    total: z.string(),
+  }),
+});
+const Match = z.object({ match: z.object({ matchId: z.string(), confidence: z.string() }) });
 
 const Receipt = z.object({ status: z.string(), result: z.unknown() });
 const Refusal = z.object({ ok: z.literal(false), reason: z.string() });
@@ -292,4 +303,43 @@ function openbankPayments(turn: Turn): DemoReply {
   }
   const intentId = /\bpi_[\w-]+/.exec(turn.request)?.[0];
   return intentId ? call("website_authorize_transfer", { intentId }) : say("The payment intent id is missing, so nothing was paid.");
+}
+
+// OpenReceipts' agents
+
+const RECEIPT_ID = /\brcp_[\w-]+/;
+
+function openreceiptsAssistant(turn: Turn): DemoReply {
+  const matched = resultOf(turn, "openreceipts_matcher");
+  if (matched !== undefined) return labelled(matched);
+  const receiptId = RECEIPT_ID.exec(turn.request)?.[0];
+  const txId = turn.request.match(TRANSACTION_ID)?.[0];
+  if (receiptId && txId && /\bmatch/i.test(turn.request)) {
+    return call("openreceipts_matcher", { request: `Receipt id: ${receiptId}. Card payment id: ${txId}.` });
+  }
+  if (!receiptId) {
+    return labelled(`OpenReceipts' demo reads synthetic receipts by id, such as rcp_rome-trattoria, and matches one with an OpenBank card payment (tx_...). ${OWN_KEY}`);
+  }
+  const read = resultOf(turn, "website_get_demo_receipt");
+  if (read === undefined) return call("website_get_demo_receipt", { receiptId });
+  const result = readReceipt(read, ReceiptLines);
+  if (!result.ok) return labelled(result.reason);
+  const { merchant, purchasedAt, lines, total } = result.value.receipt;
+  const rows = lines.map((l) => `- ${l.lineId}: ${l.quantity} × ${l.description}, ${l.lineTotal} (${l.lineTotalCents} cents)`);
+  return labelled(`Synthetic receipt from ${merchant}, ${purchasedAt.slice(0, 10)}:\n${rows.join("\n")}\n\nTotal: ${total}.`);
+}
+
+function openreceiptsMatcher(turn: Turn): DemoReply {
+  const saved = resultOf(turn, "website_propose_match");
+  if (saved !== undefined) {
+    const match = readReceipt(saved, Match);
+    return say(match.ok
+      ? `Saved suggested match ${match.value.match.matchId} with ${match.value.match.confidence} confidence. It is not a reconciliation: nothing was paid and no balance changed.`
+      : match.reason);
+  }
+  const receiptId = RECEIPT_ID.exec(turn.request)?.[0];
+  const bankTxId = turn.request.match(TRANSACTION_ID)?.[0];
+  return receiptId && bankTxId
+    ? call("website_propose_match", { receiptId, bankTxId })
+    : say("The receipt id or the card payment id is missing, so nothing was saved.");
 }

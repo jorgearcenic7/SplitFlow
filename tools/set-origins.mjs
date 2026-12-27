@@ -15,6 +15,7 @@ const LOCAL = {
 const FILES = [
   ["apps/openbank/public/bridge/bridge-actions.js", "SPLITFLOW_ORIGIN"],
   ["apps/openbank/public/agent-manifest.json", "SPLITFLOW_ORIGIN"],
+  ["apps/openreceipts/public/agent-manifest.json", "SPLITFLOW_ORIGIN"],
   ["apps/openreceipts/public/bridge/bridge-actions.js", "SPLITFLOW_ORIGIN"],
   ["apps/splitflow/agents/splitflow.hocon", "OPENBANK_ORIGIN"],
   ["apps/splitflow/public/agent-manifest.json", "OPENBANK_ORIGIN"],

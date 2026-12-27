@@ -103,6 +103,33 @@ describe("the other agents", () => {
     expect(ask(["website_authorize_transfer"], "pi_1")).toEqual({ calls: [{ name: "website_authorize_transfer", args: { intentId: "pi_1" } }] });
   });
 
+  it("reads a receipt's lines and saves a match at OpenReceipts", () => {
+    const front = ["website_get_demo_receipt", "openreceipts_matcher"];
+    expect(ask(front, "What is on receipt rcp_rome-taxi?")).toEqual({ calls: [{ name: "website_get_demo_receipt", args: { receiptId: "rcp_rome-taxi" } }] });
+    const read = receipt({
+      ok: true,
+      receipt: {
+        merchant: "Taxi Roma",
+        purchasedAt: "2026-12-06T10:00:00+01:00",
+        lines: [{ lineId: "l1", description: "Ride", quantity: 1, lineTotal: "€50.00", lineTotalCents: 5000 }],
+        total: "€50.00",
+      },
+    });
+    expect(ask(front, "What is on receipt rcp_rome-taxi?", { website_get_demo_receipt: read })).toMatchObject({
+      text: expect.stringContaining("l1: 1 × Ride, €50.00 (5000 cents)"),
+    });
+    expect(ask(front, "Match receipt rcp_rome-taxi with tx_9.")).toEqual({
+      calls: [{ name: "openreceipts_matcher", args: { request: "Receipt id: rcp_rome-taxi. Card payment id: tx_9." } }],
+    });
+    expect(ask(["website_propose_match"], "Receipt id: rcp_rome-taxi. Card payment id: tx_9.")).toEqual({
+      calls: [{ name: "website_propose_match", args: { receiptId: "rcp_rome-taxi", bankTxId: "tx_9" } }],
+    });
+    const saved = receipt({ ok: true, match: { matchId: "m_1", confidence: "high" } });
+    expect(ask(["website_propose_match"], "Receipt id: rcp_rome-taxi. Card payment id: tx_9.", { website_propose_match: saved })).toMatchObject({
+      text: expect.stringContaining("m_1 with high confidence"),
+    });
+  });
+
   it("never retries or claims success when an action was cancelled or its outcome is unknown", () => {
     const pay = (status: string) => ask(["website_authorize_transfer"], "pi_1", { website_authorize_transfer: receipt(null, status) });
     expect(pay("cancelled")).toMatchObject({ text: expect.stringContaining("nothing happened") });
