@@ -14,10 +14,8 @@ import { balanceLabel, BigAmount } from "@/components/Money";
 import { PlanCard } from "@/components/PlanCard";
 import { Statement } from "@/components/Statement";
 import { card, goldButton, nightButton } from "@/components/styles";
-import { groupBalances, groupTotal, memberName, memberPaid, memberShare, type Group } from "@/lib/groups";
+import { DEMO_RESERVE_CENTS, groupBalances, groupTotal, memberName, memberPaid, memberShare, type Group } from "@/lib/groups";
 import { useStore } from "@/lib/store";
-
-const DEMO_RESERVE_EUROS = 30;
 
 interface Message {
   text: string;
@@ -80,9 +78,10 @@ export function GroupView({ groupId }: { groupId: string }) {
             {mine < 0 && (
               <button
                 type="button"
+                data-tour="pay"
                 onClick={() =>
                   askAssistant(
-                    `Plan my payment for the group ${group.name} (id ${group.id}) with Tessel Bank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
+                    `Plan my payment for the group ${group.name} (id ${group.id}) with Tessel Bank, keeping ${DEMO_RESERVE_CENTS / 100} euros in the bank.`,
                   )
                 }
                 className={`${goldButton} grow`}

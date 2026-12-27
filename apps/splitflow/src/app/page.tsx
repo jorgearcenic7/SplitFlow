@@ -1,6 +1,7 @@
 import { Check, Equal, Landmark, type LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { primaryButton } from "@/components/styles";
+import { primaryButton, secondaryButton } from "@/components/styles";
+import { TOUR_HREF } from "@/lib/tour";
 
 const STEPS: { icon: LucideIcon; who: string; title: string; text: string }[] = [
   { icon: Check, who: "You", title: "Ask to pay", text: "Say what you want to settle and how much to keep in the bank." },
@@ -40,7 +41,10 @@ export default function LandingPage() {
             SplitFlow checks what you can afford, keeps the balance you choose, and pays only after you confirm in Tessel Bank.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link href="/groups/rome" className={`${primaryButton} min-h-14 px-7 text-lg`}>
+            <Link href={TOUR_HREF} className={`${primaryButton} min-h-14 px-7 text-lg`}>
+              Take the guided tour
+            </Link>
+            <Link href="/groups/rome" className={`${secondaryButton} min-h-14 px-7 text-lg`}>
               Open the demo
             </Link>
             <p className="text-[15px] text-muted">Synthetic people and money</p>
