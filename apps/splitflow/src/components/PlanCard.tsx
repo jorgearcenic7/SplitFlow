@@ -44,11 +44,11 @@ export function PlanCard({
           ))}
         </dl>
         <div className="mt-2 flex flex-wrap gap-2.5">
-          <button type="button" onClick={onSend} disabled={assistantBusy} className={`${primaryButton} grow sm:grow-0`}>
+          <button type="button" data-tour="send" onClick={onSend} disabled={assistantBusy} className={`${primaryButton} grow sm:grow-0`}>
             {assistantBusy ? "Assistant is working…" : "Send to Tessel Bank"}
             {!assistantBusy && <ArrowUpRight aria-hidden="true" className="size-4.5" />}
           </button>
-          <button type="button" onClick={onVerify} disabled={checking} className={`${secondaryButton} grow sm:grow-0`}>
+          <button type="button" data-tour="verify" onClick={onVerify} disabled={checking} className={`${secondaryButton} grow sm:grow-0`}>
             {checking ? "Checking…" : "Verify payment"}
           </button>
         </div>
