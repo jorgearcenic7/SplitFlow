@@ -31,6 +31,15 @@ describe("draftReceipt", () => {
     expect(draftReceipt(rome, receipt, "mario", [{ lineId: "l1", memberIds: ["eve"] }])).toMatchObject({ ok: false });
     expect(draftReceipt(rome, receipt, "eve")).toMatchObject({ ok: false });
   });
+
+  it("refuses a receipt the group already has, so it does not count twice", () => {
+    const first = draftReceipt(rome, receipt, "mario");
+    if (!first.ok) throw new Error(first.reason);
+    const withReceipt = { ...rome, expenses: [...rome.expenses, { id: "exp_1", ...draftToExpense(rome, first.draft) }] };
+
+    expect(draftReceipt(withReceipt, receipt, "mario")).toEqual({ ok: false, reason: "Receipt rcp_rome-trattoria is already an expense in Trip to Rome." });
+    expect(draftReceipt(withReceipt, { ...receipt, receiptId: "rcp_rome-taxi" }, "mario")).toMatchObject({ ok: true });
+  });
 });
 
 describe("fetchReceipt", () => {

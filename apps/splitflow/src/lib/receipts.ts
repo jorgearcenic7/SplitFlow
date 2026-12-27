@@ -58,6 +58,9 @@ export async function fetchReceipt(receiptId: string): Promise<Receipt> {
   };
 }
 
+/** How an expense says which receipt it came from. */
+const receiptTag = (receiptId: string) => `(receipt ${receiptId})`;
+
 /**
  * A draft that puts each receipt line on the members given for it. Lines left out are shared by
  * everyone, so the draft always covers the whole receipt; the visitor reviews it on the page.
@@ -68,6 +71,9 @@ export function draftReceipt(
   payerId: MemberId,
   assignments: readonly { lineId: string; memberIds: readonly MemberId[] }[] = [],
 ): DraftResult {
+  if (group.expenses.some((e) => e.description.endsWith(receiptTag(receipt.receiptId)))) {
+    return { ok: false, reason: `Receipt ${receipt.receiptId} is already an expense in ${group.name}.` };
+  }
   const memberIds = group.members.map((m) => m.id);
   if (!memberIds.includes(payerId)) {
     return { ok: false, reason: `"${payerId}" is not a member of ${group.name}.` };
@@ -108,7 +114,7 @@ export function draftShares(group: Group, draft: ReceiptDraft): Share[] {
 
 export function draftToExpense(group: Group, draft: ReceiptDraft): NewExpense {
   return {
-    description: `${draft.merchant} (receipt ${draft.receiptId})`,
+    description: `${draft.merchant} ${receiptTag(draft.receiptId)}`,
     payerId: draft.payerId,
     amountCents: draft.totalCents,
     shares: draftShares(group, draft),
