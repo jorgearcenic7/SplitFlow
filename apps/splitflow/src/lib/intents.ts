@@ -23,7 +23,7 @@ export async function createPaymentIntent(
   if (!found) {
     return { ok: false, reason: `There is no group "${input.groupId}".` };
   }
-  const { row, group } = found;
+  const { rowId, group } = found;
   const quote = planPayment([group], payerId, input);
   if (!quote.ok) {
     return quote;
@@ -31,7 +31,7 @@ export async function createPaymentIntent(
 
   const intent: PaymentIntent = {
     id: `pi_${crypto.randomUUID()}`,
-    groupId: row.id,
+    groupId: rowId,
     groupVersion: group.version,
     payerId,
     payeeId: quote.payToId,
