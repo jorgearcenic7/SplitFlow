@@ -34,6 +34,19 @@ pnpm e2e --trace on   # to debug a failure
 
 It uses sites already running on ports 3000 and 3001, or starts them itself.
 
+## Agent evals
+
+`apps/splitflow/src/lib/agent-evals.test.ts` runs the published SplitFlow network (instructions, tools and official
+runtime) against a fixed page and bank, and checks which tools it calls, with which arguments, and that every amount in
+a reply comes from a tool result. `pnpm test` runs it on the scripted demo model, which checks the wiring but not how a
+real model follows the instructions. Run it with a key after changing an instruction or a tool description:
+
+```sh
+AGENT_EVAL_KEY=... pnpm --filter @splitflow/splitflow test agent-evals
+```
+
+`AGENT_EVAL_MODEL` and `AGENT_EVAL_ROUTER` replace the model and router the site publishes.
+
 ## Conformance
 
 From the root of the official repo:
