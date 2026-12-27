@@ -1,0 +1,162 @@
+import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { OPENBANK, SPLITFLOW } from "./playwright.config";
+import { DONE, ROUTER, scriptModel, VISITOR_KEY } from "./scripted-model";
+
+// docs/DEMO_SCRIPT.md, with the numbers it promises.
+
+test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ page, context }) => {
+  const modelRequests = await scriptModel(context);
+  const sent = recordRequests(context);
+
+  await page.goto("/dashboard");
+  await page.getByRole("link", { name: /Trip to Rome/ }).click();
+  await expect(debt(page)).toContainText("€120.00");
+  await connectAssistant(page);
+
+  await planPayment(page);
+  await expect(page.getByText("Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank.").first()).toBeVisible();
+
+  const bankWindow = await openBankWindow(page);
+  expect(new URL(bankWindow.url()).origin).toBe(OPENBANK);
+  await expect(bankWindow.getByRole("definition")).toContainText([/balance €80\.00/, "Jorge", "€50.00", "€30.00", "€30.00", /^pi_/]);
+  await expectBalances(context, { Mario: "€80.00", Jorge: "€250.00" });
+
+  await bankWindow.getByRole("button", { name: "Pay €50.00" }).click();
+  await expect(replies(page)).toHaveCount(2);
+  await expect.poll(() => bankWindow.isClosed()).toBe(true);
+  await expectBalances(context, { Mario: "€30.00", Jorge: "€300.00" });
+
+  // Only SplitFlow's server, asking the bank's, settles the debt.
+  await expect(debt(page)).toContainText("€120.00");
+  await page.getByRole("button", { name: "Verify payment" }).click();
+  await expect(page.getByText("Mario paid Jorge €50.00")).toBeVisible();
+  await expect(debt(page)).toContainText("€70.00");
+
+  expect(modelRequests.length).toBeGreaterThan(0);
+  expect(await carryingKey(sent)).toEqual([ROUTER]);
+
+  page.once("dialog", (dialog) => dialog.accept());
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await page.waitForURL("**/dashboard");
+  await page.getByRole("link", { name: /Trip to Rome/ }).click();
+  await expect(debt(page)).toContainText("€120.00");
+  await expectBalances(context, { Mario: "€80.00", Jorge: "€250.00" });
+});
+
+test("declining the consent card sends OpenBank nothing", async ({ page, context }) => {
+  await scriptModel(context);
+  await page.goto("/groups/rome");
+  await connectAssistant(page);
+  const sent = recordRequests(context);
+
+  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+  await page.getByRole("button", { name: "Decline" }).click();
+  await expect(replies(page)).toHaveCount(1);
+
+  expect(sent.map(({ request }) => request.url()).filter((url) => new URL(url).origin === OPENBANK)).toEqual([]);
+  await expect(page.getByText("Payment plan", { exact: true })).toBeHidden();
+});
+
+test("cancelling in OpenBank's window pays nothing", async ({ page, context }) => {
+  await scriptModel(context);
+  await page.goto("/groups/rome");
+  await connectAssistant(page);
+  await planPayment(page);
+
+  const bankWindow = await openBankWindow(page);
+  await bankWindow.getByRole("button", { name: "Don't pay" }).click();
+  await expect(replies(page)).toHaveCount(2);
+  await expect(replies(page).last()).toContainText("Nothing was paid.");
+
+  await expectBalances(context, { Mario: "€80.00", Jorge: "€250.00" });
+  await page.getByRole("button", { name: "Verify payment" }).click();
+  await expect(page.getByText("OpenBank has no payment for this plan yet.")).toBeVisible();
+  await expect(debt(page)).toContainText("€120.00");
+});
+
+test("without a key, the scripted demo pays the plan and no AI provider is called", async ({ page, context }) => {
+  const sent = recordRequests(context);
+  await page.goto("/groups/rome");
+  await expect(page.locator("#assistant-status")).toContainText("Demo mode");
+
+  await requestPlan(page);
+  await expect(page.getByText("Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank.").first()).toBeVisible();
+  const bankWindow = await openBankWindow(page);
+  await bankWindow.getByRole("button", { name: "Pay €50.00" }).click();
+  await expect.poll(() => bankWindow.isClosed()).toBe(true);
+  await expectBalances(context, { Mario: "€30.00", Jorge: "€300.00" });
+
+  await page.getByRole("button", { name: "Verify payment" }).click();
+  await expect(debt(page)).toContainText("€70.00");
+  expect(new Set(sent.map(({ request }) => new URL(request.url()).origin))).toEqual(new Set([SPLITFLOW, OPENBANK]));
+});
+
+const debt = (page: Page) => page.getByRole("listitem").filter({ hasText: "Mario pays Jorge" });
+const replies = (page: Page) => page.locator("#ns-msgs .ns-msg.bot").filter({ hasText: DONE });
+
+/** Types the key in the assistant's settings, as a visitor would, opening them first when they are closed. */
+async function connectAssistant(page: Page) {
+  const key = page.locator("#ns-key");
+  await key.waitFor({ state: "attached" });
+  if (!(await key.isVisible())) await page.locator(".ns-settings > summary").click();
+  await key.fill(VISITOR_KEY);
+  await page.getByRole("button", { name: "Save and start" }).click();
+  await expect(page.locator("#assistant-status")).toHaveText("Assistant connected to this page.");
+}
+
+async function requestPlan(page: Page) {
+  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+  await page.getByRole("button", { name: "Allow", exact: true }).click();
+  await page.getByRole("button", { name: "Confirm actions" }).click();
+}
+
+async function planPayment(page: Page) {
+  await requestPlan(page);
+  await expect(replies(page)).toHaveCount(1);
+}
+
+async function openBankWindow(page: Page): Promise<Page> {
+  await page.getByRole("button", { name: "Send to OpenBank" }).click();
+  await page.getByRole("button", { name: "Allow", exact: true }).click();
+  const opened = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Open OpenBank" }).click();
+  return opened;
+}
+
+/** The balances on OpenBank's own page, in this visitor's session. */
+async function expectBalances(context: BrowserContext, balances: Record<string, string>) {
+  const bank = await context.newPage();
+  await bank.goto(OPENBANK);
+  for (const [holder, balance] of Object.entries(balances)) {
+    await expect(bank.getByRole("region", { name: holder })).toContainText(balance);
+  }
+  await bank.close();
+}
+
+interface Sent {
+  request: Request;
+  headers: Promise<Record<string, string>>;
+}
+
+/** Every request from now on. Headers are read at once: OpenBank's window closes itself, and then they are gone. */
+function recordRequests(context: BrowserContext): Sent[] {
+  const sent: Sent[] = [];
+  context.on("request", (request) => sent.push({ request, headers: request.allHeaders().catch(() => request.headers()) }));
+  return sent;
+}
+
+/**
+ * The origins that received the visitor's key, in the address, the headers or the body. On loopback hosts only, the
+ * official runtime (runtime/byok.js) also keeps the key in a cookie, which a deployed site never gets, so that one
+ * cookie does not count.
+ */
+async function carryingKey(sent: Sent[]): Promise<string[]> {
+  const origins = new Set<string>();
+  for (const { request, headers } of sent) {
+    const text = JSON.stringify(await headers).replace(/nsweb_byok_profiles_v1=[^;"]*/, "");
+    if ([request.url(), text, request.postData() ?? ""].some((part) => part.includes(VISITOR_KEY))) {
+      origins.add(new URL(request.url()).origin);
+    }
+  }
+  return [...origins];
+}

@@ -29,7 +29,7 @@ jobs:
       - run: pnpm agents:fetch
       - run: pnpm agents:check
 
-  build:
+  e2e:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -46,3 +46,6 @@ jobs:
           restore-keys: next-${{ hashFiles('pnpm-lock.yaml') }}-
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
+      - run: pnpm agents:fetch
+      # The demo flow and check_site.mjs, on both sites.
+      - run: pnpm e2e
