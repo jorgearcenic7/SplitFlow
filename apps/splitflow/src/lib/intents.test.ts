@@ -1,6 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
-import { createLocalDb, type Db } from "@/db/client";
+import type { Db } from "@/db/client";
 import { ensureSession } from "@/db/seed";
+import { emptyTestDb } from "@/db/test-db";
 import { addExpense, getGroup, listGroups } from "./group-repository";
 import { createPaymentIntent, getPaymentIntent, INTENT_TTL_MS } from "./intents";
 
@@ -10,7 +11,7 @@ const OTHER_SESSION = "00000000-0000-4000-8000-000000000002";
 describe("group repository", () => {
   let db: Db;
   beforeAll(async () => {
-    db = await createLocalDb();
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
   });
 
@@ -62,7 +63,7 @@ describe("group repository", () => {
 describe("createPaymentIntent", () => {
   let db: Db;
   beforeAll(async () => {
-    db = await createLocalDb();
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
   });
 

@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createLocalDb, type Db } from "@/db/client";
+import type { Db } from "@/db/client";
 import { ensureSession } from "@/db/seed";
+import { emptyTestDb } from "@/db/test-db";
 import { consentEvent, listActivity, recordActivity, recordReconcile, sessionOfIntent, toolEvent } from "./activity";
 import { createPaymentIntent } from "./intents";
 import { reconcileIntent } from "./reconcile";
@@ -12,7 +13,7 @@ describe("agent activity", () => {
   let db: Db;
 
   beforeEach(async () => {
-    db = await createLocalDb();
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
     await ensureSession(db, OTHER_SESSION);
   });
