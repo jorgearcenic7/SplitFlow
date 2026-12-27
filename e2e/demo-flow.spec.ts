@@ -1,5 +1,5 @@
 import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
-import { OPENBANK } from "./playwright.config";
+import { OPENBANK, SPLITFLOW } from "./playwright.config";
 import { DONE, ROUTER, scriptModel, VISITOR_KEY } from "./scripted-model";
 
 // docs/DEMO_SCRIPT.md, with the numbers it promises.
@@ -74,6 +74,23 @@ test("cancelling in OpenBank's window pays nothing", async ({ page, context }) =
   await expect(debt(page)).toContainText("€120.00");
 });
 
+test("without a key, the scripted demo pays the plan and no AI provider is called", async ({ page, context }) => {
+  const sent = recordRequests(context);
+  await page.goto("/groups/rome");
+  await expect(page.locator("#assistant-status")).toContainText("Demo mode");
+
+  await requestPlan(page);
+  await expect(page.getByText("Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank.").first()).toBeVisible();
+  const bankWindow = await openBankWindow(page);
+  await bankWindow.getByRole("button", { name: "Pay €50.00" }).click();
+  await expect.poll(() => bankWindow.isClosed()).toBe(true);
+  await expectBalances(context, { Mario: "€30.00", Jorge: "€300.00" });
+
+  await page.getByRole("button", { name: "Verify payment" }).click();
+  await expect(debt(page)).toContainText("€70.00");
+  expect(new Set(sent.map(({ request }) => new URL(request.url()).origin))).toEqual(new Set([SPLITFLOW, OPENBANK]));
+});
+
 const debt = (page: Page) => page.getByRole("listitem").filter({ hasText: "Mario pays Jorge" });
 const replies = (page: Page) => page.locator("#ns-msgs .ns-msg.bot").filter({ hasText: DONE });
 
@@ -87,10 +104,14 @@ async function connectAssistant(page: Page) {
   await expect(page.locator("#assistant-status")).toHaveText("Assistant connected to this page.");
 }
 
-async function planPayment(page: Page) {
+async function requestPlan(page: Page) {
   await page.getByRole("button", { name: "Pay with OpenBank" }).click();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await page.getByRole("button", { name: "Confirm actions" }).click();
+}
+
+async function planPayment(page: Page) {
+  await requestPlan(page);
   await expect(replies(page)).toHaveCount(1);
 }
 
