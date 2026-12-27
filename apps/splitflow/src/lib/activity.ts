@@ -71,19 +71,20 @@ export function consentEvent(peerHost: string, allowed: boolean): ActivityEvent 
   };
 }
 
-/** Records an event. Never throws: the activity log must not break the action it describes. */
-export async function recordActivity(db: Db, sessionId: string, event: ActivityEvent): Promise<void> {
+/** Records events in order. Never throws: the activity log must not break the action it describes. */
+export async function recordActivity(db: Db, sessionId: string, ...events: ActivityEvent[]): Promise<void> {
+  if (events.length === 0) return;
   try {
-    await db.insert(agentActivity).values({ sessionId, ...event }).onConflictDoNothing();
+    await db.insert(agentActivity).values(events.map((event) => ({ sessionId, ...event }))).onConflictDoNothing();
   } catch (error) {
     console.error("Could not record agent activity", error);
   }
 }
 
-/** Records an event the visitor's page reported, up to a fixed number per session. */
-export async function recordReported(db: Db, sessionId: string, event: ActivityEvent): Promise<void> {
+/** Records the events the visitor's page reported, up to a fixed number per session. */
+export async function recordReported(db: Db, sessionId: string, events: ActivityEvent[]): Promise<void> {
   const [row] = await db.select({ total: count() }).from(agentActivity).where(eq(agentActivity.sessionId, sessionId));
-  if ((row?.total ?? 0) < MAX_REPORTED_EVENTS) await recordActivity(db, sessionId, event);
+  await recordActivity(db, sessionId, ...events.slice(0, Math.max(0, MAX_REPORTED_EVENTS - (row?.total ?? 0))));
 }
 
 /** The session's timeline, oldest first. */
@@ -135,8 +136,7 @@ export async function recordReconcile(
     outcome: "Paid",
     ref: transferRef,
     dedupeKey: `authorized:${intentId}`,
-  });
-  await recordActivity(db, sessionId, {
+  }, {
     actor: "code",
     step: "Reconciled the payment and updated the debt",
     outcome: "Verified with OpenBank (S2S)",
