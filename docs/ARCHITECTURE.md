@@ -62,7 +62,7 @@ receipt-to-bank-movement matches (see its [README](../apps/openreceipts/README.m
 | --- | --- | --- | --- |
 | SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, settlement planner, expenses agent, OpenBank and OpenReceipts networks | Intent, delegation, explanation; who shared each receipt line | Schemas and runtime |
 | Expenses (`splitflow_expenses`) | `website_import_expense`, `website_propose_receipt_split` | Pass on group id and the chosen transaction ids, or who shared each receipt line | OpenBank (S2S) for payer and amount, unique import key; receipt amounts from OpenReceipts, per-item split in `packages/domain`, reviewed by the visitor |
-| Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
+| Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment`, `website_propose_schedule` | Pass on group id, balance and reserve, or the number of instalments and days between them | Domain functions and API; a schedule is a proposal on the page, never saved or accepted |
 | OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |
 | OpenBank payments (`openbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
 | OpenReceipts front agent (`openreceipts_assistant`, P1) | `website_get_demo_receipt`, matcher | Read line descriptions | Receipt data in cents |
