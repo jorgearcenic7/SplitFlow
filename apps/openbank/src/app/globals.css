@@ -1,1 +1,35 @@
 @import "tailwindcss";
+@import "../../public/bridge/brand.css";
+
+/* The values live in brand.css, which the payment window loads without Tailwind. */
+@theme inline {
+  --font-sans: var(--tessel-font);
+
+  --color-ground: var(--tessel-ground);
+  --color-surface: var(--tessel-surface);
+  --color-line: var(--tessel-line);
+  --color-ink: var(--tessel-ink);
+  --color-muted: var(--tessel-muted);
+  --color-pine: var(--tessel-pine);
+  --color-pine-muted: var(--tessel-pine-muted);
+  --color-glaze: var(--tessel-glaze);
+  --color-glaze-dark: var(--tessel-glaze-dark);
+  --color-jade: var(--tessel-jade);
+  --color-mint: var(--tessel-mint);
+}
+
+/* Headings and balances in the wide cut of the typeface. */
+@utility display {
+  font-stretch: 112%;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-ink);
+  outline-offset: 2px;
+}
+
+.bg-pine :focus-visible {
+  outline-color: var(--color-jade);
+}

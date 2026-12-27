@@ -29,6 +29,12 @@ DATABASE_URL=... pnpm --filter @splitflow/openbank db:migrate   # apply migratio
 Each visitor gets their own copy of the synthetic demo accounts and balances, keyed by the `openbank_demo` cookie that `src/proxy.ts`
 sets. It is created on the visitor's first request and deleted after a day. Clear the cookie to start over.
 
+## Look
+
+`public/bridge/brand.css` holds the colors, the typeface (Archivo, under the OFL, in `public/fonts/`) and the payment
+summary. The pages import it in `src/app/globals.css` and the payment window links it directly, so both change together.
+Money is drawn as tiles of €10 (`public/bridge/tiles.js`), always next to the written figure.
+
 ## Agent network
 
 Tessel Bank publishes the `tesselbank` network (`public/agent-manifest.json`), which other agent sites
