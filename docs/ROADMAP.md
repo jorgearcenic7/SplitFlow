@@ -37,7 +37,7 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 - [x] Faster CI (#24), fewer database queries (#23, #30) and the latest official runtime (#33).
 - [ ] Full `check_site.mjs` run on both public URLs, with a real model key. Without one
       (`--scripted-only`), both passed on 2026-12-27.
-- [ ] Card payment import checked in production, twice, to confirm the duplicate is ignored.
+- [x] Card payment import checked in production, twice: the duplicate is ignored (2026-12-27).
 
 ## Open pull requests
 
@@ -46,6 +46,7 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 | #25 | Mobile, loading and error states | P0 |
 | #26 | End-to-end test of the demo flow | P0 |
 | #31 | End-to-end test of the demo without a key | P0 |
+| #34 | Assistant never reports "no debts" before the groups load | P0 |
 | #32 | Instalments for what is left of a debt | P1 |
 | #18, #19 | OpenReceipts and per-item split | P1, on hold until P0 is confirmed in production |
 
