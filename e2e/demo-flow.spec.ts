@@ -93,6 +93,30 @@ test("without a key, the scripted demo pays the plan and no AI provider is calle
   expect(new Set(sent.map(({ request }) => new URL(request.url()).origin))).toEqual(new Set([SPLITFLOW, OPENBANK]));
 });
 
+test("the plan can be sent as soon as the assistant finishes it, however slow the model is", async ({ page }) => {
+  await page.route("**/api/demo-model/**", async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 800));
+    await route.continue();
+  });
+  await page.goto("/groups/rome");
+  await expect(page.locator("#assistant-status")).toContainText("Demo mode");
+  await requestPlan(page);
+
+  await expect(page.getByRole("button", { name: "Assistant is working…" })).toBeDisabled();
+  const bankWindow = await openBankWindow(page);
+  await expect(bankWindow.getByRole("button", { name: "Pay €50.00" })).toBeVisible();
+});
+
+test("cancelling the plan saves nothing", async ({ page }) => {
+  await page.goto("/groups/rome");
+  await expect(page.locator("#assistant-status")).toContainText("Demo mode");
+  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+  await page.getByRole("button", { name: "Allow", exact: true }).click();
+  await page.getByRole("dialog", { name: "Save this payment plan?" }).press("Escape");
+  await expect(page.getByText("You declined, so nothing happened.", { exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Payment plan" })).toBeHidden();
+});
+
 test("an expense added from the dialog changes the balances", async ({ page }) => {
   await page.goto("/groups/rome");
   await page.getByRole("button", { name: "Add expense" }).click();
@@ -127,7 +151,9 @@ async function connectAssistant(page: Page) {
 async function requestPlan(page: Page) {
   await page.getByRole("button", { name: "Pay with OpenBank" }).click();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm actions" }).click();
+  const review = page.getByRole("dialog", { name: "Save this payment plan?" });
+  await expect(review.getByRole("definition")).toHaveText(["€50.00", "€70.00", "€30.00"]);
+  await review.getByRole("button", { name: "Save plan" }).click();
 }
 
 async function planPayment(page: Page) {
