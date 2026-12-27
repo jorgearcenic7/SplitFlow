@@ -2,19 +2,16 @@ import { cookies } from "next/headers";
 import { getDb } from "@/db/client";
 import { deleteSession } from "@/db/seed";
 import { isSessionId, SESSION_COOKIE, sessionCookie } from "@/lib/demo-session";
-import { apiError } from "@/lib/http";
+import { apiError, isSameOrigin } from "@/lib/http";
 import { splitflowOrigin } from "@/lib/splitflow";
 
 /**
  * Starts the visitor's demo bank over: deletes their session and gives them a new one, then goes back
- * to `return_to`. A form posts here, from OpenBank's page or from SplitFlow's "Reset demo" button, so
- * only those two origins may call it and send the visitor back.
+ * to SplitFlow's `return_to` page, or to OpenBank's home. A form posts here, from OpenBank's page or from
+ * SplitFlow's "Reset demo" button, so only those two origins may call it.
  */
 export async function POST(request: Request) {
-  const own = new URL(request.url).origin;
-  const allowed = [own, splitflowOrigin()];
-  const origin = request.headers.get("origin");
-  if (origin !== null && !allowed.includes(origin)) {
+  if (!isSameOrigin(request) && request.headers.get("origin") !== splitflowOrigin()) {
     return apiError("FORBIDDEN", "The demo is reset from OpenBank or SplitFlow only.");
   }
 
@@ -26,7 +23,7 @@ export async function POST(request: Request) {
   jar.set(sessionCookie(crypto.randomUUID()));
 
   const form = await request.formData().catch(() => null);
-  const target = new URL(String(form?.get("return_to") ?? "/"), own);
-  const back = allowed.includes(target.origin) ? target : new URL("/", own);
-  return new Response(null, { status: 303, headers: { location: back.href } });
+  const target = URL.parse(String(form?.get("return_to")));
+  const location = target?.origin === splitflowOrigin() ? target.href : "/";
+  return new Response(null, { status: 303, headers: { location } });
 }

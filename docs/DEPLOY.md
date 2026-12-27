@@ -47,6 +47,7 @@ variables above in:
 - `apps/splitflow/agents/splitflow.hocon` (`tools`, `link_labels`: the partners SplitFlow calls)
 - `apps/splitflow/public/agent-manifest.json` (`allowed_peers`)
 - `apps/splitflow/src/lib/receipts.ts` (`OPENRECEIPTS_ORIGIN`: where the page reads receipts)
+- every site's `public/agent-manifest.json` (`llm_router.base_url`: SplitFlow's scripted demo model)
 
 SplitFlow's build then fetches agentic-web and rebuilds `splitflow.network.json` with `agents:build`, so the
 generated file is never edited by hand. Nothing is committed back.

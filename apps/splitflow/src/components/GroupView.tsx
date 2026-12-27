@@ -10,22 +10,27 @@ import { LoadState } from "@/components/LoadState";
 import { ReceiptSplit } from "@/components/ReceiptSplit";
 import { ScheduleProposal } from "@/components/ScheduleProposal";
 import { Balance, BalanceSummary } from "@/components/Money";
+import { card, primaryButton, secondaryButton } from "@/components/styles";
 import { groupBalances, groupTotal, memberName } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
-const card = "rounded-xl border border-slate-200 bg-white p-5 shadow-sm";
-const button = "rounded-md bg-emerald-700 px-3 py-1 text-sm font-medium text-white hover:bg-emerald-800";
 const DEMO_RESERVE_EUROS = 30;
 
+interface PaymentCheck {
+  busy: boolean;
+  message?: string;
+  failed?: boolean;
+}
+
 export function GroupView({ groupId }: { groupId: string }) {
-  const { groups, loadError, persona, plan, schedule, clearSchedule, addExpense, reconcilePlan } = useStore();
-  const [check, setCheck] = useState<{ busy: boolean; message: string | null }>({ busy: false, message: null });
-  if (!groups) return <LoadState error={loadError} />;
+  const { groups, loadError, reload, persona, plan, schedule, clearSchedule, addExpense, reconcilePlan } = useStore();
+  const [check, setCheck] = useState<PaymentCheck>({ busy: false });
+  if (!groups) return <LoadState error={loadError} onRetry={reload} />;
   const group = groups.find((g) => g.id === groupId);
   if (!group) notFound();
 
   const verifyPayment = async () => {
-    setCheck({ busy: true, message: null });
+    setCheck({ busy: true });
     try {
       const status = await reconcilePlan();
       setCheck({
@@ -33,7 +38,7 @@ export function GroupView({ groupId }: { groupId: string }) {
         message: status === "paid" ? "OpenBank confirmed the payment. Balances are updated." : "OpenBank has no payment for this plan yet. Confirm it in OpenBank's window, then check again.",
       });
     } catch (error) {
-      setCheck({ busy: false, message: (error as Error).message });
+      setCheck({ busy: false, message: (error as Error).message, failed: true });
     }
   };
 
@@ -44,11 +49,11 @@ export function GroupView({ groupId }: { groupId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <div className="flex justify-between text-sm">
-          <Link href="/dashboard" className="text-emerald-700 hover:underline">
+        <div className="flex justify-between gap-3 text-sm">
+          <Link href="/dashboard" className="py-2 text-emerald-700 hover:underline">
             ← All groups
           </Link>
-          <Link href="/agent-activity" className="text-emerald-700 hover:underline">
+          <Link href="/agent-activity" className="py-2 text-emerald-700 hover:underline">
             Agent activity →
           </Link>
         </div>
@@ -97,7 +102,7 @@ export function GroupView({ groupId }: { groupId: string }) {
                           `Plan my payment for the group ${group.name} (id ${group.id}) with OpenBank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
                         )
                       }
-                      className={button}
+                      className={primaryButton}
                     >
                       Pay with OpenBank
                     </button>
@@ -111,14 +116,14 @@ export function GroupView({ groupId }: { groupId: string }) {
               <p className="font-medium text-emerald-900">Payment plan</p>
               <p className="text-emerald-900">{plan.summary}</p>
               <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => askAssistant("Pay the planned payment with OpenBank.")} className={button}>
+                <button type="button" onClick={() => askAssistant("Pay the planned payment with OpenBank.")} className={primaryButton}>
                   Send to OpenBank
                 </button>
                 <button
                   type="button"
                   onClick={verifyPayment}
                   disabled={check.busy}
-                  className="rounded-md border border-emerald-700 px-3 py-1 text-sm font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                  className={secondaryButton}
                 >
                   {check.busy ? "Checking…" : "Verify payment"}
                 </button>
@@ -126,7 +131,7 @@ export function GroupView({ groupId }: { groupId: string }) {
                   <button
                     type="button"
                     onClick={() => askAssistant(`Propose paying what is left in ${group.name} (id ${group.id}) in 2 monthly instalments.`)}
-                    className="rounded-md border border-emerald-700 px-3 py-1 text-sm font-medium text-emerald-800 hover:bg-emerald-100"
+                    className={secondaryButton}
                   >
                     Spread the rest
                   </button>
@@ -136,7 +141,7 @@ export function GroupView({ groupId }: { groupId: string }) {
           )}
           {schedule?.groupId === group.id && <ScheduleProposal schedule={schedule} onDiscard={clearSchedule} />}
           {check.message && (
-            <p role="status" className="mt-3 text-sm text-slate-600">
+            <p role={check.failed ? "alert" : "status"} className={`mt-3 text-sm ${check.failed ? "text-rose-700" : "text-slate-600"}`}>
               {check.message}
             </p>
           )}
@@ -161,7 +166,7 @@ export function GroupView({ groupId }: { groupId: string }) {
         <ul className="divide-y divide-slate-100">
           {group.expenses.map((e) => (
             <li key={e.id} className="flex justify-between gap-3 py-2">
-              <div>
+              <div className="min-w-0 break-words">
                 <p className="font-medium">{e.description}</p>
                 <p className="text-sm text-slate-500">
                   Paid by {memberName(group, e.payerId)} · split between {e.shares.filter((s) => s.cents > 0).length}

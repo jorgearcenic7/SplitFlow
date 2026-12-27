@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
-import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, NewExpense } from "./groups";
 import { draftReceipt, draftSummary, fetchReceipt, type DraftResult, type ReceiptDraft } from "./receipts";
 import { debtsOf, scheduleRemaining, type PaymentPlan, type PlanResult, type SchedulePlan, type ScheduleResult } from "./settlement";
@@ -10,6 +10,8 @@ interface Store {
   /** null while the groups load. */
   groups: Group[] | null;
   loadError: string | null;
+  /** Asks for the groups again after a failed load. */
+  reload: () => void;
   persona: MemberId;
   plan: PaymentPlan | null;
   /** Instalments proposed for what is left of a debt. Nobody has accepted them and nothing is saved. */
@@ -75,6 +77,8 @@ async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`/api/v1/${path}`, {
     ...init,
     headers: { "Content-Type": "application/json", ...init?.headers },
+  }).catch(() => {
+    throw new Error("SplitFlow could not be reached. Check your connection and try again.");
   });
   const body = await response.json().catch(() => null);
   if (!response.ok) {
@@ -92,11 +96,16 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [schedule, setSchedule] = useState<SchedulePlan | null>(null);
   const [receiptDraft, setReceiptDraft] = useState<ReceiptDraft | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
     api<{ groups: Group[] }>("groups")
       .then((body) => setGroups(body.groups))
       .catch((error: Error) => setLoadError(error.message));
   }, []);
+  useEffect(load, [load]);
+  const reload = () => {
+    setLoadError(null);
+    load();
+  };
 
   // A plan is only valid for the debts it was made from.
   const setPersona = (id: MemberId) => {
@@ -230,7 +239,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, persona, plan, schedule, clearSchedule: () => setSchedule(null), receiptDraft, setReceiptDraft, loadReceipt, setPersona, addExpense, reconcilePlan }}>
+    <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, schedule, clearSchedule: () => setSchedule(null), receiptDraft, setReceiptDraft, loadReceipt, setPersona, addExpense, reconcilePlan }}>
       {children}
     </StoreContext.Provider>
   );

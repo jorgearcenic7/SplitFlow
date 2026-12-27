@@ -8,8 +8,8 @@ import { groupBalances, groupTotal } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 export default function DashboardPage() {
-  const { groups, loadError, persona } = useStore();
-  if (!groups) return <LoadState error={loadError} />;
+  const { groups, loadError, reload, persona } = useStore();
+  if (!groups) return <LoadState error={loadError} onRetry={reload} />;
   const myGroups = groups.filter((g) => g.members.some((m) => m.id === persona));
 
   return (

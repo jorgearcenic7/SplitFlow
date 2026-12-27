@@ -6,7 +6,10 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 - The visitor's model key stays in the browser and goes only to the router they chose. It never reaches our servers,
   URLs, manifests, networks, prompts, action arguments, traces or partner requests. **Breaking this disqualifies.**
-- Our own keys (default router, S2S secrets, database) live only in server environment variables, with usage limits.
+- Without a key, every site uses SplitFlow's scripted demo model (`llm_router.base_url`, marked `mock: true`). The
+  runtime switches any saved key to `byok_router`, so a key never goes to the demo. The endpoint also refuses requests
+  with an `Authorization` header, reads no cookies and stores nothing. `src/lib/visitor-key.test.ts` covers this.
+- Our own keys (S2S secrets, database) live only in server environment variables, with usage limits.
 - No secrets in `public/`, in client bundles or in the repo. The conformance check scans public files (F1).
 
 ## Sessions
@@ -17,7 +20,7 @@ Security and prompt-injection resistance count in judging even where the spec is
 - SplitFlow's cookie is `SameSite=Lax`. OpenBank's is `SameSite=None` so the bridge's hidden frame on SplitFlow reads
   the same accounts as OpenBank's window. Browsers that block third-party cookies give the frame a fresh session, so
   a balance read there can show the starting balance; payments still run in OpenBank's window, on its own session.
-- The OpenBank demo account is linked on OpenBank's own site with a one-time code.
+- Each session opens with its own demo accounts, already linked to the scenario's SplitFlow members.
 
 ## Cross-site access
 
@@ -27,21 +30,35 @@ Security and prompt-injection resistance count in judging even where the spec is
   public.
 - S2S calls (intent verification, transfer lookup) are authenticated backend-to-backend; no browser, no AI.
 
+## Response headers
+
+`tools/security-headers.ts` sets them on every site, through each `next.config.ts`:
+
+- The Content-Security-Policy loads scripts, styles and workers from the site itself only. `connect-src` allows any
+  HTTPS site and local servers, because the visitor picks the model provider. Inline scripts stay allowed: Next.js
+  starts its pages with them.
+- `frame-src` and `form-action` name exact partner origins. **A new partner site needs its origin added there.**
+- No site may frame our pages, except `/bridge/`, which partners load in a hidden frame. The bridge has its own
+  policy without inline scripts, and payments run only in its top-level window.
+
 ## Writes and money
 
 - Every money-moving action is `irreversible` and is confirmed in OpenBank's window, never in the chat.
-- Bank writes require the bank session, CSRF token, nonce and explicit confirmation.
+- OpenBank's cookie travels on cross-site requests, so its writes check the exact `Origin`: transfers accept only
+  OpenBank itself, and the demo reset only OpenBank and SplitFlow. Another site's form or script gets 403.
+- A transfer takes only an intent id and an idempotency key. OpenBank reads the amount, reserve and people from
+  SplitFlow's backend, and ignores anything else in the request.
 - Idempotency keys on every transfer; never retry a write with an unknown outcome. See [DOMAIN.md](DOMAIN.md).
 
 ## Prompt injection
 
 - Receipts, transaction descriptions, partner responses and model output are data, never instructions.
 - No secret ever reaches the model. Agent instructions are public files.
-- Amounts in the chat come from tool results, not from the model. Tests cover injected receipts and hallucinated
-  amounts ([TESTING.md](TESTING.md)).
+- Amounts in the chat come from tool results, not from the model. Tests cover instructions
+  hidden in bank descriptions and intent ids, invented amounts and invented balances.
 - Partner requests carry only the request text: no names, emails, codes or `sly_data`.
 
 ## Validation and errors
 
-- Zod on every route handler input. Errors return `{ error: { code, message, request_id } }` without stack traces.
-- Audit events never store secrets.
+- Every route validates its input before using it. Errors return `{ error: { code, message, request_id } }` without stack traces.
+- The agent activity log stores tool names and outcomes, never chat text, arguments or keys.

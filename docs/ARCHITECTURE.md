@@ -8,7 +8,7 @@ Status: proposed, pending confirmation by the three team members (see [ROADMAP.m
 Browser (SplitFlow page)
  ├─ official runtime ── runs SplitFlow network, and OpenBank network after consent
  ├─ OpenBank bridge  ── hidden iframe for reads, OpenBank window for payments
- └─ model router     ── default router or visitor key (BYOK), called directly from the browser
+ └─ model router     ── visitor key (BYOK) straight to its provider, or the scripted demo without one
 
 Vercel (Node.js)
  ├─ SplitFlow API ── sessions, expenses, plans, intents, reconciliation
@@ -29,7 +29,7 @@ SplitFlow and OpenBank are deployed on **separate origins**, so the runtime show
 | Backend | Next.js Route Handlers on Node.js, Zod, controller → service → repository |
 | Data | PostgreSQL on Neon, Drizzle ORM |
 | Agents | Official runtime and `agentify-website` skill; `.hocon` → `build_network.mjs` |
-| Model | Any OpenAI-compatible router: visitor key (BYOK) or our limited default; Ollama for local dev only |
+| Model | Any OpenAI-compatible router: visitor key (BYOK), or the keyless scripted demo (`src/lib/demo-model.ts`); Ollama for local dev only |
 | Quality | Vitest, Playwright, GitHub Actions, conformance check in CI |
 | Hosting | Vercel, HTTPS |
 
@@ -115,7 +115,7 @@ Field names must match the official template at the pinned revision.
 | OpenBank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
 | OpenBank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
-| OpenBank | `POST /transfers` | intent_id, confirm_nonce, `Idempotency-Key` → transfer | Bank window (own session, CSRF) |
+| OpenBank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
 | OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
 | OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents, `bank_tx_ref` | Bridge read, SplitFlow page |
 | OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref, amount_cents → suggested match | OpenReceipts window |
