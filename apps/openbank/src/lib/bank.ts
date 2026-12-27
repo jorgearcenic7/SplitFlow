@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Cents } from "@splitflow/domain";
 import type { Db } from "@/db/client";
@@ -11,10 +11,17 @@ export type CardTransaction = typeof cardTransactions.$inferSelect;
 /** A ledger entry with the intent its transfer paid, for statements. */
 export interface StatementEntry {
   id: string;
+  accountId: string;
   transferId: string;
   intentId: string;
   amountCents: Cents;
   createdAt: Date;
+}
+
+/** An account with its ledger entries and card payments, both newest first. */
+export interface AccountStatement extends Account {
+  entries: StatementEntry[];
+  cardPayments: CardTransaction[];
 }
 
 /** A SplitFlow payment intent after OpenBank verified it with SplitFlow (see splitflow.ts). */
@@ -78,30 +85,28 @@ export class Bank {
     return this.db.select().from(accounts).where(eq(accounts.sessionId, this.sessionId)).orderBy(asc(accounts.holder));
   }
 
-  /** Ledger entries of one account, newest first. */
+  /** Every account of this session with its history, in three queries however many accounts there are. */
+  async listStatements(): Promise<AccountStatement[]> {
+    const [sessionAccounts, entries, cardPayments] = await Promise.all([
+      this.listAccounts(),
+      this.selectEntries(),
+      this.selectCardTransactions(),
+    ]);
+    return sessionAccounts.map((account) => ({
+      ...account,
+      entries: entries.filter((entry) => entry.accountId === account.id),
+      cardPayments: cardPayments.filter((payment) => payment.accountId === account.id),
+    }));
+  }
+
+  /** Ledger entries of one of this session's accounts, newest first. */
   listEntries(accountId: string): Promise<StatementEntry[]> {
-    return this.db
-      .select({
-        id: ledgerEntries.id,
-        transferId: ledgerEntries.transferId,
-        intentId: transfers.intentId,
-        amountCents: ledgerEntries.amountCents,
-        createdAt: ledgerEntries.createdAt,
-      })
-      .from(ledgerEntries)
-      .innerJoin(transfers, eq(transfers.id, ledgerEntries.transferId))
-      .where(eq(ledgerEntries.accountId, accountId))
-      .orderBy(desc(ledgerEntries.seq));
+    return this.selectEntries(eq(ledgerEntries.accountId, accountId));
   }
 
   /** Card payments of one of this session's accounts, newest first. */
   listCardTransactions(accountId: string): Promise<CardTransaction[]> {
-    return this.db
-      .select(getTableColumns(cardTransactions))
-      .from(cardTransactions)
-      .innerJoin(accounts, eq(accounts.id, cardTransactions.accountId))
-      .where(and(eq(accounts.sessionId, this.sessionId), eq(cardTransactions.accountId, accountId)))
-      .orderBy(desc(cardTransactions.bookedAt));
+    return this.selectCardTransactions(eq(cardTransactions.accountId, accountId));
   }
 
   /** The read-only check that transfer() runs again under lock. For the confirmation window. */
@@ -153,6 +158,32 @@ export class Bank {
       ]);
       return { ok: true, transfer, replayed: false };
     });
+  }
+
+  private selectEntries(filter?: SQL): Promise<StatementEntry[]> {
+    return this.db
+      .select({
+        id: ledgerEntries.id,
+        accountId: ledgerEntries.accountId,
+        transferId: ledgerEntries.transferId,
+        intentId: transfers.intentId,
+        amountCents: ledgerEntries.amountCents,
+        createdAt: ledgerEntries.createdAt,
+      })
+      .from(ledgerEntries)
+      .innerJoin(transfers, eq(transfers.id, ledgerEntries.transferId))
+      .innerJoin(accounts, eq(accounts.id, ledgerEntries.accountId))
+      .where(and(eq(accounts.sessionId, this.sessionId), filter))
+      .orderBy(desc(ledgerEntries.seq));
+  }
+
+  private selectCardTransactions(filter?: SQL): Promise<CardTransaction[]> {
+    return this.db
+      .select(getTableColumns(cardTransactions))
+      .from(cardTransactions)
+      .innerJoin(accounts, eq(accounts.id, cardTransactions.accountId))
+      .where(and(eq(accounts.sessionId, this.sessionId), filter))
+      .orderBy(desc(cardTransactions.bookedAt));
   }
 
   private async check(db: Db | Tx, intent: PaymentIntent, lock: boolean): Promise<QuoteResult> {
