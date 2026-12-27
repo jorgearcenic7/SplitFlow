@@ -17,10 +17,10 @@ it.each([{ amountCents: 1 }, { reserveCents: 0 }, { payeeId: "mallory" }])("take
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
-it("shares only its reads and the transfer it confirms in its own window, with exact origins", () => {
+it("shares what can be paid but never the balance, and a transfer it confirms in its own window, with exact origins", () => {
   const shared = [...registry.entries.values()];
   expect(shared.map(({ name, effect, confirmsInWindow }) => [name, effect, confirmsInWindow])).toEqual([
-    ["get_demo_balance", "read", false],
+    ["get_payable_amount", "read", false],
     ["list_transactions", "read", false],
     ["authorize_transfer", "irreversible", true],
   ]);

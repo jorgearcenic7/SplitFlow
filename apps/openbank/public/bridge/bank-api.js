@@ -47,6 +47,20 @@ export async function getDemoBalance() {
   };
 }
 
+/**
+ * How much of an amount the demo payer can pay now and still keep the reserve. This is all a partner
+ * learns: never the balance. Throws when the bank cannot answer.
+ */
+async function getPayableAmount({ amountCents, reserveCents }) {
+  const query = new URLSearchParams({ amount_cents: amountCents, reserve_cents: reserveCents });
+  const response = await fetch(new URL(`demo/payable?${query}`, API));
+  if (!response.ok) {
+    throw new Error(`Tessel Bank answered ${response.status}.`);
+  }
+  const { payable_cents, reserve_cents } = await response.json();
+  return { payable: formatCents(payable_cents), payableCents: payable_cents, reserveCents: reserve_cents, synthetic: true };
+}
+
 /** The demo payer's card payments, newest first. Throws when the bank cannot be read. */
 export async function listDemoTransactions() {
   const { holder, accountId } = await getDemoBalance();
@@ -112,7 +126,7 @@ export async function createTransfer(intentId, idempotencyKey) {
   throw new Error(`Tessel Bank answered ${response.status}; the transfer may or may not have been made.`);
 }
 
-/** The balance read, shared by the page's actions and the bridge. */
+/** The balance read, for Tessel Bank's own page only. The bridge never shares it. */
 export function balanceAction() {
   return {
     name: "get_demo_balance",
@@ -120,6 +134,27 @@ export function balanceAction() {
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: getDemoBalance,
+  };
+}
+
+const CENTS = { type: "integer", minimum: 0, maximum: 10_000_000 };
+
+/** What a partner asks instead of the balance, shared by the page's actions and the bridge. */
+export function payableAction() {
+  return {
+    name: "get_payable_amount",
+    description: "Ask how much of an amount the synthetic demo account can pay now while keeping a reserve. Changes nothing. Tessel Bank works it out and returns only that amount, payable and payableCents, never the balance. Take both numbers from the request. It never authorizes a payment: the bank checks again when the visitor confirms.",
+    effect: "read",
+    inputSchema: {
+      type: "object",
+      additionalProperties: false,
+      required: ["amountCents", "reserveCents"],
+      properties: {
+        amountCents: { ...CENTS, description: "What the visitor owes, in integer cents, such as 12000." },
+        reserveCents: { ...CENTS, description: "What must stay in the account, in integer cents, such as 3000. 0 when the request gives none." },
+      },
+    },
+    execute: getPayableAmount,
   };
 }
 
@@ -141,7 +176,7 @@ export function transactionsAction() {
 export function pageTransferAction() {
   return {
     name: "authorize_transfer",
-    description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. Tessel Bank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with Tessel Bank's reason, such as an expired intent or the reserve.",
+    description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. Tessel Bank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id and the amount, or ok false with Tessel Bank's reason, such as an expired intent or the reserve.",
     effect: "irreversible",
     inputSchema: TRANSFER_INPUT_SCHEMA,
     execute: payFromPage,
@@ -152,12 +187,10 @@ async function payFromPage(args) {
   const result = await createTransfer(args.intentId, crypto.randomUUID());
   if (!result.ok) return result;
   const { transfer } = result;
-  const after = await getDemoBalance().catch(() => null);
   return {
     ok: true,
     transferId: transfer.id,
     amount: formatCents(transfer.amount_cents),
-    balanceAfter: after?.balance ?? "unknown, reload the page to see it",
     intentId: transfer.intent_id,
     synthetic: true,
     note: "Paid. The visitor confirmed it on Tessel Bank. Reload the page to see the new balance in the accounts.",
