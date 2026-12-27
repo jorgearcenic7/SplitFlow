@@ -5,7 +5,7 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { useActivityLog, type ActivityLog } from "./activity-log";
 import { api } from "./api";
 import { reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
-import { agentState, groupReport, type AgentState, type GroupReport } from "./agent-view";
+import { agentPlan, agentState, groupReport, type AgentPlan, type AgentState, type GroupReport } from "./agent-view";
 import type { Group, NewExpense } from "./groups";
 import type { PaymentPlan, PlanResult } from "./settlement";
 
@@ -38,7 +38,7 @@ type ImportOutcome =
 interface AgentPage {
   getState: () => Promise<AgentState>;
   getGroup: (args: { groupId: string }) => Promise<GroupReport>;
-  planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
+  planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<AgentPlan | { ok: false; reason: string }>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
   reviewAction: (item: ReviewedAction) => Promise<ActionReview | null>;
 }
@@ -138,6 +138,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (result.ok) {
           latest.current = { ...latest.current, plan: result };
           setPlan(result);
+          return agentPlan(result);
         }
         return result;
       },

@@ -16,7 +16,7 @@ function page() {
 export function registerActions(actions) {
   actions.register({
     name: "get_my_debts",
-    description: "Read the visitor's SplitFlow groups (id, name and \"you\": what they owe or are owed there), each debt (group id, who to pay, amount), their saved payment plan with whether it has expired, and Tessel Bank's link. Changes nothing. Call it first for any question about debts, money owed to the visitor, planning or paying, again in each turn: the visitor can also use the page. For why they owe it, call website_get_group next.",
+    description: "Read the visitor's SplitFlow groups (id, name and \"you\": what they owe or are owed there), each debt (group id, who to pay, amount), their saved payment plan with validUntil (the visitor's local time) and whether it has expired, and Tessel Bank's link. Changes nothing. Call it first for any question about debts, money owed to the visitor, planning or paying, again in each turn: the visitor can also use the page. For why they owe it, call website_get_group next.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => ({ ...(await page().getState()), openBankUrl: OPENBANK_URL }),
@@ -30,7 +30,7 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "plan_payment",
-    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Take groupId from website_get_my_debts, bankBalanceCents from Tessel Bank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary, intentId and the exact bankRequest to send to Tessel Bank, or ok false with a reason.",
+    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Take groupId from website_get_my_debts, bankBalanceCents from Tessel Bank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary, validUntil (the visitor's local time), intentId and the exact bankRequest to send to Tessel Bank, or ok false with a reason.",
     effect: "irreversible",
     inputSchema: {
       type: "object",
