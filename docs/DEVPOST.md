@@ -126,11 +126,22 @@ moved into code and into the bank's own window, the more freedom we could give t
 7. Use **Viewing as** to see Jorge's side, open **Agent activity** to see each step, and select **Reset demo** to start
    again.
 
+## Community directory entry
+
+Two rows for [`docs/agentic_websites.md`](https://github.com/cognizant-ai-labs/agentic-web/blob/main/docs/agentic_websites.md)
+in the official repo. Send them as a pull request once the version with open reads is live. The fourth column is the
+team name on Devpost.
+
+```markdown
+|https://tessel-bank.vercel.app/|Tessel Bank| Simulated bank (synthetic data) to try your agent against. Ask how much of an amount can be paid while keeping a reserve, or list the demo account's card payments. It never shares the balance, and payments are confirmed in the bank's own window. Callable by peers: its bridge shares two reads with every site; only SplitFlow can start a payment. Guide: https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md | SplitFlow | [Link](https://tessel-bank.vercel.app/tesselbank.network.json) |
+|https://splitflow-tau.vercel.app/|SplitFlow| Shared expenses that end in a payment: its agent asks Tessel Bank, on another origin and after a consent card, what the visitor can pay while keeping a reserve. Code works out every amount, and the visitor confirms in the bank's own window. Synthetic data; works without a key. | SplitFlow | [Link](https://splitflow-tau.vercel.app/splitflow.network.json) |
+```
+
 ## How it meets the criteria
 
 | Criterion | Evidence |
 | --- | --- |
 | Technological implementation | Two live agentic sites on separate origins; a bridge read; a payment confirmed at the bank and verified between servers |
 | Design | A complete flow with an activity log, a persona switcher, a private copy per visitor and one-click reset |
-| Potential impact | Shared trips and homes are common, and any bank that publishes its agent could follow the same pattern |
+| Potential impact | Shared trips and homes are common, and any bank that publishes its agent could follow the same pattern. Any agentic site can already try its agent against Tessel Bank, with a [short guide](https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md) |
 | Quality of the idea | Two agents settle a debt together and keep the visitor's reserve, without the bank revealing the balance |
