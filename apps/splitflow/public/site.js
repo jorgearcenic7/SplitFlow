@@ -1,6 +1,8 @@
 // Boots the agent runtime in the page's assistant section (src/components/Assistant.tsx).
 // The runtime asks the visitor before it contacts OpenBank, and OpenBank's own window asks
-// before any money moves, so SplitFlow adds no dialog of its own.
+// before any money moves. SplitFlow only rewords the runtime's confirmation of its own actions.
+
+import { confirmActions } from "./confirm-dialog.js";
 
 const GREETING = "I can show what you owe in your groups, import your OpenBank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to OpenBank for you to confirm there.";
 
@@ -85,6 +87,8 @@ async function start() {
       report({ kind: "consent", peer_host: info.peerOrigin, allowed: decision !== "decline" });
       return decision;
     };
+    const runtimeDialog = engine.onActionConfirm;
+    engine.onActionConfirm = (items) => confirmActions(items, runtimeDialog);
     if (engine.mockLLM) {
       status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings.";
       greet();

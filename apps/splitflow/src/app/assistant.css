@@ -90,3 +90,11 @@ body > dialog::backdrop { background: rgb(23 11 54 / 0.5); }
 body > dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; }
 body > dialog button { min-height: 44px; margin: 12px 8px 0 0; padding: 0 20px; border-radius: 10px; background: var(--color-sunken); font-weight: 600; }
 body > dialog button:first-of-type { background: var(--color-brand); color: #fff; }
+
+/* The confirmation of an agent's action, from public/confirm-dialog.js. */
+.action-review { width: min(26rem, calc(100% - 2rem)); padding: 24px; }
+.action-review h2:focus { outline: none; }
+.action-review dl > div { display: flex; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--color-line); }
+.action-review dt { color: var(--color-muted); }
+.action-review dd { font-weight: 700; text-align: right; overflow-wrap: anywhere; }
+.action-review p { margin-top: 12px; font-size: 14px; color: var(--color-muted); }

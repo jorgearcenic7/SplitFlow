@@ -2,6 +2,7 @@
 
 import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
 import type { Group, NewExpense } from "./groups";
 import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
 
@@ -28,7 +29,7 @@ type ImportOutcome =
   | { ok: true; status: "imported" | "duplicate"; groupId: string; expense?: { description: string; amount: string; paidBy: MemberId } }
   | { ok: false; reason: string };
 
-/** What public/site-actions.js reads: the same rules the page uses, for the agent. */
+/** What public/site-actions.js and public/confirm-dialog.js read: the same rules the page uses, for the agent. */
 interface AgentPage {
   getState: () => Promise<{
     member: MemberId;
@@ -38,6 +39,7 @@ interface AgentPage {
   }>;
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
+  reviewAction: (item: ReviewedAction) => Promise<ActionReview | null>;
 }
 
 declare global {
@@ -120,10 +122,11 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, [groups, persona, plan]);
 
   useEffect(() => {
+    // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
+    const loadedGroups = async () => latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups;
     window.splitflowPage = {
       getState: async () => {
-        // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
-        const groups = latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups;
+        const groups = await loadedGroups();
         const { persona, plan } = latest.current;
         return {
           member: persona,
@@ -132,6 +135,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           plan,
         };
       },
+      reviewAction: async (item) => reviewAction(item, await loadedGroups(), latest.current.persona),
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
           method: "POST",
