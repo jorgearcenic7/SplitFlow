@@ -5,6 +5,7 @@ const FRONT = ["website_get_my_debts", "splitflow_settlement_planner", "splitflo
 const receipt = (result: unknown, status = "succeeded") => JSON.stringify({ status, result });
 const state = (plan: unknown = null) =>
   receipt({
+    member: "mario",
     groups: [{ id: "rome", name: "Trip to Rome" }],
     debts: [{ groupId: "rome", groupName: "Trip to Rome", payToName: "Jorge", debt: "€120.00" }],
     plan,
@@ -77,6 +78,18 @@ describe("SplitFlow's assistant", () => {
     expect(ask(FRONT, "Import all of them", results, [list])).toMatchObject({
       calls: [{ args: { request: "Group id: rome. Transaction ids: tx_taxi, tx_food." } }],
     });
+  });
+
+  it("shows a receipt split between everyone, paid by the visitor", () => {
+    const request = "Split OpenReceipts receipt rcp_rome-trattoria by item in the group Trip to Rome (id rome). I paid it.";
+    const asked = "Group id: rome. Receipt id: rcp_rome-trattoria. Payer id: mario.";
+    expect(ask(FRONT, request, { website_get_my_debts: state() })).toEqual({ calls: [{ name: "splitflow_expenses", args: { request: asked } }] });
+    const tools = ["website_import_expense", "website_propose_receipt_split"];
+    expect(ask(tools, asked)).toEqual({
+      calls: [{ name: "website_propose_receipt_split", args: { groupId: "rome", receiptId: "rcp_rome-trattoria", payerId: "mario" } }],
+    });
+    const shown = receipt({ ok: true, total: "€97.50", paidBy: "Mario", shares: [{ member: "Mario", share: "€32.50" }] });
+    expect(ask(tools, asked, { website_propose_receipt_split: shown })).toMatchObject({ text: expect.stringContaining("- Mario: €32.50") });
   });
 
   it("refuses loans", () => {

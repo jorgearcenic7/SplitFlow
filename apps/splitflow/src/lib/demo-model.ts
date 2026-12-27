@@ -62,6 +62,7 @@ export function demoReply({ messages, tools }: DemoRequest): DemoReply {
 // Tool results
 
 const Debts = z.object({
+  member: z.string(),
   groups: z.array(z.object({ id: z.string(), name: z.string() })),
   debts: z.array(z.object({ groupId: z.string(), groupName: z.string(), payToName: z.string(), debt: z.string() })),
   plan: z.object({ summary: z.string(), bankRequest: z.string() }).nullable(),
@@ -74,6 +75,11 @@ const Plan = z.object({ summary: z.string() });
 const Import = z.object({
   status: z.enum(["imported", "duplicate"]),
   expense: z.object({ description: z.string(), amount: z.string() }).optional(),
+});
+const ReceiptSplit = z.object({
+  total: z.string(),
+  paidBy: z.string(),
+  shares: z.array(z.object({ member: z.string(), share: z.string() })),
 });
 const Transfer = z.object({ transferId: z.string(), amount: z.string(), balanceAfter: z.string() });
 const ReceiptLines = z.object({
@@ -130,6 +136,7 @@ const noAnswer = (reply: string) => /^(The user declined|Skipped|Error)/.test(re
 const BALANCE_REQUEST = "What is the demo account balance in cents?";
 const PAYMENTS_REQUEST = "List the demo account's card payments with transaction ids and amounts in cents.";
 const TRANSACTION_ID = /\btx_[\w-]+/g;
+const RECEIPT_ID = /\brcp_[\w-]+/;
 
 function splitflowAssistant(turn: Turn): DemoReply {
   const request = turn.request.toLowerCase();
@@ -142,6 +149,7 @@ function splitflowAssistant(turn: Turn): DemoReply {
   const state = readReceipt(read, Debts);
   if (!state.ok) return labelled(state.reason);
 
+  if (/\breceipt\b/.test(request)) return splitReceipt(turn, state.value);
   if (/\bimport/.test(request)) return importPayments(turn, state.value);
   if (/\bplanned payment|send .*to openbank/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
@@ -242,7 +250,17 @@ function settlementPlanner(turn: Turn): DemoReply {
   return call("website_plan_payment", { groupId, bankBalanceCents: Number(balance), reserveCents: Number(reserve) });
 }
 
+function splitReceipt(turn: Turn, state: State): DemoReply {
+  const split = resultOf(turn, "splitflow_expenses");
+  if (split !== undefined) return labelled(split);
+  const receiptId = RECEIPT_ID.exec(turn.request)?.[0];
+  if (!receiptId) return labelled("Name the OpenReceipts receipt to split, such as rcp_rome-trattoria.");
+  return call("splitflow_expenses", { request: `Group id: ${chosenGroup(turn, state)}. Receipt id: ${receiptId}. Payer id: ${state.member}.` });
+}
+
 function expenseImporter(turn: Turn): DemoReply {
+  const receiptId = RECEIPT_ID.exec(turn.request)?.[0];
+  if (receiptId) return proposeReceiptSplit(turn, receiptId);
   const ids = turn.request.match(TRANSACTION_ID) ?? [];
   const groupId = /Group id: (\S+)\./.exec(turn.request)?.[1];
   if (!groupId || ids.length === 0) return say("The group id or the transaction ids are missing, so nothing was imported.");
@@ -250,6 +268,20 @@ function expenseImporter(turn: Turn): DemoReply {
     return { calls: ids.map((transactionId) => ({ name: "website_import_expense", args: { groupId, transactionId } })) };
   }
   return say(turn.results.map(({ content }, index) => `- ${describeImport(ids[index]!, content)}`).join("\n"));
+}
+
+/** The scripted demo splits every line between everyone; the visitor changes who shared what on the page. */
+function proposeReceiptSplit(turn: Turn, receiptId: string): DemoReply {
+  const shown = resultOf(turn, "website_propose_receipt_split");
+  if (shown !== undefined) {
+    const split = readReceipt(shown, ReceiptSplit);
+    if (!split.ok) return say(split.reason);
+    const shares = split.value.shares.map((s) => `- ${s.member}: ${s.share}`).join("\n");
+    return say(`Receipt ${receiptId}, ${split.value.total} paid by ${split.value.paidBy}, split between everyone:\n${shares}\n\nIt is a draft on the group page: untick who did not share a line, then press Add expense.`);
+  }
+  const [, groupId, payerId] = /Group id: (\S+)\. Receipt id: \S+\. Payer id: (\S+)\./.exec(turn.request) ?? [];
+  if (!groupId) return say("The group id or the payer is missing, so nothing was shown.");
+  return call("website_propose_receipt_split", { groupId, receiptId, payerId });
 }
 
 function describeImport(id: string, content: string): string {
@@ -306,8 +338,6 @@ function openbankPayments(turn: Turn): DemoReply {
 }
 
 // OpenReceipts' agents
-
-const RECEIPT_ID = /\brcp_[\w-]+/;
 
 function openreceiptsAssistant(turn: Turn): DemoReply {
   const matched = resultOf(turn, "openreceipts_matcher");
