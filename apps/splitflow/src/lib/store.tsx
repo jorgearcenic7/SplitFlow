@@ -46,7 +46,7 @@ interface AgentPage {
     plan: PaymentPlan | null;
   }>;
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
-  proposeSchedule: (args: { groupId: string; instalments: number; intervalDays: number }) => ScheduleResult;
+  proposeSchedule: (args: { groupId: string; instalments: number; intervalDays: number }) => Promise<ScheduleResult>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
   proposeReceiptSplit: (args: ReceiptSplitArgs) => Promise<ReturnType<typeof draftSummary> | { ok: false; reason: string }>;
 }
@@ -179,9 +179,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           plan,
         };
       },
-      proposeSchedule: (args) => {
-        const { groups, persona, plan } = latest.current;
-        const result = scheduleRemaining(groups ?? [], persona, plan, { ...args, firstDate: firstDueDate(args.intervalDays) });
+      proposeSchedule: async (args) => {
+        const groups = await currentGroups();
+        const { persona, plan } = latest.current;
+        const result = scheduleRemaining(groups, persona, plan, { ...args, firstDate: firstDueDate(args.intervalDays) });
         if (result.ok) setSchedule(result);
         return result;
       },
