@@ -30,6 +30,7 @@ export async function ensureSession(db: Db, sessionId: string): Promise<boolean>
     await tx.insert(accounts).values([
       { id: payerAccountId, sessionId, holder: "Mario (demo)", splitflowMemberId: DEMO_PAYER_MEMBER, balanceCents: 8000 },
       { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Jorge (demo)", splitflowMemberId: DEMO_PAYEE_MEMBER, balanceCents: 25000 },
+      { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Gonzalo (demo)", splitflowMemberId: "gonzalo", balanceCents: 14000 },
     ]);
     await tx.insert(cardTransactions).values(
       DEMO_CARD_PAYMENTS.map((p) => ({ ...p, id: `tx_${crypto.randomUUID()}`, accountId: payerAccountId, bookedAt: new Date(p.bookedAt) })),

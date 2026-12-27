@@ -27,7 +27,7 @@ export default async function HomePage() {
       <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
         <h1 className="display text-3xl">Demo accounts</h1>
         <p className="mt-1 mb-5 text-muted">Each tile is {formatCents(TILE_CENTS)}. Only you see these balances.</p>
-        <div className="grid gap-1 md:grid-cols-2">
+        <div className="grid gap-1 md:grid-cols-2 lg:grid-cols-3">
           {payerFirst.map((account) => (
             <AccountCard key={account.id} account={account} lines={statementLines(account, accounts)} tone={isPayer(account) ? "pine" : "mint"} />
           ))}
