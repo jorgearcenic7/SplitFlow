@@ -75,6 +75,17 @@ export function groupTotal(group: Group): number {
   return group.expenses.reduce((sum, e) => sum + e.amountCents, 0);
 }
 
+/** The member's part of every expense. */
+export function memberShare(group: Group, id: MemberId): Cents {
+  return group.expenses.flatMap((e) => e.shares).reduce((sum, s) => sum + (s.memberId === id ? s.cents : 0), 0);
+}
+
+/** What the member has paid: expenses for the group and confirmed payments to other members. */
+export function memberPaid(group: Group, id: MemberId): Cents {
+  const expenses = group.expenses.reduce((sum, e) => sum + (e.payerId === id ? e.amountCents : 0), 0);
+  return group.payments.reduce((sum, p) => sum + (p.fromId === id ? p.cents : 0), expenses);
+}
+
 /** Who owes whom in the group, after expenses and confirmed payments. */
 export function groupBalances(group: Group): Balances {
   return computeBalances(

@@ -24,7 +24,7 @@ export function BalancesCard({ group, persona }: { group: Group; persona: string
 
   return (
     <section className={`${card} flex flex-col gap-5`}>
-      <h2 className="text-lg font-semibold">Balances</h2>
+      <h2 className="text-xl font-bold">Balances</h2>
       <ul className="flex flex-col gap-4.5">
         {group.members.map((m) => {
           const cents = balances.get(m.id) ?? 0;
@@ -57,7 +57,7 @@ export function BalancesCard({ group, persona }: { group: Group; persona: string
                   <ArrowRight aria-hidden="true" className="size-4 text-muted" />
                   <span>
                     {memberName(group, t.fromId)} pays {memberName(group, t.toId)}{" "}
-                    <span className="font-semibold tabular-nums">{formatCents(t.cents)}</span>
+                    <span className="font-bold">{formatCents(t.cents)}</span>
                   </span>
                 </li>
               ))}
