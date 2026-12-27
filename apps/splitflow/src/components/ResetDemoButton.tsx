@@ -1,7 +1,7 @@
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import { useState } from "react";
-import { quietButton } from "./styles";
 
 /**
  * Starts the whole demo over for this visitor: SplitFlow's groups first, then OpenBank's accounts,
@@ -35,8 +35,9 @@ export function ResetDemoButton({ openbankOrigin }: { openbankOrigin: string }) 
       type="button"
       onClick={reset}
       disabled={busy}
-      className={quietButton}
+      className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-medium whitespace-nowrap hover:text-owed disabled:opacity-60"
     >
+      <RotateCcw aria-hidden="true" className="size-4" />
       {busy ? "Resetting…" : failed ? "Reset failed, try again" : "Reset demo"}
     </button>
   );

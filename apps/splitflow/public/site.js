@@ -84,10 +84,10 @@ async function start() {
       return decision;
     };
     if (engine.mockLLM) {
-      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings below; it goes straight from your browser to your provider.";
+      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings.";
       greet();
     } else if (needsKey(engine)) {
-      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings below; it goes straight from your browser to your provider.";
+      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings above; it goes straight from your browser to your provider.";
     } else {
       status.textContent = "Assistant connected to this page.";
       greet();

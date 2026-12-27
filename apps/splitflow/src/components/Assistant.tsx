@@ -16,29 +16,28 @@ export const Assistant = memo(function Assistant() {
   }, []);
 
   return (
-    <section id="assistant" className="assistant rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading" className="text-lg font-semibold">
+    <section
+      id="assistant"
+      className="assistant flex min-h-[calc(100dvh-5.5rem)] scroll-mt-4 flex-col gap-3 rounded-3xl bg-surface p-4 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 lg:overflow-y-auto"
+      aria-labelledby="assistant-heading"
+    >
+      <h2 id="assistant-heading" className="sr-only">
         Ask SplitFlow
       </h2>
-      <p className="text-slate-600">
-        See what you owe, plan a payment that keeps a minimum balance, and send it to OpenBank to confirm there.
-      </p>
-      <p className="assistant-note mt-1 text-sm text-slate-500">
-        With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
-        choose below. Without one, SplitFlow&apos;s scripted demo answers and stores nothing. OpenBank asks you before any money moves.
-      </p>
-      <p id="assistant-status" role="status" className="mt-2 text-sm text-slate-500">
+      <div id="agent-app" className="flex shrink-0 grow flex-col gap-3">
+        <div data-ns-slot="header"></div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
+        <div data-ns-slot="settings"></div>
+      </div>
+      <p id="assistant-status" role="status" className="text-xs leading-relaxed text-muted">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the page
         directly.
       </p>
-      <div id="agent-app">
-        <div data-ns-slot="header"></div>
-        <div className="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
-        <div data-ns-slot="settings"></div>
-      </div>
+      <p className="assistant-note text-xs leading-relaxed text-muted">
+        With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
+        choose. OpenBank asks you before any money moves.
+      </p>
     </section>
   );
 });
