@@ -9,6 +9,10 @@ import { demoSessions, expenseShares, expenses, groupMembers, groups } from "./s
  * sessions older than a day. An existing session is left alone.
  */
 export async function ensureSession(db: Db, sessionId: string): Promise<void> {
+  // Almost every request finds its session, so check with one query before opening a transaction.
+  const [existing] = await db.select({ id: demoSessions.id }).from(demoSessions).where(eq(demoSessions.id, sessionId));
+  if (existing) return;
+
   await db.transaction(async (tx) => {
     const created = await tx.insert(demoSessions).values({ id: sessionId }).onConflictDoNothing().returning({ id: demoSessions.id });
     if (created.length === 0) return;

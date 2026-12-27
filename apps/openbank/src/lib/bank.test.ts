@@ -1,6 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { createLocalDb, type Db } from "@/db/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Db } from "@/db/client";
 import { DEMO_PAYEE_MEMBER, DEMO_PAYER_MEMBER, ensureSession } from "@/db/seed";
+import { emptyTestDb } from "@/db/test-db";
 import { Bank, findCardTransaction, findTransferByIntent, type PaymentIntent } from "./bank";
 
 const intent: PaymentIntent = {
@@ -22,12 +23,8 @@ describe("Bank.transfer", () => {
   let DEMO_PAYER_ID: string;
   let DEMO_PAYEE_ID: string;
 
-  beforeAll(async () => {
-    db = await createLocalDb();
-  });
-
   beforeEach(async () => {
-    await db.execute("TRUNCATE bank.demo_sessions CASCADE");
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
     bank = new Bank(db, SESSION);
     DEMO_PAYER_ID = (await bank.getMemberAccount(DEMO_PAYER_MEMBER))!.id;
@@ -79,6 +76,30 @@ describe("Bank.transfer", () => {
     expect(entries).toHaveLength(2);
     expect(entries.every((entry) => entry.transferId === result.transfer.id && entry.intentId === intent.id)).toBe(true);
     expect(entries.reduce((sum, entry) => sum + entry.amountCents, 0)).toBe(0);
+  });
+
+  it("lists every account's history in three queries, for this session only", async () => {
+    await ensureSession(db, OTHER_SESSION);
+    await new Bank(db, OTHER_SESSION).transfer({ ...intent, id: "pi_other" }, "key-other");
+    await bank.transfer(intent, "key-1");
+
+    const select = vi.spyOn(db, "select");
+    const statements = await bank.listStatements();
+    expect(select).toHaveBeenCalledTimes(3);
+    select.mockRestore();
+
+    expect(statements.map(({ id, entries }) => [id, entries.map((entry) => [entry.intentId, entry.amountCents])])).toEqual([
+      [DEMO_PAYEE_ID, [[intent.id, 5000]]],
+      [DEMO_PAYER_ID, [[intent.id, -5000]]],
+    ]);
+    expect(statements.map((statement) => statement.cardPayments.map((payment) => payment.amountCents))).toEqual([[], [1800, 5400]]);
+  });
+
+  it("opens no transaction for a session that already exists", async () => {
+    const transaction = vi.spyOn(db, "transaction");
+    await ensureSession(db, SESSION);
+    expect(transaction).not.toHaveBeenCalled();
+    transaction.mockRestore();
   });
 
   it("replays the same key and intent without moving money twice", async () => {
@@ -151,12 +172,8 @@ describe("Bank.transfer", () => {
 describe("card transactions", () => {
   let db: Db;
 
-  beforeAll(async () => {
-    db = await createLocalDb();
-  });
-
   beforeEach(async () => {
-    await db.execute("TRUNCATE bank.demo_sessions CASCADE");
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
     await ensureSession(db, OTHER_SESSION);
   });

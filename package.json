@@ -14,7 +14,8 @@
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "agents:fetch": "node tools/agentic-web.mjs"
+    "agents:fetch": "node tools/agentic-web.mjs",
+    "agents:check": "pnpm -r agents:check"
   },
   "devDependencies": {
     "eslint": "^10.17.0",
