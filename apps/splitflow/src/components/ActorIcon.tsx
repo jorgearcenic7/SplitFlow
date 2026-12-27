@@ -1,11 +1,11 @@
 import { Check, Equal, Landmark } from "lucide-react";
-import type { ActivityRow } from "@/lib/activity";
+import type { ActivityEntry } from "@/lib/activity-log";
 import { Mark } from "./Logo";
 
 const CIRCLE = "flex size-9 shrink-0 items-center justify-center rounded-full border";
 
 /** An event's author, as a name and a round icon. Tool calls start with the network that ran them: "OpenBank · …". */
-export function describeActor({ actor, step }: Pick<ActivityRow, "actor" | "step">) {
+export function describeActor({ actor, step }: Pick<ActivityEntry, "actor" | "step">) {
   const [network, action] = step.includes(" · ") ? step.split(" · ") : [undefined, step];
   if (actor === "person") return { name: "You", color: "text-brand", action, icon: <Check className="size-4.5" />, circle: "border-brand bg-brand text-white" };
   if (actor === "bank" || network === "OpenBank") {
