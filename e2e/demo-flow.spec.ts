@@ -91,6 +91,24 @@ test("without a key, the scripted demo pays the plan and no AI provider is calle
   expect(new Set(sent.map(({ request }) => new URL(request.url()).origin))).toEqual(new Set([SPLITFLOW, OPENBANK]));
 });
 
+test("an expense added from the dialog changes the balances", async ({ page }) => {
+  await page.goto("/groups/rome");
+  await page.getByRole("button", { name: "Add expense" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add an expense" });
+  await dialog.getByLabel("Amount (EUR)").fill("45");
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog.getByRole("alert")).toHaveText("Add a description");
+
+  await dialog.getByLabel("Description").fill("Taxi to the airport");
+  await dialog.getByText("Gonzalo").first().click();
+  await expect(dialog.getByText("€15.00")).toHaveCount(3);
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+
+  await expect(dialog).toBeHidden();
+  await expect(page.getByText("Added “Taxi to the airport”.")).toBeVisible();
+  await expect(debt(page)).toContainText("€105.00");
+});
+
 const debt = (page: Page) => page.getByRole("listitem").filter({ hasText: "Mario pays Jorge" });
 const replies = (page: Page) => page.locator("#ns-msgs .ns-msg.bot").filter({ hasText: DONE });
 
