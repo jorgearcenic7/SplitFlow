@@ -77,9 +77,12 @@ test("cancelling in OpenBank's window pays nothing", async ({ page, context }) =
 const debt = (page: Page) => page.getByRole("listitem").filter({ hasText: "Mario pays Jorge" });
 const replies = (page: Page) => page.locator("#ns-msgs .ns-msg.bot").filter({ hasText: DONE });
 
-/** Types the key in the assistant's settings, as a visitor would. */
+/** Types the key in the assistant's settings, as a visitor would, opening them first when they are closed. */
 async function connectAssistant(page: Page) {
-  await page.locator("#ns-key").fill(VISITOR_KEY);
+  const key = page.locator("#ns-key");
+  await key.waitFor({ state: "attached" });
+  if (!(await key.isVisible())) await page.locator(".ns-settings > summary").click();
+  await key.fill(VISITOR_KEY);
   await page.getByRole("button", { name: "Save and start" }).click();
   await expect(page.locator("#assistant-status")).toHaveText("Assistant connected to this page.");
 }
