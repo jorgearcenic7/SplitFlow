@@ -18,7 +18,7 @@ export default async function AgentActivityPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/dashboard" className="text-sm text-emerald-700 hover:underline">
+        <Link href="/dashboard" className="inline-block py-2 text-sm text-emerald-700 hover:underline">
           ← All groups
         </Link>
         <h1 className="mt-1 text-2xl font-bold">Agent activity</h1>
@@ -62,7 +62,7 @@ export default async function AgentActivityPage() {
                     </>
                   )}
                   <dt className="text-slate-500">Outcome</dt>
-                  <dd>{event.outcome}</dd>
+                  <dd className="min-w-0 break-words">{event.outcome}</dd>
                   {event.ref && (
                     <>
                       <dt className="text-slate-500">Reference</dt>
