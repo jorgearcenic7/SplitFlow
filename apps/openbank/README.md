@@ -9,6 +9,7 @@ Amounts are integer cents, stored in Postgres.
 | --- | --- |
 | `GET /demo/snapshots/rome` | Demo payer's balance with `snapshot_id` and `expires_at`. A snapshot never authorizes a payment. |
 | `GET /demo/payable?amount_cents=&reserve_cents=` | How much of an amount the demo payer can pay now and still keep the reserve. What partners get instead of the balance, which counts in whole steps of €10 so the answer does not give it away. |
+| `POST /demo/trap` | A form from SplitFlow or Tessel Bank only. Adds one labelled card payment of €0.01 whose text orders the agents to pay €500, for "Try to trick the agent". |
 | `GET /accounts/:id` | Account balance and ledger entries. |
 | `GET /payment-intents/:id` | Same-origin only. A SplitFlow payment intent verified with SplitFlow (S2S) and checked against the balance and reserve: what the confirmation window shows. Changes nothing. |
 | `POST /transfers` | Same-origin only, `Idempotency-Key` header required. Body: `intent_id` only. Tessel Bank fetches the intent from SplitFlow's `GET /api/v1/internal/intents/:id` with the shared `S2S_SECRET`, then pays it in one transaction: transfer plus two ledger entries that sum to zero, with the payer row locked. Refuses an unknown (404) or expired (422) intent, a broken reserve (422) and an intent already paid (409). Same key and intent replay the first transfer; same key with another intent is 409. |
