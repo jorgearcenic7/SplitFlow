@@ -2,7 +2,7 @@
 
 The [Devpost rules](https://cognizant-agenticweb.devpost.com/rules) prevail over any other material. The official repo
 [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) is the source of truth for the spec,
-runtime, bridge and conformance check. It changes often: last reviewed at `588a6b1` (2026-12-19).
+runtime, bridge and conformance check. It changes often: last reviewed at `3655714` (2026-12-25).
 
 ## Key dates
 
