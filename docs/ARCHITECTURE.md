@@ -62,11 +62,11 @@ Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two app
 | SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, `website_get_group`, settlement planner, expenses agent, Tessel Bank network | Intent, delegation, explanation | Schemas and runtime |
 | Expenses (`splitflow_expenses`) | `website_import_expense` | Pass on group id and the chosen transaction ids | Tessel Bank (S2S) for payer and amount, unique import key |
 | Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
-| Tessel Bank front agent (`tesselbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |
-| Tessel Bank payments (`tesselbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
+| Tessel Bank front agent (`tesselbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, `website_authorize_transfer` | Map the request to bank actions, pass on the intent id | Bank API, bank window and ledger |
 
-Each site's network has a front agent and specialists (spec §6): the front agent talks to the visitor and delegates the `irreversible`
+SplitFlow's network has a front agent and specialists (spec §6): the front agent talks to the visitor and delegates each `irreversible`
 action to a specialist that sees only the request text and gets no private context (`sly_data` is denied by default).
+Tessel Bank's network is one agent, so a payment needs fewer model calls and fits in the 90 seconds with a slow model.
 Imports: Tessel Bank's front agent lists card payments through the bridge (read); the expenses agent imports the ones the
 visitor picks, by id only. SplitFlow's server reads payer, description and amount from Tessel Bank (S2S).
 
@@ -77,6 +77,7 @@ runtime's trace (names and outcomes only), plus what the server sees itself: the
 intent check and reconciliation. No chat text, model output or keys are stored.
 
 Runtime limits per visitor message: 4 partner calls (1 per network), 24 agent calls, 90 seconds, nesting depth 5.
+`public/payment-guard.js` stops that clock while the visitor is in the bank's window, as the runtime does for its cards.
 A bridge write has 3 minutes from the call. Partners receive only the request text.
 
 ### SplitFlow manifest (sketch)

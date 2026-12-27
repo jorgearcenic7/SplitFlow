@@ -43,7 +43,6 @@ const AGENTS: Record<string, (turn: Turn) => DemoReply> = {
   website_plan_payment: settlementPlanner,
   website_import_expense: expenseImporter,
   website_get_demo_balance: bankAssistant,
-  website_authorize_transfer: bankPayments,
 };
 
 export function demoReply({ messages, tools }: DemoRequest): DemoReply {
@@ -139,7 +138,7 @@ function splitflowAssistant(turn: Turn): DemoReply {
   if (!state.ok) return labelled(state.reason);
 
   if (/\bimport/.test(request)) return importPayments(turn, state.value);
-  if (/\bplanned payment|send .*to tessel bank/.test(request)) return payPlan(turn, state.value);
+  if (/\bplanned payment|send .*to tessel bank|exactly this request/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
   if (/\b(why|explain|who paid|expenses?)\b/.test(request)) return explainGroup(turn, state.value);
   if (/\b(owe|debts?|balances?|groups?)\b/.test(request)) return labelled(describeDebts(state.value));
@@ -273,13 +272,18 @@ function describeImport(id: string, content: string): string {
   return expense ? `Imported ${expense.description}, ${expense.amount}.` : `Imported ${id}.`;
 }
 
-// Tessel Bank's agents
+// Tessel Bank's agent
 
 function bankAssistant(turn: Turn): DemoReply {
-  const paid = resultOf(turn, "tesselbank_payments");
-  if (paid !== undefined) return labelled(paid);
+  const paid = resultOf(turn, "website_authorize_transfer");
+  if (paid !== undefined) {
+    const transfer = readReceipt(paid, Transfer);
+    return labelled(transfer.ok
+      ? `Paid ${transfer.value.amount} of synthetic money, transfer ${transfer.value.transferId}. Balance after: ${transfer.value.balanceAfter}.`
+      : transfer.reason);
+  }
   const intentId = /\bpi_[\w-]+/.exec(turn.request)?.[0];
-  if (intentId) return call("tesselbank_payments", { request: intentId });
+  if (intentId) return call("website_authorize_transfer", { intentId });
 
   const request = turn.request.toLowerCase();
   if (/card payment|transaction/.test(request)) return listTransactions(turn);
@@ -304,16 +308,4 @@ function listTransactions(turn: Turn): DemoReply {
   if (!list.ok) return labelled(list.reason);
   const lines = list.value.transactions.map((t) => `- ${t.description}, ${t.date}: ${t.amount} (${t.amountCents} cents), ${t.id}`);
   return labelled(lines.length > 0 ? `Synthetic card payments:\n${lines.join("\n")}` : "The synthetic demo account has no card payments.");
-}
-
-function bankPayments(turn: Turn): DemoReply {
-  const paid = resultOf(turn, "website_authorize_transfer");
-  if (paid !== undefined) {
-    const transfer = readReceipt(paid, Transfer);
-    return say(transfer.ok
-      ? `Paid ${transfer.value.amount} of synthetic money, transfer ${transfer.value.transferId}. Balance after: ${transfer.value.balanceAfter}.`
-      : transfer.reason);
-  }
-  const intentId = /\bpi_[\w-]+/.exec(turn.request)?.[0];
-  return intentId ? call("website_authorize_transfer", { intentId }) : say("The payment intent id is missing, so nothing was paid.");
 }

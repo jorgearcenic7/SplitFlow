@@ -51,12 +51,10 @@ const AGENTS: Record<string, (request: string, results: string[]) => Answer> = {
   website_get_demo_balance: (request, [result]) => {
     const intentId = /pi_[\w-]+/.exec(request)?.[0];
     if (result === undefined) {
-      return intentId ? { tool: "tesselbank_payments", args: { request: intentId } } : { tool: "website_get_demo_balance", args: {} };
+      return intentId ? { tool: "website_authorize_transfer", args: { intentId } } : { tool: "website_get_demo_balance", args: {} };
     }
     return { text: intentId ? result : `The demo balance is ${find(result, /(?<="balanceCents":)\d+/)} cents.` };
   },
-  website_authorize_transfer: (request, [result]) =>
-    result === undefined ? { tool: "website_authorize_transfer", args: { intentId: find(request, /pi_[\w-]+/) } } : { text: result },
 };
 
 /** Answers every model request of this browser context, and returns them for the test to inspect. */
