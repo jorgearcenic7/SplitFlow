@@ -10,12 +10,14 @@ const LOCAL = {
   OPENBANK_ORIGIN: "http://127.0.0.1:3001",
 };
 
-// Each file and the origins it names: who may call OpenBank's bridge, which bank SplitFlow calls,
+// Each file and the origins it names: who may call OpenBank's bridge, which bank SplitFlow calls
+// and links to,
 // and where the scripted demo model of both sites runs.
 const FILES = [
   ["apps/openbank/public/bridge/bridge-actions.js", "SPLITFLOW_ORIGIN"],
   ["apps/openbank/public/agent-manifest.json", "SPLITFLOW_ORIGIN"],
   ["apps/splitflow/agents/splitflow.hocon", "OPENBANK_ORIGIN"],
+  ["apps/splitflow/public/site-actions.js", "OPENBANK_ORIGIN"],
   ["apps/splitflow/public/agent-manifest.json", "OPENBANK_ORIGIN"],
   ["apps/splitflow/public/agent-manifest.json", "SPLITFLOW_ORIGIN"],
 ];

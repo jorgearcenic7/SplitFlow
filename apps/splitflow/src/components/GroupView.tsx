@@ -6,7 +6,7 @@ import { notFound } from "next/navigation";
 import { useState } from "react";
 import { AddExpenseDialog } from "@/components/AddExpenseDialog";
 import { AgentLog } from "@/components/AgentLog";
-import { askAssistant } from "@/components/Assistant";
+import { askAssistant, useAssistantBusy } from "@/components/Assistant";
 import { BalancesCard } from "@/components/BalancesCard";
 import { ExpensesCard } from "@/components/ExpensesCard";
 import { LoadState } from "@/components/LoadState";
@@ -26,6 +26,7 @@ interface Message {
 
 export function GroupView({ groupId }: { groupId: string }) {
   const { groups, loadError, reload, persona, plan, addExpense, reconcilePlan } = useStore();
+  const assistantBusy = useAssistantBusy();
   const [checking, setChecking] = useState(false);
   const [message, setMessage] = useState<Message | null>(null);
   const [adding, setAdding] = useState(false);
@@ -103,6 +104,7 @@ export function GroupView({ groupId }: { groupId: string }) {
         <PlanCard
           plan={groupPlan}
           checking={checking}
+          assistantBusy={assistantBusy}
           onSend={() => askAssistant("Pay the planned payment with OpenBank.")}
           onVerify={verifyPayment}
         />

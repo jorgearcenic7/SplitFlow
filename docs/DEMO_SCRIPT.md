@@ -22,7 +22,7 @@ Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo 
 | 3 | Click **Pay with OpenBank**. The assistant reads Mario's debts. | "SplitFlow's own agent runs in the browser, on the model and key the visitor chooses." |
 | 4 | The consent card: "Contact OpenBank on your behalf?" Click **Allow**. | "Before it talks to another site's agent, the page asks. OpenBank only sees the request text." |
 | 5 | The assistant reports the €80 balance, read through OpenBank's bridge. | "OpenBank's agent reads the demo balance on OpenBank's own origin." |
-| 6 | The plan review: confirm. Payment plan: "Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank." | "SplitFlow saves an immutable payment intent: €50 now keeps €30 in the bank. It expires in five minutes." |
+| 6 | "Save this payment plan?" shows €50.00 now, €70.00 later and €30.00 kept: click **Save plan**. Payment plan: "Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank." | "SplitFlow saves an immutable payment intent: €50 now keeps €30 in the bank. It expires in five minutes." |
 | 7 | Click **Send to OpenBank**. OpenBank's window opens with From, To, Amount €50.00, Balance after €30.00. | "Money only moves in the bank's own window. OpenBank checked this intent with SplitFlow's server, not with the chat." |
 | 8 | Click **Pay €50.00**. The window says "Paid" and closes. | "The visitor confirms in the bank. The transfer posts two ledger entries that sum to zero, exactly once." |
 | 9 | OpenBank page: Mario €30.00, Jorge €300.00, the transfer in both statements. | "Two sites, two agents, one payment the visitor approved, and the reserve was respected." |

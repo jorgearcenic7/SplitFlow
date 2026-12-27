@@ -25,6 +25,7 @@ const LIST_LIMIT = 200;
 /** Tool calls the page reports from the runtime's trace, both networks. Anything else is ignored. */
 const TOOLS: Record<string, { network: string; step: string; effect?: Effect; authorizedBy: string }> = {
   website_get_my_debts: { network: "SplitFlow", step: "Read the visitor's debts", effect: "read", authorizedBy: "Not needed: read only" },
+  website_get_group: { network: "SplitFlow", step: "Read a group's expenses and balances", effect: "read", authorizedBy: "Not needed: read only" },
   splitflow_settlement_planner: { network: "SplitFlow", step: "Asked the settlement planner agent", authorizedBy: "Not needed: no data changes" },
   splitflow_expenses: { network: "SplitFlow", step: "Asked the expenses agent", authorizedBy: "Not needed: no data changes" },
   website_import_expense: { network: "SplitFlow", step: "Imported a bank payment as an expense", effect: "irreversible", authorizedBy: "You, on this page" },
