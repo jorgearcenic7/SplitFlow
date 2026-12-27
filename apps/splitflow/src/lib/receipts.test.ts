@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { DEMO_GROUPS } from "./groups";
-import { draftReceipt, draftToExpense, type Receipt } from "./receipts";
+import { draftReceipt, draftToExpense, fetchReceipt, type Receipt } from "./receipts";
 
 const rome = DEMO_GROUPS[0]!;
 const receipt: Receipt = {
@@ -30,5 +30,14 @@ describe("draftReceipt", () => {
     expect(draftReceipt(rome, receipt, "mario", [{ lineId: "l9", memberIds: ["mario"] }])).toMatchObject({ ok: false });
     expect(draftReceipt(rome, receipt, "mario", [{ lineId: "l1", memberIds: ["eve"] }])).toMatchObject({ ok: false });
     expect(draftReceipt(rome, receipt, "eve")).toMatchObject({ ok: false });
+  });
+});
+
+describe("fetchReceipt", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("says OpenReceipts is unavailable when it cannot be reached, as before it is deployed", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    await expect(fetchReceipt("rcp_rome-trattoria")).rejects.toThrow("OpenReceipts is not available right now.");
   });
 });
