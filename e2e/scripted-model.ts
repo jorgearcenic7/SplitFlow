@@ -24,36 +24,35 @@ const AGENTS: Record<string, (request: string, results: string[]) => Answer> = {
     const [debts, reply, plan] = results;
     if (debts === undefined) return { tool: "website_get_my_debts", args: {} };
     if (request.startsWith("Pay the planned payment")) {
-      // Like a weak model, it asks for the balance first, and pays only because the page's payment guard says how.
-      if (reply === undefined) return { tool: "tesselbank", args: { request: "What is the demo account balance in cents?" } };
+      // Like a weak model, it asks something else first, and pays only because the page's payment guard says how.
+      if (reply === undefined) return { tool: "tesselbank", args: { request: "What is the demo account balance?" } };
       if (plan !== undefined) return { text: plan };
       return { tool: "tesselbank", args: { request: find(reply, /Pay SplitFlow payment intent pi_[\w-]+\./) } };
     }
-    if (reply === undefined) return { tool: "tesselbank", args: { request: "What is the demo account balance in cents?" } };
-    const balance = /balance is (\d+) cents/.exec(reply)?.[1];
-    if (plan !== undefined || balance === undefined) return { text: plan ?? reply };
-    const group = find(request, /(?<=\(id )\w+/);
-    const reserveEuros = find(request, /(?<=keeping )\d+/);
-    return { tool: "splitflow_settlement_planner", args: { request: `Group ${group}, balance ${balance} cents, reserve ${reserveEuros}00 cents.` } };
+    if (reply === undefined) {
+      const debtCents = find(debts, /(?<="debtCents":)\d+/);
+      const reserveEuros = find(request, /(?<=keeping )\d+/);
+      return { tool: "tesselbank", args: { request: `How much of ${debtCents} cents can be paid now, keeping ${reserveEuros}00 cents?` } };
+    }
+    if (plan !== undefined || !reply.includes("can be paid")) return { text: plan ?? reply };
+    return { tool: "splitflow_settlement_planner", args: { request: `Group ${find(request, /(?<=\(id )\w+/)}.` } };
   },
   website_plan_payment: (request, [plan]) => {
     if (plan !== undefined) return { text: plan };
     return {
       tool: "website_plan_payment",
-      args: {
-        groupId: find(request, /(?<=Group )\w+/),
-        bankBalanceCents: Number(find(request, /(?<=balance )\d+/)),
-        reserveCents: Number(find(request, /(?<=reserve )\d+/)),
-      },
+      args: { groupId: find(request, /(?<=Group )\w+/) },
     };
   },
   // Tessel Bank's assistant, which SplitFlow's page runs after the visitor allows it
-  website_get_demo_balance: (request, [result]) => {
+  website_get_payable_amount: (request, [result]) => {
     const intentId = /pi_[\w-]+/.exec(request)?.[0];
     if (result === undefined) {
-      return intentId ? { tool: "website_authorize_transfer", args: { intentId } } : { tool: "website_get_demo_balance", args: {} };
+      if (intentId) return { tool: "website_authorize_transfer", args: { intentId } };
+      const [amountCents, reserveCents] = [find(request, /\d+(?= cents can)/), find(request, /(?<=keeping )\d+/)].map(Number);
+      return { tool: "website_get_payable_amount", args: { amountCents, reserveCents } };
     }
-    return { text: intentId ? result : `The demo balance is ${find(result, /(?<="balanceCents":)\d+/)} cents.` };
+    return { text: intentId ? result : `${find(result, /(?<="payableCents":)\d+/)} cents can be paid now.` };
   },
 };
 

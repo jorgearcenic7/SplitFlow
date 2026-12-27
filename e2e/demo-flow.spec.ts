@@ -15,8 +15,9 @@ test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ pa
 
   await planPayment(page);
   await expect(page.getByText("Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank.").first()).toBeVisible();
+  await expect(page.locator("#assistant")).not.toContainText("€80.00");
   const log = page.getByRole("region", { name: "Agent log" });
-  await expect(log).toContainText("Tessel Bank agentRead the bank balance");
+  await expect(log).toContainText("Tessel Bank agentWorked out how much can be paid");
 
   const bankWindow = await openBankWindow(page);
   expect(new URL(bankWindow.url()).origin).toBe(OPENBANK);
@@ -35,6 +36,11 @@ test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ pa
   await expect(debt(page)).toContainText("€70.00");
 
   expect(modelRequests.length).toBeGreaterThan(0);
+  // The bank shows Mario's €80 on its own pages only: neither the model nor SplitFlow ever gets it.
+  const toSplitFlow = sent.map(({ request }) => request).filter((request) => new URL(request.url()).origin === SPLITFLOW);
+  for (const request of [...modelRequests, ...toSplitFlow]) {
+    expect(request.postData() ?? "").not.toMatch(/80\.00|(?<![\w-])8000(?![\w-])|"balance/);
+  }
   expect(await carryingKey(sent)).toEqual([ROUTER]);
 
   page.once("dialog", (dialog) => dialog.accept());
