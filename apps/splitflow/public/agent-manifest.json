@@ -13,6 +13,7 @@
       ],
       "sample_queries": [
         "What do I owe?",
+        "Why do I owe money in the Trip to Rome?",
         "Import my OpenBank card payments into the Trip to Rome.",
         "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
         "Pay the planned payment with OpenBank.",
@@ -75,6 +76,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_my_debts",
+      "get_group",
       "plan_payment",
       "import_expense"
     ]
