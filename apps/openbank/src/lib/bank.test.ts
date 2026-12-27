@@ -1,7 +1,7 @@
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { createLocalDb, type Db } from "@/db/client";
 import { DEMO_PAYEE_MEMBER, DEMO_PAYER_MEMBER, ensureSession } from "@/db/seed";
-import { Bank, findTransferByIntent, type PaymentIntent } from "./bank";
+import { Bank, findCardTransaction, findTransferByIntent, type PaymentIntent } from "./bank";
 
 const intent: PaymentIntent = {
   id: "pi_demo-01",
@@ -145,5 +145,36 @@ describe("Bank.transfer", () => {
   it("quotes the balance after without changing anything", async () => {
     expect(await bank.quote(intent)).toMatchObject({ ok: true, balanceAfterCents: 3000 });
     expect(await bank.getAccount(DEMO_PAYER_ID)).toMatchObject({ balanceCents: 8000, version: 0 });
+  });
+});
+
+describe("card transactions", () => {
+  let db: Db;
+
+  beforeAll(async () => {
+    db = await createLocalDb();
+  });
+
+  beforeEach(async () => {
+    await db.execute("TRUNCATE bank.demo_sessions CASCADE");
+    await ensureSession(db, SESSION);
+    await ensureSession(db, OTHER_SESSION);
+  });
+
+  it("lists the payer's synthetic card payments, newest first, in this session only", async () => {
+    const bank = new Bank(db, SESSION);
+    const payer = (await bank.getMemberAccount(DEMO_PAYER_MEMBER))!;
+    const otherPayer = (await new Bank(db, OTHER_SESSION).getMemberAccount(DEMO_PAYER_MEMBER))!;
+
+    expect((await bank.listCardTransactions(payer.id)).map((t) => t.amountCents)).toEqual([1800, 5400]);
+    expect(await bank.listCardTransactions(otherPayer.id)).toEqual([]);
+  });
+
+  it("finds a card payment with its member id, for SplitFlow's import", async () => {
+    const bank = new Bank(db, SESSION);
+    const [latest] = await bank.listCardTransactions((await bank.getMemberAccount(DEMO_PAYER_MEMBER))!.id);
+
+    expect(await findCardTransaction(db, latest!.id)).toMatchObject({ memberId: "mario", amountCents: 1800, currency: "EUR" });
+    expect(await findCardTransaction(db, "tx_unknown")).toBeNull();
   });
 });

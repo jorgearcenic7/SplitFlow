@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { recordActivity } from "@/lib/activity";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { createPaymentIntent } from "@/lib/intents";
 import { visitorDemo } from "@/lib/visitor";
@@ -34,5 +35,11 @@ export async function POST(request: Request) {
   if (!plan.ok) {
     return apiError("RULE_BROKEN", plan.reason);
   }
+  await recordActivity(db, sessionId, {
+    actor: "code",
+    step: "Calculated the payment with payableNow and saved the intent",
+    outcome: plan.summary,
+    ref: plan.intentId,
+  });
   return Response.json({ plan }, { status: 201 });
 }

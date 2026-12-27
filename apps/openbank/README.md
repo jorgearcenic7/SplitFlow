@@ -38,6 +38,7 @@ with the origins in `CALLERS`:
 | Action | Effect | Where it runs |
 | --- | --- | --- |
 | `get_demo_balance` | read | Hidden frame on OpenBank's origin |
+| `list_transactions` | read | Hidden frame on OpenBank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
 | `authorize_transfer` | irreversible | OpenBank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
 
 Source of truth: `agents/openbank.hocon`. `public/runtime/` is the official runtime copied unchanged

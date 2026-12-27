@@ -55,5 +55,7 @@ proposed → authorized → posted → reconciled
 
 ## Importing transactions
 
-`UNIQUE(scenario, provider, external_tx_id)` on expenses: importing the same bank transaction twice returns
-`duplicate`, not a second expense.
+`splitflow.bank_imports` keys each import by `(session_id, provider, external_tx_id)`: importing the same bank
+transaction twice, into any group of the demo session, returns `duplicate`, not a second expense. The demo session
+plays the scenario's role. The payer, description and amount come from OpenBank's server; the expense is split
+equally between the group's members with `splitEqually`. A refused import uses nothing up.

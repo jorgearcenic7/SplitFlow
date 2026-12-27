@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cents, MemberId } from "@splitflow/domain";
+import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, NewExpense } from "./groups";
 import { draftReceipt, draftSummary, fetchReceipt, type DraftResult, type ReceiptDraft } from "./receipts";
@@ -27,6 +27,11 @@ interface Store {
   reconcilePlan: () => Promise<"paid" | "unpaid">;
 }
 
+/** What the agent learns from an import: the group's state, or why nothing was imported. */
+type ImportOutcome =
+  | { ok: true; status: "imported" | "duplicate"; groupId: string; expense?: { description: string; amount: string; paidBy: MemberId } }
+  | { ok: false; reason: string };
+
 /** What public/site-actions.js reads: the same rules the page uses, for the agent. */
 interface AgentPage {
   getState: () => {
@@ -36,6 +41,7 @@ interface AgentPage {
     plan: PaymentPlan | null;
   };
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
+  importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
   proposeReceiptSplit: (args: ReceiptSplitArgs) => Promise<ReturnType<typeof draftSummary> | { ok: false; reason: string }>;
 }
 
@@ -169,6 +175,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         const group = latest.current.groups?.find((g) => g.id === args.groupId);
         if (!result.ok || !group) return result.ok ? { ok: false, reason: "The group is gone." } : result;
         return draftSummary(group, result.draft);
+      },
+      importExpense: async ({ groupId, transactionId }) => {
+        try {
+          const { status, group } = await api<{ status: "imported" | "duplicate"; group: Group }>("imports", {
+            method: "POST",
+            body: JSON.stringify({ group_id: groupId, bank_tx_id: transactionId }),
+          });
+          const updateGroups = (current: Group[] | null) => current?.map((g) => (g.id === group.id ? group : g)) ?? null;
+          latest.current = { ...latest.current, groups: updateGroups(latest.current.groups) };
+          setGroups(updateGroups);
+          if (status === "duplicate") {
+            return { ok: true, status, groupId };
+          }
+          // An import changes the debts a plan was made from.
+          latest.current = { ...latest.current, plan: null };
+          setPlan(null);
+          const expense = group.expenses.find((e) => e.bankTxId === transactionId);
+          return {
+            ok: true,
+            status,
+            groupId,
+            expense: expense && { description: expense.description, amount: formatCents(expense.amountCents), paidBy: expense.payerId },
+          };
+        } catch (error) {
+          return { ok: false, reason: (error as Error).message };
+        }
       },
     };
     return () => {

@@ -3,9 +3,10 @@
 # Only the browser runtime's HOCON subset works here: no includes, no substitutions.
 {
     "metadata": {
-        "description": "Check the synthetic demo balance at OpenBank and send a payment that you confirm in OpenBank's own window.",
+        "description": "Check the synthetic demo balance and card payments at OpenBank and send a payment that you confirm in OpenBank's own window.",
         "sample_queries": [
             "What is the demo account balance?",
+            "List the demo account's card payments.",
             "Pay SplitFlow payment intent pi_demo-01.",
             "Can I get a loan?"
         ]
@@ -63,7 +64,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "openbank_assistant",
             "function": {
-                "description": "OpenBank's assistant: reads the synthetic demo account balance and starts a payment to the demo payee that the visitor confirms in OpenBank's own window.",
+                "description": "OpenBank's assistant: reads the synthetic demo account balance and card payments, and starts a payment to the demo payee that the visitor confirms in OpenBank's own window.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -76,15 +77,16 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant of the {site_name} website, a simulated bank. You help with the demo account balance and with payments to the demo payee, which the visitor always confirms in OpenBank's own window.
+You are the assistant of the {site_name} website, a simulated bank. You help with the demo account balance, its card payments and with payments to the demo payee, which the visitor always confirms in OpenBank's own window.
 {grounding_rules}
 How to work:
 - For a balance, call website_get_demo_balance and report the balance and its snapshot id.
+- For card payments or transactions, call website_list_transactions and report each one's transaction id, date, description and amount in cents, exactly as the result gives them.
 - For a payment, take the SplitFlow payment intent id (it starts with pi_) exactly as the request gives it and ask openbank_payments at once with it. If the request has no intent id, say it is missing instead of asking.
 - Report a payment with the transfer id, amount and balance after that openbank_payments gives.
 {cruse_rules}
 """,
-            "tools": ["website_get_demo_balance", "openbank_payments"]
+            "tools": ["website_get_demo_balance", "website_list_transactions", "openbank_payments"]
         },
         {
             "name": "openbank_payments",

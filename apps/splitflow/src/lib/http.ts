@@ -1,12 +1,13 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 
-export type ApiErrorCode = "INVALID_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "RULE_BROKEN" | "UNAVAILABLE";
+export type ApiErrorCode = "INVALID_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "DUPLICATE" | "RULE_BROKEN" | "UNAVAILABLE";
 
 const STATUS: Record<ApiErrorCode, number> = {
   INVALID_REQUEST: 400,
   UNAUTHORIZED: 401,
   FORBIDDEN: 403,
   NOT_FOUND: 404,
+  DUPLICATE: 409,
   RULE_BROKEN: 422,
   UNAVAILABLE: 503,
 };

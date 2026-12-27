@@ -1,11 +1,17 @@
 import { eq, lt } from "drizzle-orm";
 import { SESSION_TTL_MS } from "@/lib/demo-session";
 import type { Db } from "./client";
-import { accounts, demoSessions } from "./schema";
+import { accounts, cardTransactions, demoSessions } from "./schema";
 
 /** The SplitFlow members of the Rome trip scenario who bank here. */
 export const DEMO_PAYER_MEMBER = "mario";
 export const DEMO_PAYEE_MEMBER = "jorge";
+
+/** Synthetic card payments Mario made for the group in Rome, ready to import into SplitFlow. */
+const DEMO_CARD_PAYMENTS = [
+  { description: "Taxi, Fiumicino airport to hotel", amountCents: 5400, bookedAt: "2026-12-04T10:20:00Z" },
+  { description: "Supermarket, water and snacks", amountCents: 1800, bookedAt: "2026-12-05T18:45:00Z" },
+];
 
 /**
  * Opens the synthetic demo accounts in a visitor's session the first time it is used, and drops
@@ -17,10 +23,14 @@ export async function ensureSession(db: Db, sessionId: string): Promise<void> {
     if (created.length === 0) return;
 
     await tx.delete(demoSessions).where(lt(demoSessions.createdAt, new Date(Date.now() - SESSION_TTL_MS)));
+    const payerAccountId = `acc_${crypto.randomUUID()}`;
     await tx.insert(accounts).values([
-      { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Mario (demo)", splitflowMemberId: DEMO_PAYER_MEMBER, balanceCents: 8000 },
+      { id: payerAccountId, sessionId, holder: "Mario (demo)", splitflowMemberId: DEMO_PAYER_MEMBER, balanceCents: 8000 },
       { id: `acc_${crypto.randomUUID()}`, sessionId, holder: "Jorge (demo)", splitflowMemberId: DEMO_PAYEE_MEMBER, balanceCents: 25000 },
     ]);
+    await tx.insert(cardTransactions).values(
+      DEMO_CARD_PAYMENTS.map((p) => ({ ...p, id: `tx_${crypto.randomUUID()}`, accountId: payerAccountId, bookedAt: new Date(p.bookedAt) })),
+    );
   });
 }
 

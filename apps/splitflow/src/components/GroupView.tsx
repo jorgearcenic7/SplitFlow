@@ -43,9 +43,14 @@ export function GroupView({ groupId }: { groupId: string }) {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <Link href="/dashboard" className="text-sm text-emerald-700 hover:underline">
-          ← All groups
-        </Link>
+        <div className="flex justify-between text-sm">
+          <Link href="/dashboard" className="text-emerald-700 hover:underline">
+            ← All groups
+          </Link>
+          <Link href="/agent-activity" className="text-emerald-700 hover:underline">
+            Agent activity →
+          </Link>
+        </div>
         <h1 className="mt-1 text-2xl font-bold">{group.name}</h1>
         <p className="text-slate-600">
           {formatCents(groupTotal(group))} spent
@@ -149,6 +154,7 @@ export function GroupView({ groupId }: { groupId: string }) {
                 <p className="font-medium">{e.description}</p>
                 <p className="text-sm text-slate-500">
                   Paid by {memberName(group, e.payerId)} · split between {e.shares.filter((s) => s.cents > 0).length}
+                  {e.bankTxId && " · imported from OpenBank"}
                 </p>
               </div>
               <span className="font-semibold tabular-nums">{formatCents(e.amountCents)}</span>

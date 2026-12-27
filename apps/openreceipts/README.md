@@ -7,15 +7,15 @@ Amounts are integer cents.
 
 | Method and path | What it does |
 | --- | --- |
-| `GET /demo/receipts/:id` | A demo receipt: lines (`line_id`, `description`, `quantity`, `unit_price_cents`, `line_total_cents`), `total_cents` and the card payment's `bank_tx_ref`. Public (`Access-Control-Allow-Origin: *`): synthetic data with nothing about the visitor. |
-| `POST /matches` | Same-origin only. Body: `receipt_id`, `bank_tx_ref`, `amount_cents` of a bank movement. OpenReceipts compares them with the receipt: both match is `high`, one is `medium`, neither is refused (422). Unknown receipt is 404. The same pair again returns the saved match. |
+| `GET /demo/receipts/:id` | A demo receipt: lines (`line_id`, `description`, `quantity`, `unit_price_cents`, `line_total_cents`) and `total_cents`. Public (`Access-Control-Allow-Origin: *`): synthetic data with nothing about the visitor. |
+| `POST /matches` | Same-origin only. Body: `receipt_id` and `bank_tx_ref`, the id of an OpenBank card payment (`tx_...`). OpenReceipts reads that payment from OpenBank's `GET /api/v1/internal/transactions/:id` (S2S, `S2S_SECRET`) and compares it with the receipt: same amount and same day in Rome is `high`, same amount on another day is `medium`, another amount is refused (422). Unknown receipt or payment is 404; OpenBank unreachable is 503. The same pair again returns the saved match. |
 
 A match is a **suggestion, not a reconciliation**: it changes no balance and marks nothing as paid.
 Errors use `{ error: { code, message, request_id } }`.
 
 ## Data
 
-Receipts are fixed synthetic data in `src/lib/receipts.ts`. Suggested matches live in Postgres, in the `receipts`
+Receipts are fixed synthetic data in `src/lib/receipts.ts`. The taxi and supermarket receipts are the two card payments OpenBank seeds for the demo payer; the trattoria was paid in cash and is there for the per-item split. Suggested matches live in Postgres, in the `receipts`
 schema (`src/db/schema.ts`, migrations in `drizzle/`), keyed by the `openreceipts_demo` cookie that `src/proxy.ts`
 sets, and are dropped after a day. Without `DATABASE_URL` it uses an embedded PGlite database in `.data/`.
 

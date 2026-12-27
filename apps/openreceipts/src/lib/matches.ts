@@ -1,8 +1,8 @@
 import { and, desc, eq, lt } from "drizzle-orm";
-import type { Cents } from "@splitflow/domain";
 import type { Db } from "@/db/client";
 import { matches } from "@/db/schema";
 import { SESSION_TTL_MS } from "./demo-session";
+import { lookupCardPayment, type CardPaymentLookup } from "./openbank";
 import { findReceipt, matchConfidence, type Confidence } from "./receipts";
 
 export interface Match {
@@ -15,24 +15,30 @@ export interface Match {
 
 export type ProposeResult =
   | { ok: true; match: Match; created: boolean }
-  | { ok: false; code: "RECEIPT_NOT_FOUND" | "NO_MATCH"; message: string };
+  | { ok: false; code: "RECEIPT_NOT_FOUND" | "PAYMENT_NOT_FOUND" | "NO_MATCH"; message: string };
 
 /**
- * Saves a suggested match between a receipt and a bank movement for this visitor. The confidence
- * comes from matchConfidence, never from the caller. Proposing the same pair again returns it.
+ * Saves a suggested match between a receipt and an OpenBank card payment for this visitor. The
+ * payment is read from OpenBank and the confidence comes from matchConfidence, never from the caller.
+ * Proposing the same pair again returns it. Throws when OpenBank cannot be reached.
  */
 export async function proposeMatch(
   db: Db,
   sessionId: string,
-  input: { receiptId: string; bankTxRef: string; amountCents: Cents },
+  input: { receiptId: string; bankTxRef: string },
+  lookup: CardPaymentLookup = lookupCardPayment,
 ): Promise<ProposeResult> {
   const receipt = findReceipt(input.receiptId);
   if (!receipt) {
     return { ok: false, code: "RECEIPT_NOT_FOUND", message: `There is no receipt "${input.receiptId}".` };
   }
-  const confidence = matchConfidence(receipt, input);
+  const payment = await lookup(input.bankTxRef);
+  if (!payment) {
+    return { ok: false, code: "PAYMENT_NOT_FOUND", message: `OpenBank has no card payment "${input.bankTxRef}".` };
+  }
+  const confidence = matchConfidence(receipt, payment);
   if (!confidence) {
-    return { ok: false, code: "NO_MATCH", message: "Neither the bank reference nor the amount matches this receipt." };
+    return { ok: false, code: "NO_MATCH", message: "The card payment's amount is not this receipt's total." };
   }
 
   await db.delete(matches).where(lt(matches.createdAt, new Date(Date.now() - SESSION_TTL_MS)));

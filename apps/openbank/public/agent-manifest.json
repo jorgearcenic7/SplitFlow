@@ -5,7 +5,7 @@
       "name": "openbank",
       "front_man": "openbank_assistant",
       "hocon": "./openbank.network.json",
-      "description": "Check the synthetic demo balance and send a payment you confirm in OpenBank's own window.",
+      "description": "Check the synthetic demo balance and card payments and send a payment you confirm in OpenBank's own window.",
       "tags": [
         "agentified-website",
         "bank",
@@ -13,6 +13,7 @@
       ],
       "sample_queries": [
         "What is the demo account balance?",
+        "List the demo account's card payments.",
         "Pay SplitFlow payment intent pi_demo-01.",
         "Can I get a loan?"
       ]
@@ -71,6 +72,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_demo_balance",
+      "list_transactions",
       "authorize_transfer"
     ]
   }

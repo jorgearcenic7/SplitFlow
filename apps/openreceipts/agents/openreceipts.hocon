@@ -3,10 +3,10 @@
 # Only the browser runtime's HOCON subset works here: no includes, no substitutions.
 {
     "metadata": {
-        "description": "Read synthetic itemized receipts at OpenReceipts line by line and save a suggested match with a bank payment, which you confirm in OpenReceipts' own window.",
+        "description": "Read synthetic itemized receipts at OpenReceipts line by line and save a suggested match with an OpenBank card payment, which you confirm in OpenReceipts' own window.",
         "sample_queries": [
             "What is on receipt rcp_rome-trattoria?",
-            "Match receipt rcp_rome-trattoria with bank movement obk_card_7f3a21 of 97.50 euros.",
+            "Match receipt rcp_rome-supermarket with OpenBank card payment tx_...",
             "Can you scan a paper receipt?"
         ]
     },
@@ -28,7 +28,7 @@
             "grounding_rules": """
 Facts come only from website_* tool results and from this conversation.
 If a result does not contain a fact, say you do not know. Do not guess.
-Never invent receipt ids, lines, amounts, references, match ids or confidences. Never compute an amount yourself: amounts come from the request or from tool results; copy them exactly.
+Never invent receipt ids, lines, amounts, payment ids, match ids or confidences. Never compute an amount yourself: amounts come from the request or from tool results; copy them exactly.
 Offer only what your tools can do. For anything you have no tool for, say it is done on this site's own page.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
@@ -64,7 +64,7 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
         {
             "name": "openreceipts_assistant",
             "function": {
-                "description": "OpenReceipts' assistant: reads a synthetic itemized receipt line by line, with each line's id and total in cents, and saves a suggested match between a receipt and a bank movement that the visitor confirms.",
+                "description": "OpenReceipts' assistant: reads a synthetic itemized receipt line by line, with each line's id and total in cents, and saves a suggested match between a receipt and an OpenBank card payment that the visitor confirms.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -77,11 +77,11 @@ Do not ask the visitor to confirm an irreversible action, in chat or with a conf
                 }
             },
             "instructions": """
-You are the assistant of the {site_name} website, where people keep itemized receipts. You read receipts and save suggested matches between a receipt and a bank movement.
+You are the assistant of the {site_name} website, where people keep itemized receipts. You read receipts and save suggested matches between a receipt and an OpenBank card payment.
 {grounding_rules}
 How to work:
-- For a receipt, take its id (it starts with rcp_) exactly as given and call website_get_demo_receipt. Report every line with its lineId, description, quantity and total in cents and in euros, then the receipt total and the payment's bank reference. Copy them; never add them up yourself.
-- To match a receipt with a bank movement, you need the receipt id, the movement's bank reference and its amount in cents. Take them exactly as given; if one is missing, say which instead of asking. Then ask openreceipts_matcher at once with all three.
+- For a receipt, take its id (it starts with rcp_) exactly as given and call website_get_demo_receipt. Report every line with its lineId, description, quantity and total in cents and in euros, then the receipt total. Copy them; never add them up yourself.
+- To match a receipt with a card payment, you need the receipt id and the OpenBank card payment id (it starts with tx_). Take them exactly as given; if one is missing, say which instead of asking. Then ask openreceipts_matcher at once with both.
 - Report a match with its confidence and say it is a suggestion, not a reconciliation.
 {cruse_rules}
 """,
@@ -90,13 +90,13 @@ How to work:
         {
             "name": "openreceipts_matcher",
             "function": {
-                "description": "Saves a suggested match between an OpenReceipts receipt and a bank movement, which the visitor confirms. It cannot see the chat, so give the receipt id, the bank reference and the amount in cents.",
+                "description": "Saves a suggested match between an OpenReceipts receipt and an OpenBank card payment, which the visitor confirms. It cannot see the chat, so give the receipt id and the card payment id.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The receipt id (starting with rcp_), the bank movement's reference and its amount in cents."
+                            "description": "The receipt id (starting with rcp_) and the OpenBank card payment id (starting with tx_)."
                         }
                     },
                     "required": ["request"]
@@ -107,8 +107,8 @@ You save suggested matches at {site_name}. The site's assistant talks to the vis
 {grounding_rules}
 When those rules say to tell or ask the visitor, say it in your reply instead.
 How to work:
-- Take the receipt id, the bank reference and the amount in cents exactly as the request gives them. If one is missing, change nothing and reply with what is missing.
-- Call website_propose_match once with them. OpenReceipts decides the confidence or refuses; never judge the match yourself.
+- Take the receipt id and the card payment id exactly as the request gives them. If one is missing, change nothing and reply with what is missing.
+- Call website_propose_match once with them. OpenReceipts reads the payment from OpenBank and decides the confidence or refuses; never judge the match yourself.
 - The visitor confirms or cancels. Do not ask for confirmation.
 - Reply in short plain text with the match id, confidence and status from the result, or why nothing was saved.
 Do not call render_cruse.
