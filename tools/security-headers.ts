@@ -10,7 +10,7 @@ interface PagePolicy {
 const DEV_SCRIPTS = process.env.NODE_ENV === "development" ? " 'unsafe-eval'" : "";
 
 /**
- * The security headers of both sites, for next.config.ts. When two sources set the same header, Next.js
+ * The security headers of every site, for next.config.ts. When two sources set the same header, Next.js
  * keeps the last one, so the bridge replaces the page policy.
  */
 export function securityHeaders({ frames = [], forms = [] }: PagePolicy = {}) {
