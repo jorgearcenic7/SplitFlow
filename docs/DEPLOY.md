@@ -42,7 +42,7 @@ The committed agent files name the local origins (`http://localhost:3000`, `http
 `build:vercel` runs [`tools/set-origins.mjs`](../tools/set-origins.mjs) first, which replaces them with the
 variables above in:
 
-- `apps/openbank/public/bridge/bridge-actions.js` (`CALLERS`: who may call Tessel Bank's bridge)
+- `apps/openbank/public/bridge/bridge-actions.js` (`PAYMENT_CALLERS`: who may start a payment at Tessel Bank)
 - `apps/splitflow/agents/splitflow.hocon` (`tools`, `link_labels`: the partner SplitFlow calls)
 - `apps/splitflow/public/agent-manifest.json` (`allowed_peers`)
 - both sites' `public/agent-manifest.json` (`llm_router.base_url`: SplitFlow's scripted demo model)

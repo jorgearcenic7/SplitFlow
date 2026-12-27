@@ -63,14 +63,13 @@ async function getPayableAmount({ amountCents, reserveCents }) {
 
 /** The demo payer's card payments, newest first. Throws when the bank cannot be read. */
 export async function listDemoTransactions() {
-  const { holder, accountId } = await getDemoBalance();
+  const { accountId } = await getDemoBalance();
   const response = await fetch(new URL(`accounts/${encodeURIComponent(accountId)}/transactions`, API));
   if (!response.ok) {
     throw new Error(`Tessel Bank answered ${response.status}.`);
   }
   const body = await response.json();
   return {
-    holder,
     transactions: body.transactions.map((t) => ({
       id: t.id,
       date: t.booked_at.slice(0, 10),

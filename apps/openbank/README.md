@@ -40,14 +40,14 @@ Money is drawn as tiles of €10 (`public/bridge/tiles.js`), always next to the 
 ## Agent network
 
 Tessel Bank publishes the `tesselbank` network (`public/agent-manifest.json`), which other agent sites
-call at `<origin>/tesselbank`. Its bridge (`public/bridge/bridge-actions.js`) shares three actions, only
-with the origins in `CALLERS`, and never the balance:
+call at `<origin>/tesselbank`: [docs/CONNECT.md](../../docs/CONNECT.md) says how. Its bridge
+(`public/bridge/bridge-actions.js`) shares three actions, and never the balance:
 
-| Action | Effect | Where it runs |
-| --- | --- | --- |
-| `get_payable_amount` | read | Hidden frame on Tessel Bank's origin. Takes the debt and the reserve, and returns only how much can be paid |
-| `list_transactions` | read | Hidden frame on Tessel Bank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
-| `authorize_transfer` | irreversible | Tessel Bank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
+| Action | Effect | Who may call it | Where it runs |
+| --- | --- | --- | --- |
+| `get_payable_amount` | read | Any site | Hidden frame on Tessel Bank's origin. Takes the debt and the reserve, and returns only how much can be paid |
+| `list_transactions` | read | Any site | Hidden frame on Tessel Bank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
+| `authorize_transfer` | irreversible | The origins in `PAYMENT_CALLERS`: SplitFlow | Tessel Bank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
 
 Source of truth: `agents/tesselbank.hocon`. `public/runtime/` is the official runtime copied unchanged
 from `cognizant-ai-labs/agentic-web` at the commit pinned in `tools/agentic-web.mjs`. Never edit the
@@ -70,5 +70,5 @@ pnpm dev:openbank    # then open http://127.0.0.1:3001
 node .agentic-web/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:3001/tesselbank --origin http://localhost:3000
 ```
 
-Deployed builds set `CALLERS` in `public/bridge/bridge-actions.js` from `SPLITFLOW_ORIGIN`: see
+Deployed builds set `PAYMENT_CALLERS` in `public/bridge/bridge-actions.js` from `SPLITFLOW_ORIGIN`: see
 [docs/DEPLOY.md](../../docs/DEPLOY.md).

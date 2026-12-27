@@ -26,8 +26,10 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 - CORS `*` only on agent files (`agent-manifest.json`, `*.network.json`). Private APIs are same-origin or S2S.
 - `allowed_peers` lists exact origins; `peer_policy.mode` is `closed`.
-- Bridge `callerOrigins` for writes lists exact origins, never `*`. Reads may use `*` only for data that is already
-  public.
+- Bridge `callerOrigins` for writes lists exact origins, never `*`: only SplitFlow can start a payment at Tessel Bank.
+- Tessel Bank's two bridge reads are open to every site (`*`), so other sites can [connect to it](CONNECT.md). They
+  return only synthetic data from the visitor's own demo session: what can be paid and the card payments, with no
+  balance and no names. A real bank would list its partners here too.
 - S2S calls (intent verification, transfer lookup) are authenticated backend-to-backend; no browser, no AI.
 
 ## Private balance
