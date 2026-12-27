@@ -43,3 +43,8 @@ describe("planPayment", () => {
     expect(() => planPayment(DEMO_GROUPS, "mario", { groupId: "rome", payableCents: 80.5, reserveCents: 0 })).toThrow();
   });
 });
+
+it("plans nothing for a member whose account does not pay in the demo", () => {
+  const plan = planPayment(DEMO_GROUPS, "jorge", { groupId: "flat", payableCents: 2321, reserveCents: 0 });
+  expect(plan).toMatchObject({ ok: false, reason: expect.stringContaining("Only Mario's") });
+});

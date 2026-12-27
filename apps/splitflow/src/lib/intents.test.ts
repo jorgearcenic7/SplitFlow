@@ -31,6 +31,7 @@ describe("group repository", () => {
   it("saves a valid expense and bumps the group version", async () => {
     const result = await addExpense(db, SESSION, "flat", {
       description: "Cleaning",
+      date: "2026-12-20",
       payerId: "jorge",
       amountCents: 1001,
       shares: [
@@ -55,7 +56,7 @@ describe("group repository", () => {
     ["a share for someone outside the group", { shares: [{ memberId: "mario", cents: 1000 }] }],
     ["a fractional amount", { amountCents: 10.5, shares: [{ memberId: "jorge", cents: 10.5 }] }],
   ])("refuses %s", async (_name, change) => {
-    const expense = { description: "Bad", payerId: "jorge", amountCents: 1000, shares: [{ memberId: "jorge", cents: 1000 }], ...change };
+    const expense = { description: "Bad", date: "2026-12-20", payerId: "jorge", amountCents: 1000, shares: [{ memberId: "jorge", cents: 1000 }], ...change };
     expect(await addExpense(db, SESSION, "flat", expense)).toMatchObject({ ok: false, code: "RULE_BROKEN" });
   });
 });

@@ -1,5 +1,5 @@
 import { assertCents, formatCents, suggestTransfers, type Cents, type MemberId } from "@splitflow/domain";
-import { groupBalances, memberName, type Group } from "./groups";
+import { BANK_PAYER, groupBalances, memberName, type Group } from "./groups";
 
 export interface Debt {
   groupId: string;
@@ -77,6 +77,10 @@ export function planPayment(
     .sort((a, b) => b.debtCents - a.debtCents)[0];
   if (!debt) {
     return { ok: false, reason: `You owe nothing in the group "${groupId}".` };
+  }
+
+  if (memberId !== BANK_PAYER) {
+    return { ok: false, reason: "Only Mario's Tessel Bank account pays in this demo. Open the Trip to Rome as Mario to try it." };
   }
 
   assertCents(payableCents);
