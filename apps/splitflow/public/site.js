@@ -98,6 +98,8 @@ async function start() {
       status.textContent = "Assistant connected to this page.";
       greet();
     }
+    document.querySelector("#agent-app").dataset.ready = "true";
+    dispatchEvent(new Event("splitflow:assistant-ready")); // The page sends what the visitor asked for meanwhile.
   } catch (error) {
     // The page keeps working without the assistant.
     status.textContent = "The assistant could not load. You can still use the page directly.";
