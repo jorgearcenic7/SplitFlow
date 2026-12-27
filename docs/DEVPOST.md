@@ -1,12 +1,10 @@
 # Devpost submission
 
-Draft texts to paste into Devpost, in English. They describe `main` as of 2026-12-27. Text marked **[needs PR #27]**
-is true only once that PR is merged and deployed: delete it or remove the mark before submitting.
+Draft texts to paste into Devpost, in English. They describe `main` as of 2026-12-27.
 
 ## Before pressing Submit
 
 - [ ] Rename the draft "Open Agentic Web Project" to **SplitFlow**.
-- [ ] Resolve every **[needs PR #27]** mark below.
 - [ ] Run `check_site.mjs` on both live URLs with a real key ([TESTING.md](TESTING.md#conformance)). Without one
       (`--scripted-only`), both passed on 2026-12-27.
 - [ ] Add the YouTube link (under 2 minutes, [script](DEMO_SCRIPT.md)) and at least one screenshot.
@@ -52,7 +50,7 @@ In the demo, Mario owes Jorge €120 for a trip to Rome. Mario has €80 in the 
 The assistant can also import OpenBank card payments as group expenses. Importing the same payment twice adds nothing.
 An activity page shows each step, who took it and who authorized it.
 
-**[needs PR #27]** You can try all of this without an AI key. The keyless demo uses scripted replies, labelled as such,
+You can try all of this without an AI key. The keyless demo uses scripted replies, labelled as such,
 while the agent networks, consent card and bank window run as usual. Add your own key to use a real model.
 
 ### How we built it
@@ -114,7 +112,7 @@ moved into code and into the bank's own window, the more freedom we could give t
 ## How to test (for judges)
 
 1. Open https://splitflow-tau.vercel.app/groups/rome in desktop Chrome and allow pop-ups. No account is needed.
-2. In **AI model settings**, paste your own provider key and select **Save and start**. **[needs PR #27]** Or skip this
+2. In **AI model settings**, paste your own provider key and select **Save and start**. Or skip this
    step to use the scripted demo.
 3. Select **Pay with OpenBank**, allow contact with OpenBank and confirm the plan.
 4. Select **Send to OpenBank**, open OpenBank's window and pay €50.00.
