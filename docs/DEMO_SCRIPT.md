@@ -28,6 +28,13 @@ Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo 
 | 10 | Back in SplitFlow, click **Verify payment**. "Paid through OpenBank: Mario paid Jorge €50.00", and the debt drops to €70.00. | "SplitFlow doesn't take the chat's word for it: its server asks the bank's server, and only then records the payment." |
 | 11 | Press **Reset demo**. | "Every judge gets their own fresh copy of the demo." |
 
+## Optional: import card payments
+
+Before shot 3, ask the assistant "Import my OpenBank card payments into the Trip to Rome." Allow the consent card;
+OpenBank's agent lists two synthetic card payments (taxi €54.00, supermarket €18.00). Say which to import and confirm
+each one in the page's dialog. Importing both makes Mario's debt €72.00 instead of €120.00, so the plan becomes
+"Pay Jorge €50.00 now and €22.00 later". Asking again returns "already imported" and adds nothing.
+
 ## If something goes wrong
 
 - "This payment intent has expired": plans last five minutes. Ask the assistant to plan again.

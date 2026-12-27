@@ -1,3 +1,4 @@
+import { recordReconcile } from "@/lib/activity";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { reconcileIntent } from "@/lib/reconcile";
 import { visitorDemo } from "@/lib/visitor";
@@ -13,6 +14,9 @@ export async function POST(request: Request, { params }: RouteContext<"/api/v1/s
   const { intentId } = await params;
   const { db, sessionId } = await visitorDemo();
   const result = await reconcileIntent(db, sessionId, intentId);
+  if (result.status !== "not_found") {
+    await recordReconcile(db, sessionId, intentId, result.status);
+  }
   switch (result.status) {
     case "not_found":
       return apiError("NOT_FOUND", "Unknown payment intent.");

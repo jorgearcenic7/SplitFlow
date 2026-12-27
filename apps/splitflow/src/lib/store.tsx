@@ -1,6 +1,6 @@
 "use client";
 
-import type { Cents, MemberId } from "@splitflow/domain";
+import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Group, NewExpense } from "./groups";
 import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
@@ -21,10 +21,21 @@ interface Store {
   reconcilePlan: () => Promise<"paid" | "unpaid">;
 }
 
+/** What the agent learns from an import: the group's state, or why nothing was imported. */
+type ImportOutcome =
+  | { ok: true; status: "imported" | "duplicate"; groupId: string; expense?: { description: string; amount: string; paidBy: MemberId } }
+  | { ok: false; reason: string };
+
 /** What public/site-actions.js reads: the same rules the page uses, for the agent. */
 interface AgentPage {
-  getState: () => { member: MemberId; debts: ReturnType<typeof debtsOf>; plan: PaymentPlan | null };
+  getState: () => {
+    member: MemberId;
+    groups: { id: string; name: string }[];
+    debts: ReturnType<typeof debtsOf>;
+    plan: PaymentPlan | null;
+  };
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
+  importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
 }
 
 declare global {
@@ -103,7 +114,12 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     window.splitflowPage = {
       getState: () => {
         const { groups, persona, plan } = latest.current;
-        return { member: persona, debts: debtsOf(groups ?? [], persona), plan };
+        return {
+          member: persona,
+          groups: (groups ?? []).map((g) => ({ id: g.id, name: g.name })),
+          debts: debtsOf(groups ?? [], persona),
+          plan,
+        };
       },
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
@@ -123,6 +139,32 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           setPlan(result);
         }
         return result;
+      },
+      importExpense: async ({ groupId, transactionId }) => {
+        try {
+          const { status, group } = await api<{ status: "imported" | "duplicate"; group: Group }>("imports", {
+            method: "POST",
+            body: JSON.stringify({ group_id: groupId, bank_tx_id: transactionId }),
+          });
+          const updateGroups = (current: Group[] | null) => current?.map((g) => (g.id === group.id ? group : g)) ?? null;
+          latest.current = { ...latest.current, groups: updateGroups(latest.current.groups) };
+          setGroups(updateGroups);
+          if (status === "duplicate") {
+            return { ok: true, status, groupId };
+          }
+          // An import changes the debts a plan was made from.
+          latest.current = { ...latest.current, plan: null };
+          setPlan(null);
+          const expense = group.expenses.find((e) => e.bankTxId === transactionId);
+          return {
+            ok: true,
+            status,
+            groupId,
+            expense: expense && { description: expense.description, amount: formatCents(expense.amountCents), paidBy: expense.payerId },
+          };
+        } catch (error) {
+          return { ok: false, reason: (error as Error).message };
+        }
       },
     };
     return () => {

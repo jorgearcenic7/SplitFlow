@@ -42,6 +42,19 @@ export const transfers = bank.table("transfers", {
   createdAt: createdAt(),
 });
 
+/** A synthetic card payment from the demo trip. History only: the seeded balance already includes it. */
+export const cardTransactions = bank.table("card_transactions", {
+  id: text().primaryKey(),
+  accountId: text()
+    .notNull()
+    .references(() => accounts.id, { onDelete: "cascade" }),
+  description: text().notNull(),
+  /** What the card paid, as a positive number of cents. */
+  amountCents: cents(),
+  currency: text().notNull().default("EUR"),
+  bookedAt: timestamp({ withTimezone: true }).notNull(),
+});
+
 /** One side of a transfer. The two entries of a transfer always sum to zero. */
 export const ledgerEntries = bank.table("ledger_entries", {
   seq: integer().primaryKey().generatedAlwaysAsIdentity(),

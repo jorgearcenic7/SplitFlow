@@ -37,8 +37,9 @@ visitor's browser on the visitor's own key, which goes straight to their provide
 | Tool | Effect | What it does |
 | --- | --- | --- |
 | `website_get_my_debts` | read | What the current persona owes per group, and the saved payment plan. |
+| `website_import_expense` | irreversible | Expenses agent. Calls `POST /imports` with a group id and an OpenBank `tx_…` id. SplitFlow's server reads payer and amount from OpenBank (S2S) and splits equally; a second import of the same transaction returns `duplicate`. |
 | `website_plan_payment` | irreversible | Calls `POST /settlement-plans`, which computes the payment with `payableNow` and saves it as a payment intent. Moves no money, but writes, so the page asks first. |
-| `openbank` (partner) | via OpenBank | Asks OpenBank's network for the balance, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in OpenBank's own window. |
+| `openbank` (partner) | via OpenBank | Asks OpenBank's network for the balance or the card payments to import, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in OpenBank's own window. |
 
 The assistant never passes an amount to the bank: it sends only the intent id, and OpenBank reads the amount,
 reserve and payee from SplitFlow's backend before it shows the window and again before it pays. A visitor message may call each partner once, so planning and
