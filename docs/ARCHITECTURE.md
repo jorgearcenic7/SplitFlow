@@ -25,7 +25,7 @@ SplitFlow and OpenBank are deployed on **separate origins**, so the runtime show
 | Layer | Choice |
 | --- | --- |
 | Monorepo | pnpm workspaces |
-| Frontend | Next.js App Router, React, TypeScript, Tailwind, Geist (font), Lucide (icons) |
+| Frontend | Next.js App Router, React, TypeScript, Tailwind, Schibsted Grotesk (font, self-hosted by `next/font`), Lucide (icons) |
 | Backend | Next.js Route Handlers on Node.js, Zod, controller → service → repository |
 | Data | PostgreSQL on Neon, Drizzle ORM |
 | Agents | Official runtime and `agentify-website` skill; `.hocon` → `build_network.mjs` |
@@ -108,6 +108,7 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /settlement-plans` | group_id, reserve_cents, snapshot_id → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |
 | SplitFlow | `GET /internal/intents/:id` | → immutable intent | OpenBank, S2S |
+| SplitFlow | `GET /agent-activity` | → the visitor's events: actor, step, outcome | Group page's agent log |
 | SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
 | OpenBank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
 | OpenBank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
