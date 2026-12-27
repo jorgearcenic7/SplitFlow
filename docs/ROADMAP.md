@@ -45,6 +45,9 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 | #25 | Mobile, loading and error states | P0 |
 | #26 | End-to-end test of the demo flow | P0 |
 | #27 | Demo without a key | P0 |
+| #29 | Security headers and stricter API checks on both sites | P0 |
+| #30 | Fewer database transactions on SplitFlow | P0 |
+| #31 | End-to-end test of the demo without a key | P0 |
 | #18, #19 | OpenReceipts and per-item split | P1, on hold until P0 is confirmed in production |
 
 ## Left before submitting
