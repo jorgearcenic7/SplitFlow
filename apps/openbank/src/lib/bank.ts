@@ -225,7 +225,7 @@ export class Bank {
     }
     // After the paid check: recording a payment changes the group too.
     if (intent.outdated) {
-      return { ok: false, code: "INTENT_OUTDATED", message: "The group's expenses changed after this plan. Ask SplitFlow for a new plan." };
+      return { ok: false, code: "INTENT_OUTDATED", message: "The group's debts changed after this plan, or there is a newer one. Ask SplitFlow for a new plan." };
     }
     if (from.balanceCents < amountCents) {
       return { ok: false, code: "INSUFFICIENT_FUNDS", message: "The balance does not cover this amount." };

@@ -54,6 +54,13 @@ const StoreContext = createContext<Store | null>(null);
 /** A state update that puts a group's new version in place of the old one. */
 const withGroup = (updated: Group) => (groups: Group[] | null) => groups?.map((g) => (g.id === updated.id ? updated : g)) ?? null;
 
+/** The groups with the payments the bank confirmed, unless the page already has a newer version. */
+const withPaidGroups = (groups: Group[] | null, paid: Group[]) =>
+  groups?.map((g) => paid.find((p) => p.id === g.id && p.version > g.version) ?? g) ?? null;
+
+/** A payment changes the debts the group's plan was made from. */
+const withoutPaidPlan = (plan: PaymentPlan | null, paid: Group[]) => (paid.some((g) => g.id === plan?.groupId) ? null : plan);
+
 /** Demo state: groups come from the SplitFlow API; the persona and plan live in the page. */
 export function StoreProvider({ children }: { children: ReactNode }) {
   const [groups, setGroups] = useState<Group[] | null>(null);
@@ -77,6 +84,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const setPersona = (id: MemberId) => {
     setPersonaState(id);
     setPlan(null);
+    void settlePaid();
   };
   const addExpense = async (groupId: string, expense: NewExpense) => {
     const { group } = await api<{ group: Group }>(`groups/${encodeURIComponent(groupId)}/expenses`, {
@@ -90,6 +98,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     setGroups(withGroup(group));
     setPlan(null);
+    void settlePaid();
   };
 
   const reconcilePlan = async () => {
@@ -105,6 +114,25 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return result.status;
   };
 
+  /**
+   * Settles payments the visitor made but never verified: the page forgets a plan when it reloads or the debts change,
+   * and the debt would stay as if nothing was paid. Returns the groups that changed. Never throws, because SplitFlow checks
+   * again before it plans.
+   */
+  const settlePaid = useCallback(async () => {
+    const { groups: paid } = await api<{ groups: Group[] }>("settlements/reconcile", { method: "POST" }).catch(() => ({ groups: [] }));
+    if (paid.length > 0) {
+      setGroups((groups) => withPaidGroups(groups, paid));
+      setPlan((plan) => withoutPaidPlan(plan, paid));
+    }
+    return paid;
+  }, []);
+
+  const loaded = groups !== null;
+  useEffect(() => {
+    if (loaded) void settlePaid();
+  }, [loaded, settlePaid]);
+
   // The agent runs outside React, so it reads the latest state through a ref.
   const latest = useRef({ groups, persona, plan });
   useEffect(() => {
@@ -117,6 +145,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     window.splitflowPage = {
       getState: async () => {
+        const paid = await settlePaid();
+        const { groups: known, plan } = latest.current;
+        latest.current = { ...latest.current, groups: withPaidGroups(known, paid), plan: withoutPaidPlan(plan, paid) };
         const groups = await loadedGroups();
         return agentState(groups, latest.current.persona, latest.current.plan);
       },
@@ -155,6 +186,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // An import changes the debts a plan was made from.
           latest.current = { ...latest.current, plan: null };
           setPlan(null);
+          void settlePaid();
           const expense = group.expenses.find((e) => e.bankTxId === transactionId);
           return {
             ok: true,
@@ -170,7 +202,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     return () => {
       delete window.splitflowPage;
     };
-  }, []);
+  }, [settlePaid]);
 
   return (
     <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, activity, setPersona, addExpense, reconcilePlan }}>
