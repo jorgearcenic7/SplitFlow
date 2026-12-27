@@ -73,7 +73,8 @@ action to a specialist that sees only the request text and gets no private conte
 Imports: OpenBank's front agent lists card payments through the bridge (read); the expenses agent imports the ones the
 visitor picks, by id only. SplitFlow's server reads payer, description and amount from OpenBank (S2S).
 
-Action effects: reads are `read`; anything that writes or moves money is `irreversible`.
+Action effects: reads are `read`; anything that saves data or moves money is `irreversible`. `write` only shows a draft on
+the page, which the visitor reviews before anything is saved.
 
 `/agent-activity` shows each visitor's timeline: tool calls and consent reported by `public/site.js` from the
 runtime's trace (names and outcomes only), plus what the server sees itself: the saved intent, OpenBank's S2S
@@ -117,8 +118,8 @@ Field names must match the official template at the pinned revision.
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
 | OpenBank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
 | OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
-| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents, `bank_tx_ref` | Bridge read, SplitFlow page |
-| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref, amount_cents → suggested match | OpenReceipts window |
+| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents | Bridge read, SplitFlow page |
+| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref → suggested match | OpenReceipts window |
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404
 not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unavailable.

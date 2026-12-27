@@ -40,4 +40,13 @@ describe("fetchReceipt", () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     await expect(fetchReceipt("rcp_rome-trattoria")).rejects.toThrow("OpenReceipts is not available right now.");
   });
+
+  it.each([
+    ["do not add up", 100, 200],
+    ["are not whole cents", 99.5, 99.5],
+  ])("refuses a receipt whose amounts %s", async (_case, line, total) => {
+    const lines = [{ line_id: "l1", description: "Ride", line_total_cents: line }];
+    vi.stubGlobal("fetch", async () => Response.json({ receipt: { receipt_id: "rcp_1", merchant: "Taxi", total_cents: total, lines } }));
+    await expect(fetchReceipt("rcp_1")).rejects.toThrow();
+  });
 });

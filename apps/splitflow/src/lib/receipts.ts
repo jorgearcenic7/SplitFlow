@@ -1,4 +1,4 @@
-import { formatCents, splitByItems, type Cents, type MemberId, type Share } from "@splitflow/domain";
+import { assertCents, formatCents, splitByItems, type Cents, type MemberId, type Share } from "@splitflow/domain";
 import { memberName, type Group, type NewExpense } from "./groups";
 
 /** OpenReceipts' origin. tools/set-origins.mjs replaces it with OPENRECEIPTS_ORIGIN on deploy. */
@@ -44,6 +44,12 @@ export async function fetchReceipt(receiptId: string): Promise<Receipt> {
     total_cents: number;
     lines: { line_id: string; description: string; line_total_cents: number }[];
   };
+  // The receipt is another site's data: check that it adds up before any split is worked out from it.
+  const amounts = r.lines.map((l) => l.line_total_cents);
+  [r.total_cents, ...amounts].forEach((cents) => assertCents(cents));
+  if (amounts.reduce((sum, cents) => sum + cents, 0) !== r.total_cents) {
+    throw new Error("The receipt's lines do not add up to its total.");
+  }
   return {
     receiptId: r.receipt_id,
     merchant: r.merchant,

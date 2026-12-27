@@ -2,7 +2,7 @@ import { demoReply, DemoRequest, type DemoReply } from "@/lib/demo-model";
 
 /**
  * The scripted model of the keyless demo, in the OpenAI chat completions format. Every site's
- * manifest names it as their mock router. It is public and stateless: it reads no cookies, stores
+ * manifest names it as its mock router. It is public and stateless: it reads no cookies, stores
  * nothing, calls no provider and refuses any request that carries a key.
  */
 
