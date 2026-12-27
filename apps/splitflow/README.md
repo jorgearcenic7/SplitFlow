@@ -37,7 +37,8 @@ Without a key it runs on the scripted demo model (`src/lib/demo-model.ts`), whic
 
 | Tool | Effect | What it does |
 | --- | --- | --- |
-| `website_get_my_debts` | read | What the current persona owes per group, and the saved payment plan. |
+| `website_get_my_debts` | read | What the current persona owes or is owed per group, and the saved payment plan with whether it expired. |
+| `website_get_group` | read | One group's expenses, shares, payments and positions, so the assistant can explain a debt. |
 | `website_import_expense` | irreversible | Expenses agent. Calls `POST /imports` with a group id and an OpenBank `tx_…` id. SplitFlow's server reads payer and amount from OpenBank (S2S) and splits equally; a second import of the same transaction returns `duplicate`. |
 | `website_plan_payment` | irreversible | Calls `POST /settlement-plans`, which computes the payment with `payableNow` and saves it as a payment intent. Moves no money, but writes, so the page asks first. |
 | `openbank` (partner) | via OpenBank | Asks OpenBank's network for the balance or the card payments to import, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in OpenBank's own window. |
