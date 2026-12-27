@@ -25,7 +25,7 @@ SplitFlow and OpenBank are deployed on **separate origins**, so the runtime show
 | Layer | Choice |
 | --- | --- |
 | Monorepo | pnpm workspaces |
-| Frontend | Next.js App Router, React, TypeScript, Tailwind |
+| Frontend | Next.js App Router, React, TypeScript, Tailwind, Geist (font), Lucide (icons) |
 | Backend | Next.js Route Handlers on Node.js, Zod, controller → service → repository |
 | Data | PostgreSQL on Neon, Drizzle ORM |
 | Agents | Official runtime and `agentify-website` skill; `.hocon` → `build_network.mjs` |

@@ -21,6 +21,7 @@ describe("planPayment", () => {
       ok: true,
       paymentCents: 5000,
       remainingCents: 7000,
+      bankBalanceCents: 8000,
       payToId: "jorge",
     });
   });

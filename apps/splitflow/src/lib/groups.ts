@@ -1,4 +1,4 @@
-import { computeBalances, splitEqually, type Balances, type Expense, type MemberId, type Payment } from "@splitflow/domain";
+import { computeBalances, splitEqually, type Balances, type Cents, type Expense, type MemberId, type Payment } from "@splitflow/domain";
 
 export interface Member {
   id: MemberId;
@@ -82,4 +82,11 @@ export function groupBalances(group: Group): Balances {
     group.expenses,
     group.payments,
   );
+}
+
+/** What the member is owed and what they owe, added up over their groups. */
+export function memberTotals(groups: readonly Group[], id: MemberId): { owedCents: Cents; oweCents: Cents } {
+  const balances = groups.map((group) => groupBalances(group).get(id) ?? 0);
+  const sum = (values: Cents[]) => values.reduce((total, value) => total + value, 0);
+  return { owedCents: sum(balances.filter((b) => b > 0)), oweCents: -sum(balances.filter((b) => b < 0)) || 0 };
 }

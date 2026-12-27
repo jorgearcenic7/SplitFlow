@@ -20,6 +20,7 @@ export interface PaymentQuote {
   paymentCents: Cents;
   remainingCents: Cents;
   reserveCents: Cents;
+  bankBalanceCents: Cents;
   summary: string;
 }
 
@@ -84,6 +85,7 @@ export function planPayment(
     paymentCents,
     remainingCents,
     reserveCents,
+    bankBalanceCents,
     summary: `Pay ${debt.payToName} ${formatCents(paymentCents)} now and ${formatCents(remainingCents)} later, keeping ${formatCents(reserveCents)} in the bank.`,
   };
 }
