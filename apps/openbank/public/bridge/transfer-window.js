@@ -2,6 +2,8 @@
 // visitor sees what will happen and confirms or cancels here, never in the partner's chat.
 import { TRANSFER_INPUT_SCHEMA, createTransfer, formatCents, getPaymentIntent } from "./bank-api.js";
 
+const BRAND = "OpenBank · synthetic demo data";
+
 export class TransferWindow {
   static definition(callers) {
     return {
@@ -18,6 +20,7 @@ export class TransferWindow {
 
   /** Loads the intent as OpenBank verified it with SplitFlow, then waits for the visitor. */
   static async start(args, context) {
+    TransferWindow.showLoading();
     const intent = await getPaymentIntent(args.intentId);
     if (!intent.ok) {
       return { ok: false, reason: `${intent.reason} Nothing was paid.` };
@@ -32,15 +35,22 @@ export class TransferWindow {
     return new Promise((resolve, reject) => TransferWindow.show(state, resolve, reject));
   }
 
+  /** What the visitor sees while OpenBank reads the intent, instead of a blank window. */
+  static showLoading() {
+    document.title = "OpenBank · Confirm payment";
+    document.head.append(
+      Object.assign(document.createElement("meta"), { name: "viewport", content: "width=device-width, initial-scale=1" }),
+      Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("./window.css", import.meta.url).href }),
+    );
+    const main = document.createElement("main");
+    const status = TransferWindow.el("p", "Checking the payment with SplitFlow… Nothing is paid yet.");
+    status.setAttribute("role", "status");
+    main.append(TransferWindow.el("p", BRAND, "brand"), status);
+    document.body.replaceChildren(main);
+  }
+
   static show(state, resolve, reject) {
     const { payment } = state;
-    document.title = "OpenBank · Confirm payment";
-    const sheet = Object.assign(document.createElement("link"), {
-      rel: "stylesheet",
-      href: new URL("./window.css", import.meta.url).href,
-    });
-    document.head.append(sheet);
-
     const main = document.createElement("main");
     const details = document.createElement("dl");
     for (const [label, value] of [
@@ -62,7 +72,7 @@ export class TransferWindow {
     actions.append(confirm, cancel);
     const heading = TransferWindow.el("h1", "Confirm this payment");
     main.append(
-      TransferWindow.el("p", "OpenBank · synthetic demo data", "brand"),
+      TransferWindow.el("p", BRAND, "brand"),
       heading,
       TransferWindow.el("p", `The assistant on ${state.caller} asked OpenBank for this payment. OpenBank checked the amount with SplitFlow. Nothing is paid until you confirm here.`),
       details,
@@ -83,6 +93,7 @@ export class TransferWindow {
       if (state.busy) return;
       state.busy = true;
       confirm.disabled = cancel.disabled = true;
+      confirm.textContent = "Paying…";
       try {
         const result = await createTransfer(payment.intentId, state.idempotencyKey);
         if (!result.ok) {
@@ -102,6 +113,7 @@ export class TransferWindow {
         // The outcome is unknown: let the runtime report it, and never retry blindly.
         error.textContent = "We could not confirm whether the payment was made. Check your OpenBank account before trying again.";
         error.hidden = false;
+        actions.remove();
         reject(failure);
       }
     });

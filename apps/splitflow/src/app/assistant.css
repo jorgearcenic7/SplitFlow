@@ -16,6 +16,7 @@
   --ns-panelbg: #ffffff;
   --ns-msgbg: #f6f8fa;
   --ns-muted: #59636e;
+  margin-top: 16px;
 }
 
 .assistant-panels {
@@ -80,4 +81,8 @@ body > dialog button { margin-right: 8px; }
 
 @media (max-width: 760px) {
   .assistant-panels { grid-template-columns: 1fr; }
+  /* Leave part of the page in view, so a phone can scroll past the chat. */
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(560px, 75dvh); }
+  /* iOS zooms the page when a field under 16px gets the focus. */
+  #agent-app :is(input, select, textarea) { font-size: 16px; }
 }
