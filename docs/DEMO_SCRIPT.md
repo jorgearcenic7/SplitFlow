@@ -24,7 +24,7 @@ Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo 
 | 5 | The assistant reports the €80 balance, read through Tessel Bank's bridge. | "Tessel Bank's agent reads the demo balance on Tessel Bank's own origin." |
 | 6 | "Save this payment plan?" shows €50.00 now, €70.00 later and €30.00 kept: click **Save plan**. Payment plan: "Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank." | "SplitFlow saves an immutable payment intent: €50 now keeps €30 in the bank. It expires in five minutes." |
 | 7 | Click **Send to Tessel Bank**. Tessel Bank's window opens with From, To, Amount €50.00, Balance after €30.00. | "Money only moves in the bank's own window. Tessel Bank checked this intent with SplitFlow's server, not with the chat." |
-| 8 | Click **Pay €50.00**. The window says "Paid" and closes. | "The visitor confirms in the bank. The transfer posts two ledger entries that sum to zero, exactly once." |
+| 8 | Click **Pay €50.00**. The window says "Jorge (demo) has been paid" for a moment and closes. | "The visitor confirms in the bank. The transfer posts two ledger entries that sum to zero, exactly once." |
 | 9 | Tessel Bank page: Mario €30.00, Jorge €300.00, the transfer in both statements. | "Two sites, two agents, one payment the visitor approved, and the reserve was respected." |
 | 10 | Back in SplitFlow, click **Verify payment**. "Paid through Tessel Bank: Mario paid Jorge €50.00", and the debt drops to €70.00. | "SplitFlow doesn't take the chat's word for it: its server asks the bank's server, and only then records the payment." |
 | 11 | Press **Reset demo**. | "Every judge gets their own fresh copy of the demo." |
