@@ -68,6 +68,8 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 - [ ] Final name and domains: live at `splitflow-tau.vercel.app` and `openbank-two.vercel.app`; final choice pending.
 - [x] Public demo without a key: scripted replies behind `base_url`, at no cost, instead of a paid model (#27).
 - [x] Interface redesign, light theme only (2026-12-27). Adds `geist` (OFL 1.1) and `lucide-react` (ISC) to the stack.
+- [x] SplitFlow identity (2026-12-27): split-coin logo, violet and gold palette, a landing page at `/` and an agent log
+      on each group. Replaces `geist` with Schibsted Grotesk (OFL 1.1), served from our own origin.
 - [ ] Press Submit on Devpost and rename "Open Agentic Web Project" to SplitFlow: pending.
 - [x] Pinned revision of the official repo: `3655714` (2026-12-25, #33), set in `tools/agentic-web.mjs`.
 - [ ] Stack confirmed by all three: pending.

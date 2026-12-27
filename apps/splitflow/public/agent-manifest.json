@@ -41,7 +41,7 @@
     "reason": "No public MCP facade."
   },
   "theme": {
-    "primary": "#101512"
+    "primary": "#22114f"
   },
   "linking": {
     "protocol": "nsdeploy-link/v1",

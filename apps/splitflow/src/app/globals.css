@@ -1,34 +1,52 @@
 @import "tailwindcss";
 
 @theme {
-  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-sans: var(--font-schibsted), system-ui, sans-serif;
 
-  --color-canvas: #f3f4f1;
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+
+  --color-canvas: #f3f2f7;
   --color-surface: #ffffff;
-  --color-sunken: #eceee9;
-  --color-line: #e1e4de;
-  --color-ink: #101512;
-  --color-muted: #59625c;
+  --color-sunken: #eceaf3;
+  --color-line: #ddd9e8;
+  --color-ink: #170b36;
+  --color-muted: #5c5574;
 
-  /* Money: green when you are owed, orange when you owe. They differ in lightness too, not only in hue. */
-  --color-owed: #0a7550;
-  --color-owed-soft: #ddf4e7;
-  --color-owe: #b0430d;
+  /* Violet is for actions. Gold is the money that moves now, on the plan and on the button that starts it. */
+  --color-brand: #5a2be2;
+  --color-gold: #f2c230;
 
-  /* The dark cards. */
-  --color-night-line: #2b332e;
-  --color-night-muted: #a9b3ad;
-  --color-mint: #5be3a1;
-  --color-mint-ink: #08301f;
-  --color-peach: #ffa873;
-  --color-peach-ink: #4a1c02;
+  /* The dark statement at the top of a page. */
+  --color-night: #22114f;
+  --color-night-line: #7c68be;
+  --color-night-muted: #cfc3f7;
 
-  --color-notice: #fff3dc;
-  --color-notice-line: #e8b765;
-  --color-notice-ink: #6b4100;
+  /* Balances: green when you are owed, rust when you owe. They differ in sign too, not only in hue. */
+  --color-owed: #0b7252;
+  --color-owed-soft: #def1ea;
+  --color-owe: #a3360f;
+
+  --color-notice: #fff6dc;
+  --color-notice-line: #e3bf4f;
+  --color-notice-ink: #5e4500;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }
 
 :focus-visible {
-  outline: 2px solid var(--color-owed);
+  outline: 2px solid var(--color-brand);
   outline-offset: 2px;
+}
+
+.bg-night :focus-visible {
+  outline-color: var(--color-gold);
 }

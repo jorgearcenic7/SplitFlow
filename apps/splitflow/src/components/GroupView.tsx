@@ -1,20 +1,20 @@
 "use client";
 
-import { formatCents } from "@splitflow/domain";
+import { formatCents, suggestTransfers } from "@splitflow/domain";
 import { Check, Plus } from "lucide-react";
 import { notFound } from "next/navigation";
 import { useState } from "react";
 import { AddExpenseDialog } from "@/components/AddExpenseDialog";
+import { AgentLog } from "@/components/AgentLog";
 import { askAssistant } from "@/components/Assistant";
-import { AvatarStack } from "@/components/Avatar";
 import { BalancesCard } from "@/components/BalancesCard";
 import { ExpensesCard } from "@/components/ExpensesCard";
-import { GroupCover } from "@/components/GroupCover";
 import { LoadState } from "@/components/LoadState";
 import { balanceLabel, BigAmount } from "@/components/Money";
 import { PlanCard } from "@/components/PlanCard";
-import { card, primaryButton, secondaryButton } from "@/components/styles";
-import { groupBalances, groupTotal, memberName, type Group } from "@/lib/groups";
+import { Statement } from "@/components/Statement";
+import { card, goldButton, nightButton } from "@/components/styles";
+import { groupBalances, groupTotal, memberName, memberPaid, memberShare, type Group } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 const DEMO_RESERVE_EUROS = 30;
@@ -47,26 +47,35 @@ export function GroupView({ groupId }: { groupId: string }) {
     }
   };
 
-  const mine = groupBalances(group).get(persona) ?? 0;
+  const balances = groupBalances(group);
+  const mine = balances.get(persona) ?? 0;
+  const [debt, ...otherDebts] = suggestTransfers(balances).filter((t) => t.fromId === persona);
+  const label = debt && otherDebts.length === 0 ? `You owe ${memberName(group, debt.toId)}` : balanceLabel(mine);
   const groupPlan = plan?.groupId === group.id ? plan : null;
 
   return (
     <div className="flex flex-col gap-5">
-      <section className="overflow-hidden rounded-3xl bg-surface">
-        <GroupCover groupId={group.id} className="h-28" />
-        <div className="flex flex-wrap items-end justify-between gap-5 p-5 sm:p-6">
-          <div className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
-              <h1 className="text-2xl font-semibold tracking-tight">{group.name}</h1>
-              <AvatarStack members={group.members} />
-              <p className="text-sm text-muted">{formatCents(groupTotal(group))} spent</p>
-            </div>
-            <div className="flex flex-col gap-2">
-              <p className="text-muted">{balanceLabel(mine)}</p>
-              <BigAmount cents={Math.abs(mine)} />
-            </div>
+      <Statement
+        figures={[
+          { label: "Group total", value: formatCents(groupTotal(group)) },
+          { label: "Your share", value: formatCents(memberShare(group, persona)) },
+          { label: "You paid", value: formatCents(memberPaid(group, persona)) },
+        ]}
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <h1 className="text-xl font-semibold">{group.name}</h1>
+          <p className="text-[15px] text-night-muted">{group.members.map((m) => m.name).join(", ")}</p>
+        </div>
+        <div className="flex flex-wrap items-end justify-between gap-5">
+          <div className="flex flex-col gap-2">
+            <p className="text-[17px] text-night-muted">{label}</p>
+            <BigAmount cents={Math.abs(mine)} />
           </div>
           <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
+            <button type="button" onClick={() => setAdding(true)} className={`${nightButton} grow`}>
+              <Plus aria-hidden="true" className="size-4.5" />
+              Add expense
+            </button>
             {mine < 0 && (
               <button
                 type="button"
@@ -75,18 +84,14 @@ export function GroupView({ groupId }: { groupId: string }) {
                     `Plan my payment for the group ${group.name} (id ${group.id}) with OpenBank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
                   )
                 }
-                className={`${primaryButton} grow`}
+                className={`${goldButton} grow`}
               >
                 Pay with OpenBank
               </button>
             )}
-            <button type="button" onClick={() => setAdding(true)} className={`${secondaryButton} grow`}>
-              <Plus aria-hidden="true" className="size-4.5" />
-              Add expense
-            </button>
           </div>
         </div>
-      </section>
+      </Statement>
 
       {message && (
         <p role={message.failed ? "alert" : "status"} className={`${card} ${message.failed ? "text-owe" : ""}`}>
@@ -94,20 +99,20 @@ export function GroupView({ groupId }: { groupId: string }) {
         </p>
       )}
 
-      <div className={`grid gap-5 ${groupPlan ? "@2xl:grid-cols-2" : ""}`}>
-        {groupPlan && (
-          <PlanCard
-            plan={groupPlan}
-            checking={checking}
-            onSend={() => askAssistant("Pay the planned payment with OpenBank.")}
-            onVerify={verifyPayment}
-          />
-        )}
-        <BalancesCard group={group} persona={persona} />
-      </div>
-
+      {groupPlan && (
+        <PlanCard
+          plan={groupPlan}
+          checking={checking}
+          onSend={() => askAssistant("Pay the planned payment with OpenBank.")}
+          onVerify={verifyPayment}
+        />
+      )}
       <PaymentsCard group={group} />
       <ExpensesCard group={group} persona={persona} />
+      <div className="flex flex-wrap items-start gap-5 *:min-w-0 *:flex-[1_1_20rem]">
+        <BalancesCard group={group} persona={persona} />
+        <AgentLog />
+      </div>
 
       {adding && (
         <AddExpenseDialog
@@ -127,7 +132,7 @@ function PaymentsCard({ group }: { group: Group }) {
   if (group.payments.length === 0) return null;
   return (
     <section className={card}>
-      <h2 className="mb-3 text-lg font-semibold">Paid through OpenBank</h2>
+      <h2 className="mb-3 text-xl font-bold">Paid through OpenBank</h2>
       <ul className="flex flex-col gap-3">
         {group.payments.map((p, index) => (
           <li key={index} className="flex items-center gap-3">
@@ -136,7 +141,7 @@ function PaymentsCard({ group }: { group: Group }) {
             </span>
             <span>
               {memberName(group, p.fromId)} paid {memberName(group, p.toId)}{" "}
-              <span className="font-semibold tabular-nums">{formatCents(p.cents)}</span>
+              <span className="font-bold">{formatCents(p.cents)}</span>
             </span>
           </li>
         ))}

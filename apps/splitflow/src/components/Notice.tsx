@@ -5,7 +5,7 @@ import { card } from "./styles";
 export function Notice({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <section className={`${card} flex flex-col items-start gap-3`}>
-      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
       <p className="text-muted">{text}</p>
       <div className="flex flex-wrap gap-2">{children}</div>
     </section>

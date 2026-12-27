@@ -1,13 +1,7 @@
+import { ActorIcon, describeActor } from "@/components/ActorIcon";
 import { card } from "@/components/styles";
-import { listActivity, type Actor } from "@/lib/activity";
+import { listActivity } from "@/lib/activity";
 import { visitorDemo } from "@/lib/visitor";
-
-const ACTORS: Record<Actor, { label: string; className: string }> = {
-  agent: { label: "AI", className: "bg-ink text-white" },
-  code: { label: "Code", className: "bg-sunken text-ink" },
-  person: { label: "You", className: "bg-notice text-notice-ink" },
-  bank: { label: "OpenBank", className: "bg-owed-soft text-owed" },
-};
 
 const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "medium", timeZone: "UTC" });
 
@@ -18,7 +12,7 @@ export default async function AgentActivityPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Agent activity</h1>
+        <h1 className="text-2xl font-bold tracking-tight">Agent activity</h1>
         <p className="mt-1 max-w-prose text-muted">
           Every step of your session: what was done, with which tool, and who authorized it. The AI never sets amounts:
           our code calculates them and OpenBank confirms every payment in its own window.
@@ -32,23 +26,26 @@ export default async function AgentActivityPage() {
       ) : (
         <ol className="flex flex-col gap-3">
           {events.map((event) => {
-            const actor = ACTORS[event.actor as Actor] ?? ACTORS.code;
+            const actor = describeActor(event);
             return (
               <li key={event.seq} className={card}>
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${actor.className}`}>{actor.label}</span>
-                  <span className="font-medium">{event.step}</span>
-                  <time dateTime={event.createdAt.toISOString()} className="ml-auto text-xs text-muted tabular-nums">
+                <div className="flex items-start gap-3.5">
+                  <ActorIcon actor={actor} />
+                  <div className="min-w-0 grow">
+                    <p className={`text-sm font-bold ${actor.color}`}>{actor.name}</p>
+                    <p className="font-semibold">{actor.action}</p>
+                  </div>
+                  <time dateTime={event.createdAt.toISOString()} className="shrink-0 text-sm text-muted">
                     {time.format(event.createdAt)} UTC
                   </time>
                 </div>
-                <dl className="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm sm:pl-12.5">
                   {event.tool && (
                     <>
                       <dt className="text-muted">Tool</dt>
                       <dd>
                         <code>{event.tool}</code>
-                        {event.effect && <span className="ml-2 text-xs text-muted">effect: {event.effect}</span>}
+                        {event.effect && <span className="ml-2 inline-block text-xs text-muted">effect: {event.effect}</span>}
                       </dd>
                     </>
                   )}

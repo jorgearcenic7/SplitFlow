@@ -1,28 +1,28 @@
 /* The runtime's chat, restyled. public/runtime/ is the official copy and is never edited, so everything here
    goes through its CSS variables and class names. */
 
-/* White text sits on --ns-primary (the visitor's messages, Send, and the chat form and settings buttons) and
+/* White text sits on --ns-primary (Send, and the chat form and settings buttons) and
    on --ns-accent (Send while a turn is steered), so both need at least 4.5:1 contrast with white.
    The manifest's theme.primary sets --ns-primary on the element itself, so it wins over the value here. */
 #agent-app {
   --ns-font: var(--font-sans);
   --ns-bg: var(--color-surface);
   --ns-fg: var(--color-ink);
-  --ns-primary: var(--color-ink);
-  --ns-accent: var(--color-owed);
+  --ns-primary: var(--color-night);
+  --ns-accent: var(--color-brand);
   --ns-border: var(--color-line);
   --ns-panelbg: var(--color-surface);
   --ns-msgbg: var(--color-sunken);
   --ns-muted: var(--color-muted);
-  --ns-radius: 20px;
+  --ns-radius: 10px;
 }
 
-/* Header: name and Developer on the first line, the model badge below. */
+/* Header: the model badge and Developer. The panel has its own heading, so the assistant's name stays out. */
 #agent-app .ns-header { flex-wrap: wrap; gap: 8px; padding: 0; border: 0; }
-#agent-app .ns-title { margin-right: auto; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; }
-#agent-app .ns-devtoggle { min-height: 36px; border: 0; border-radius: 999px; padding: 0 12px; font-size: 13px; }
-#agent-app .ns-llmbadge { order: 1; margin: 0; padding: 4px 10px; border: 0; border-radius: 999px; font-size: 12px; font-weight: 500; }
-#agent-app .ns-llmbadge.mock { background: var(--color-notice); color: var(--color-notice-ink); }
+#agent-app .ns-title { display: none; }
+#agent-app .ns-devtoggle { min-height: 36px; margin-left: auto; border: 0; border-radius: 10px; padding: 0 12px; font-size: 13px; }
+#agent-app .ns-llmbadge { order: -1; margin: 0; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 6px; font-size: 13px; font-weight: 600; }
+#agent-app .ns-llmbadge.mock { background: none; color: var(--color-muted); }
 
 /* The panel shows the agents above the chat and the settings below it. */
 #agent-app [data-ns-slot] { flex-shrink: 0; }
@@ -45,20 +45,27 @@
 #agent-app .ns-msgs { padding: 4px 0 12px; }
 /* Long links in a reply would run out of the bubble. "anywhere" would also let the consent card's buttons
    shrink and split their labels. */
-#agent-app .ns-msg { padding: 10px 14px; font-size: 15px; overflow-wrap: break-word; }
+#agent-app .ns-msg { padding: 10px 14px; font-size: 16px; overflow-wrap: break-word; }
+/* Messages read as a log: a round icon and a name, then the text. Consent cards, status lines and private notes
+   keep their own look. */
+#agent-app .ns-msg:not(.ns-consent, .ns-turn-status, .ns-private-note, .ns-linker, .ns-steering-message) { position: relative; flex: none; align-self: stretch; max-width: none; min-height: 38px; padding: 0 0 8px 50px; background: none; color: inherit; }
+#agent-app .ns-msg:not(.ns-consent, .ns-turn-status, .ns-private-note, .ns-linker, .ns-steering-message)::before { display: block; font-size: 14px; font-weight: 700; color: var(--color-muted); content: "SplitFlow agent"; }
+#agent-app .ns-msg:not(.ns-consent, .ns-turn-status, .ns-private-note, .ns-linker, .ns-steering-message)::after { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 36px; height: 36px; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-surface) url("/icons/mark.svg") center / 22px no-repeat; content: ""; }
+#agent-app .ns-msg.user:not(.ns-steering-message)::before { color: var(--color-brand); content: "You"; }
+#agent-app .ns-msg.user:not(.ns-steering-message)::after { border: 0; background: var(--color-brand) url("/icons/person.svg") center / 18px no-repeat; }
 #agent-app .ns-inputbar { flex-wrap: nowrap; padding: 0; border: 0; }
-#agent-app .ns-inputbar input { flex: 1 1 0; min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--color-sunken); font-size: 16px; }
-#agent-app .ns-inputbar button { min-height: 48px; padding: 0 16px; border-radius: 999px; font-size: 15px; white-space: nowrap; }
+#agent-app .ns-inputbar input { flex: 1 1 0; min-height: 48px; padding: 0 16px; border: 1px solid #8d86a5; border-radius: 10px; background: var(--color-surface); font-size: 16px; }
+#agent-app .ns-inputbar button { min-height: 48px; padding: 0 16px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
 #agent-app #ns-newchat { border: 0 !important; background: var(--color-sunken) !important; color: var(--color-ink) !important; font-weight: 500; }
 
 /* Consent card. The runtime's message rule hides the card's own background, and its Decline label then has
    too little contrast. */
-#agent-app .ns-consent { max-width: 100%; padding: 16px; border-color: var(--color-notice-line); background: var(--color-notice); }
+#agent-app .ns-consent { align-self: stretch; max-width: 100%; padding: 16px; border-color: var(--color-notice-line); background: var(--color-notice); }
 #agent-app .ns-consent-title { font-size: 16px; }
 #agent-app .ns-consent-sub { color: var(--color-notice-ink); font-family: inherit; }
 #agent-app .ns-consent-req { color: inherit; font-size: 14px; font-style: normal; }
 #agent-app .ns-consent-actions { flex-wrap: wrap; gap: 6px; }
-#agent-app .ns-consent-actions button { min-height: 44px; padding: 0 16px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+#agent-app .ns-consent-actions button { min-height: 44px; padding: 0 16px; border-radius: 10px; font-size: 14px; white-space: nowrap; }
 #agent-app .ns-consent-actions button.ghost { border: 0; color: var(--color-notice-ink); }
 #agent-app .ns-consent-done { color: var(--color-owed); }
 /* While a consent card waits, the status line above it already says "Contacting", though nothing has been
@@ -69,17 +76,17 @@
 #agent-app .ns-settings { border: 0; font-size: 13px; }
 #agent-app .ns-settings > summary { padding: 10px 0; font-weight: 500; }
 #agent-app .ns-settings-body { padding: 4px 0; }
-#agent-app .ns-settings-body :is(input:not([type="checkbox"]), select) { min-height: 44px; border-radius: 12px; font-size: 16px; }
-#agent-app .ns-settings-body button { min-height: 44px; border-radius: 999px; padding: 0 16px; font-weight: 600; }
-#agent-app .ns-key-help { border: 0; border-radius: 16px; background: var(--color-sunken); }
+#agent-app .ns-settings-body :is(input:not([type="checkbox"]), select) { min-height: 44px; border-radius: 10px; font-size: 16px; }
+#agent-app .ns-settings-body button { min-height: 44px; border-radius: 10px; padding: 0 16px; font-weight: 600; }
+#agent-app .ns-key-help { border: 0; border-radius: 10px; background: var(--color-sunken); }
 
 /* Forms the assistant shows in the chat. */
-#agent-app .ns-widget { border-top-width: 1px; border-radius: 20px; }
+#agent-app .ns-widget { border-top-width: 1px; border-radius: 14px; }
 #agent-app :is(.ns-w-btn, .ns-w-choice) { border-radius: 14px; }
 
 /* The runtime adds its confirmation dialogs to <body>, outside #agent-app, and sets their look inline. */
-body > dialog { margin: auto; border: 0 !important; border-radius: 24px !important; font-family: var(--font-sans) !important; color: var(--color-ink); }
-body > dialog::backdrop { background: rgb(16 21 18 / 0.5); }
-body > dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 600; }
-body > dialog button { min-height: 44px; margin: 12px 8px 0 0; padding: 0 20px; border-radius: 999px; background: var(--color-sunken); font-weight: 600; }
-body > dialog button:first-of-type { background: var(--color-ink); color: #fff; }
+body > dialog { margin: auto; border: 0 !important; border-radius: 14px !important; font-family: var(--font-sans) !important; color: var(--color-ink); }
+body > dialog::backdrop { background: rgb(23 11 54 / 0.5); }
+body > dialog h2 { margin: 0 0 12px; font-size: 20px; font-weight: 700; }
+body > dialog button { min-height: 44px; margin: 12px 8px 0 0; padding: 0 20px; border-radius: 10px; background: var(--color-sunken); font-weight: 600; }
+body > dialog button:first-of-type { background: var(--color-brand); color: #fff; }
