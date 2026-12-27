@@ -7,13 +7,7 @@ export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
   const bank = await getBank();
-  const accounts = await Promise.all(
-    (await bank.listAccounts()).map(async (account) => ({
-      ...account,
-      entries: await bank.listEntries(account.id),
-      cardPayments: await bank.listCardTransactions(account.id),
-    })),
-  );
+  const accounts = await bank.listStatements();
 
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-6 py-12">
