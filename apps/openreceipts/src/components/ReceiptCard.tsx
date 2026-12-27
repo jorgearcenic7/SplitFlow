@@ -3,7 +3,7 @@ import type { Receipt } from "@/lib/receipts";
 
 const dateTime = new Intl.DateTimeFormat("en-IE", { dateStyle: "medium", timeStyle: "short", timeZone: "Europe/Rome" });
 
-/** A receipt as printed: lines with quantities and totals, and the card payment. */
+/** A receipt as printed: lines with quantities and totals. */
 export function ReceiptCard({ receipt }: { receipt: Receipt }) {
   return (
     <article className="rounded-xl bg-white p-6 shadow-sm" aria-labelledby={`${receipt.receiptId}-title`}>
@@ -44,9 +44,6 @@ export function ReceiptCard({ receipt }: { receipt: Receipt }) {
           </tr>
         </tfoot>
       </table>
-      <p className="mt-3 text-sm text-slate-600">
-        Paid by card at {receipt.payment.bank}, reference <code>{receipt.payment.bankTxRef}</code>.
-      </p>
     </article>
   );
 }

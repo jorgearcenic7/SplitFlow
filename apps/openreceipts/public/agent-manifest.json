@@ -5,7 +5,7 @@
       "name": "openreceipts",
       "front_man": "openreceipts_assistant",
       "hocon": "./openreceipts.network.json",
-      "description": "Read synthetic itemized receipts line by line and save a suggested match with a bank payment, confirmed in OpenReceipts' own window.",
+      "description": "Read synthetic itemized receipts line by line and save a suggested match with an OpenBank card payment, confirmed in OpenReceipts' own window.",
       "tags": [
         "agentified-website",
         "receipts",
@@ -13,7 +13,7 @@
       ],
       "sample_queries": [
         "What is on receipt rcp_rome-trattoria?",
-        "Match receipt rcp_rome-trattoria with bank movement obk_card_7f3a21 of 97.50 euros.",
+        "Match receipt rcp_rome-supermarket with OpenBank card payment tx_...",
         "Can you scan a paper receipt?"
       ]
     }

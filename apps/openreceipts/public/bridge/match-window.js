@@ -1,6 +1,6 @@
 // The match a partner's assistant asks for. It runs in OpenReceipts' own window: the visitor
 // sees the receipt next to the bank movement and saves or cancels here, never in the partner's chat.
-import { MATCH_DESCRIPTION, MATCH_INPUT_SCHEMA, formatCents, getReceipt, saveMatch } from "./receipts-api.js";
+import { MATCH_DESCRIPTION, MATCH_INPUT_SCHEMA, getReceipt, saveMatch } from "./receipts-api.js";
 
 export class MatchWindow {
   static definition(callers) {
@@ -40,9 +40,8 @@ export class MatchWindow {
     for (const [label, value] of [
       ["Receipt", `${receipt.merchant} (${receipt.receiptId})`],
       ["Receipt total", receipt.total],
-      ["Printed reference", receipt.payment.bankTxRef],
-      ["Bank movement", movement.bankTxRef],
-      ["Movement amount", formatCents(movement.amountCents)],
+      ["Date", new Date(receipt.purchasedAt).toLocaleString("en-IE", { timeZone: "Europe/Rome" })],
+      ["OpenBank card payment", movement.bankTxId],
     ]) {
       details.append(el("dt", label), el("dd", value));
     }
@@ -57,7 +56,7 @@ export class MatchWindow {
     main.append(
       el("p", "OpenReceipts · synthetic demo data", "brand"),
       heading,
-      el("p", `The assistant on ${caller} suggests that this bank movement paid this receipt. OpenReceipts checks the reference and amount and saves it as a suggestion. It pays nothing and changes no balance.`),
+      el("p", `The assistant on ${caller} suggests that this OpenBank card payment paid this receipt. OpenReceipts reads the payment from OpenBank, checks its amount and date, and saves it as a suggestion. It pays nothing and changes no balance.`),
       details,
       error,
       actions,

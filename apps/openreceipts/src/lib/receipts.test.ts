@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { DEMO_RECEIPTS, findReceipt, matchConfidence } from "./receipts";
 
-const trattoria = findReceipt("rcp_rome-trattoria")!;
+const supermarket = findReceipt("rcp_rome-supermarket")!;
+// OpenBank's seeded card payment for the supermarket.
+const payment = { id: "tx_1", amountCents: 1800, bookedAt: new Date("2026-12-05T18:45:00Z") };
 
 describe("demo receipts", () => {
   it("have unique ids and line ids, and totals that add up in cents", () => {
@@ -9,23 +11,23 @@ describe("demo receipts", () => {
     for (const r of DEMO_RECEIPTS) {
       expect(new Set(r.lines.map((l) => l.lineId)).size).toBe(r.lines.length);
       expect(r.totalCents).toBe(r.lines.reduce((sum, l) => sum + l.lineTotalCents, 0));
-      expect(r.payment.amountCents).toBe(r.totalCents);
     }
-    expect(trattoria.totalCents).toBe(9750);
+    expect(findReceipt("rcp_rome-trattoria")?.totalCents).toBe(9750);
+    expect(findReceipt("rcp_rome-taxi")?.totalCents).toBe(5400);
+    expect(supermarket.totalCents).toBe(1800);
   });
 });
 
 describe("matchConfidence", () => {
-  it("is high when the reference and the amount match", () => {
-    expect(matchConfidence(trattoria, { bankTxRef: "obk_card_7f3a21", amountCents: 9750 })).toBe("high");
+  it("is high for the same amount on the same day in Rome", () => {
+    expect(matchConfidence(supermarket, payment)).toBe("high");
   });
 
-  it("is medium when only one of them matches", () => {
-    expect(matchConfidence(trattoria, { bankTxRef: "obk_card_other", amountCents: 9750 })).toBe("medium");
-    expect(matchConfidence(trattoria, { bankTxRef: "obk_card_7f3a21", amountCents: 9700 })).toBe("medium");
+  it("is medium for the same amount on another day", () => {
+    expect(matchConfidence(supermarket, { ...payment, bookedAt: new Date("2026-12-06T09:00:00Z") })).toBe("medium");
   });
 
-  it("is no match when neither matches", () => {
-    expect(matchConfidence(trattoria, { bankTxRef: "obk_card_other", amountCents: 100 })).toBeNull();
+  it("is no match for another amount", () => {
+    expect(matchConfidence(supermarket, { ...payment, amountCents: 1700 })).toBeNull();
   });
 });
