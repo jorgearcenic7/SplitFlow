@@ -6,8 +6,8 @@ import { TOUR_HREF } from "@/lib/tour";
 const STEPS: { icon: LucideIcon; who: string; title: string; text: string }[] = [
   { icon: Check, who: "You", title: "Ask to pay", text: "Say what you want to settle and how much to keep in the bank." },
   { icon: Check, who: "You", title: "Allow the contact", text: "SplitFlow asks before its agent talks to Tessel Bank's. Only the question is sent." },
-  { icon: Landmark, who: "Tessel Bank agent", title: "Reads the balance", text: "The bank's own agent answers, on the bank's own site." },
-  { icon: Equal, who: "SplitFlow code, not AI", title: "Works out the amount", text: "The smaller of what you owe and what is left above the balance you keep." },
+  { icon: Landmark, who: "Tessel Bank agent", title: "Keeps the balance private", text: "It answers only how much can be paid, never how much there is." },
+  { icon: Equal, who: "SplitFlow code, not AI", title: "Works out the amount", text: "The smaller of what you owe and what the bank says can be paid." },
   { icon: Landmark, who: "You, in Tessel Bank's window", title: "Confirm the payment", text: "Nothing is paid until you confirm there. Then SplitFlow checks with the bank and updates the debt." },
 ];
 

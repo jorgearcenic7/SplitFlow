@@ -56,7 +56,7 @@ export function tourStep({ group, persona, plan, planExpired, windowOffered, sce
   if (scene === "consent") {
     return plan
       ? { number: 4, title: "Allow the payment request", text: "Only the plan's id is sent. Tessel Bank reads the amount from SplitFlow's server, not from the chat.", target: ALLOW }
-      : { number: 2, title: "Let the two agents talk", text: "SplitFlow's agent wants to ask Tessel Bank's agent. The card shows the exact question. Press Allow.", target: ALLOW };
+      : { number: 2, title: "Let the two agents talk", text: "SplitFlow's agent wants to ask Tessel Bank's agent how much Mario can pay. The bank answers with that amount, never with the balance. Press Allow.", target: ALLOW };
   }
   if (scene === "busy") {
     if (!plan) return { number: 2, ...WORKING };

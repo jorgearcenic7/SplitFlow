@@ -1,6 +1,6 @@
 import { formatCents, type MemberId } from "@splitflow/domain";
 import type { Group } from "./groups";
-import { planPayment } from "./settlement";
+import { planPayment, type Payable } from "./settlement";
 
 /** What the visitor reads before an agent's action runs: the question, its figures and what happens next. */
 export interface ActionReview {
@@ -12,14 +12,17 @@ export interface ActionReview {
 
 /** An action of public/site-actions.js that asks first, with arguments the runtime has checked against its schema. */
 export type ReviewedAction =
-  | { action: "plan_payment"; arguments: { groupId: string; bankBalanceCents: number; reserveCents: number } }
+  | { action: "plan_payment"; arguments: { groupId: string } }
   | { action: "import_expense"; arguments: { groupId: string; transactionId: string } };
 
+/** Why a plan stops when the bank was not asked in the same message. */
+export const NOT_ASKED = { ok: false, reason: "Tessel Bank has not said how much can be paid. Ask it first." } as const;
+
 /** Words an action for the visitor, with amounts computed here. null for an action it does not know. */
-export function reviewAction(item: ReviewedAction, groups: readonly Group[], memberId: MemberId): ActionReview | null {
+export function reviewAction(item: ReviewedAction, groups: readonly Group[], memberId: MemberId, payable: Payable | null): ActionReview | null {
   switch (item.action) {
     case "plan_payment": {
-      const quote = planPayment(groups, memberId, item.arguments);
+      const quote = payable ? planPayment(groups, memberId, { ...item.arguments, ...payable }) : NOT_ASKED;
       if (!quote.ok) {
         return { title: "Check this payment plan?", figures: [], note: quote.reason, confirmLabel: "Check plan" };
       }
@@ -28,7 +31,7 @@ export function reviewAction(item: ReviewedAction, groups: readonly Group[], mem
         figures: [
           { label: `Pay ${quote.payToName} now`, value: formatCents(quote.paymentCents) },
           { label: "Pay later", value: formatCents(quote.remainingCents) },
-          { label: "You keep in the bank", value: formatCents(quote.bankBalanceCents - quote.paymentCents) },
+          { label: "You keep at least", value: formatCents(quote.reserveCents) },
         ],
         note: "No money moves yet. You confirm the payment in Tessel Bank's window.",
         confirmLabel: "Save plan",

@@ -4,7 +4,7 @@ import { planPayment, type PaymentPlan } from "./settlement";
 import { isTourDone, tourStep, type TourState } from "./tour";
 
 const rome = DEMO_GROUPS[0]!;
-const quote = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 });
+const quote = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", payableCents: 5000, reserveCents: 3000 });
 if (!quote.ok) throw new Error(quote.reason);
 const plan: PaymentPlan = { ...quote, intentId: "pi_1", expiresAt: "2026-12-27T15:05:00.000Z", bankRequest: "Pay SplitFlow payment intent pi_1." };
 

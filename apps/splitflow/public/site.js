@@ -100,7 +100,7 @@ async function start() {
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
     reportToolCalls(engine.trace);
-    guardPayments(engine, async () => (await window.splitflowPage?.getState())?.plan);
+    guardPayments(engine, async () => (await window.splitflowPage?.getState())?.plan, (payable) => window.splitflowPage?.setPayable(payable));
     addEventListener("pagehide", flushReports);
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {

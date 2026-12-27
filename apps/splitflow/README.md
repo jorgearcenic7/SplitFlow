@@ -9,7 +9,7 @@ stored in Postgres. The persona and the current plan live in the page.
 | --- | --- |
 | `GET /groups` | Groups with members and expenses. |
 | `POST /groups/:id/expenses` | Same-origin only. `description`, `payer_id`, `amount_cents`, `shares` (`member_id`, `cents`). Refuses with 422 unless the payer and shares are members and the shares add up to the amount. |
-| `POST /settlement-plans` | Same-origin only. `group_id`, `payer_id`, `bank_balance_cents`, `reserve_cents`. Computes the payment with `payableNow` and saves an immutable payment intent that expires in 5 minutes. Moves no money. |
+| `POST /settlement-plans` | Same-origin only. `group_id`, `payer_id`, `payable_cents`, `reserve_cents`. Pays the smaller of the debt and what Tessel Bank says can be paid, and saves an immutable payment intent that expires in 5 minutes. Moves no money. |
 | `GET /internal/intents/:id` | S2S only (`Authorization: Bearer $S2S_SECRET`): the intent Tessel Bank verifies before it pays. |
 
 Errors use `{ error: { code, message, request_id } }`.
@@ -40,8 +40,8 @@ Without a key it runs on the scripted demo model (`src/lib/demo-model.ts`), whic
 | `website_get_my_debts` | read | What the current persona owes or is owed per group, and the saved payment plan with whether it expired. |
 | `website_get_group` | read | One group's expenses, shares, payments and positions, so the assistant can explain a debt. |
 | `website_import_expense` | irreversible | Expenses agent. Calls `POST /imports` with a group id and a Tessel Bank `tx_…` id. SplitFlow's server reads payer and amount from Tessel Bank (S2S) and splits equally; a second import of the same transaction returns `duplicate`. |
-| `website_plan_payment` | irreversible | Calls `POST /settlement-plans`, which computes the payment with `payableNow` and saves it as a payment intent. Moves no money, but writes, so the page asks first. |
-| `tesselbank` (partner) | via Tessel Bank | Asks Tessel Bank's network for the balance or the card payments to import, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in Tessel Bank's own window. |
+| `website_plan_payment` | irreversible | Calls `POST /settlement-plans`, which computes the payment and saves it as a payment intent. Takes only the group id: `public/payment-guard.js` reads the amount and the reserve from Tessel Bank's own answer in the same message. Moves no money, but writes, so the page asks first. |
+| `tesselbank` (partner) | via Tessel Bank | Asks Tessel Bank's network how much of the debt can be paid, or for the card payments to import, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in Tessel Bank's own window. |
 
 The assistant never passes an amount to the bank: it sends only the intent id, and Tessel Bank reads the amount,
 reserve and payee from SplitFlow's backend before it shows the window and again before it pays. A visitor message may call each partner once, so planning and

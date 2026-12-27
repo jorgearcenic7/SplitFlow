@@ -20,9 +20,8 @@ export function PlanCard({
 }) {
   const rows = [
     { label: `You owe ${plan.payToName}`, cents: plan.debtCents },
-    { label: "Tessel Bank balance", cents: plan.bankBalanceCents },
     { label: "You asked to keep", cents: plan.reserveCents },
-    { label: "You can pay now", cents: plan.paymentCents, result: true },
+    { label: "Tessel Bank says you can pay now", cents: plan.paymentCents, result: true },
   ];
 
   return (
@@ -50,7 +49,7 @@ export function PlanCard({
             {checking ? "Checking…" : "Verify payment"}
           </button>
         </div>
-        <p className="mt-3 text-sm text-muted">Nothing is paid until you confirm in Tessel Bank&apos;s window.</p>
+        <p className="mt-3 text-sm text-muted">Tessel Bank did not share your balance, only this amount. Nothing is paid until you confirm in its window.</p>
       </div>
     </section>
   );

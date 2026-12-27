@@ -1,13 +1,13 @@
 "use client";
 
-import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
+import { formatCents, type MemberId } from "@splitflow/domain";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useActivityLog, type ActivityLog } from "./activity-log";
 import { api } from "./api";
-import { reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
+import { NOT_ASKED, reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
 import { agentPlan, agentState, groupReport, type AgentPlan, type AgentState, type GroupReport } from "./agent-view";
 import type { Group, NewExpense } from "./groups";
-import type { PaymentPlan, PlanResult } from "./settlement";
+import type { Payable, PaymentPlan, PlanResult } from "./settlement";
 
 interface Store {
   /** null while the groups load. */
@@ -38,7 +38,9 @@ type ImportOutcome =
 interface AgentPage {
   getState: () => Promise<AgentState>;
   getGroup: (args: { groupId: string }) => Promise<GroupReport>;
-  planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<AgentPlan | { ok: false; reason: string }>;
+  /** What Tessel Bank answered in this message, from public/payment-guard.js. */
+  setPayable: (payable: Payable | null) => void;
+  planPayment: (args: { groupId: string }) => Promise<AgentPlan | { ok: false; reason: string }>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
   reviewAction: (item: ReviewedAction) => Promise<ActionReview | null>;
 }
@@ -111,6 +113,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     latest.current = { groups, persona, plan };
   }, [groups, persona, plan]);
 
+  const payable = useRef<Payable | null>(null);
+
   useEffect(() => {
     // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
     const loadedGroups = async () => latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups;
@@ -121,14 +125,19 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         return agentState(groups, latest.current.persona, latest.current.plan);
       },
       getGroup: async ({ groupId }) => groupReport(await loadedGroups(), latest.current.persona, groupId),
-      reviewAction: async (item) => reviewAction(item, await loadedGroups(), latest.current.persona),
-      planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
+      reviewAction: async (item) => reviewAction(item, await loadedGroups(), latest.current.persona, payable.current),
+      setPayable: (answer) => {
+        payable.current = answer;
+      },
+      planPayment: async ({ groupId }) => {
+        if (!payable.current) return NOT_ASKED;
+        const { payableCents, reserveCents } = payable.current;
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
           method: "POST",
           body: JSON.stringify({
             group_id: groupId,
             payer_id: latest.current.persona,
-            bank_balance_cents: bankBalanceCents,
+            payable_cents: payableCents,
             reserve_cents: reserveCents,
           }),
         }).then(

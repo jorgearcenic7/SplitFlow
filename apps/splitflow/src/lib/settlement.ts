@@ -1,4 +1,4 @@
-import { formatCents, payableNow, suggestTransfers, type Cents, type MemberId } from "@splitflow/domain";
+import { assertCents, formatCents, suggestTransfers, type Cents, type MemberId } from "@splitflow/domain";
 import { groupBalances, memberName, type Group } from "./groups";
 
 export interface Debt {
@@ -20,8 +20,13 @@ export interface PaymentQuote {
   paymentCents: Cents;
   remainingCents: Cents;
   reserveCents: Cents;
-  bankBalanceCents: Cents;
   summary: string;
+}
+
+/** Tessel Bank's answer to how much can be paid while keeping the reserve. It never gives the balance. */
+export interface Payable {
+  payableCents: Cents;
+  reserveCents: Cents;
 }
 
 /** A saved quote: Tessel Bank pays it by intent id and reads the amounts from SplitFlow, not from the request. */
@@ -59,13 +64,13 @@ export function debtsOf(groups: readonly Group[], memberId: MemberId): Debt[] {
 }
 
 /**
- * Plans how much of the member's largest debt in a group to pay now without the bank balance
- * dropping below the reserve. The amount comes from payableNow, never from the assistant.
+ * Plans how much of the member's largest debt in a group to pay now: what Tessel Bank says can be paid
+ * while keeping the reserve, and never more than the debt.
  */
 export function planPayment(
   groups: readonly Group[],
   memberId: MemberId,
-  { groupId, bankBalanceCents, reserveCents }: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents },
+  { groupId, payableCents, reserveCents }: { groupId: string } & Payable,
 ): QuoteResult {
   const debt = debtsOf(groups, memberId)
     .filter((d) => d.groupId === groupId)
@@ -74,11 +79,13 @@ export function planPayment(
     return { ok: false, reason: `You owe nothing in the group "${groupId}".` };
   }
 
-  const paymentCents = payableNow(debt.debtCents, bankBalanceCents, reserveCents);
+  assertCents(payableCents);
+  assertCents(reserveCents);
+  const paymentCents = Math.min(debt.debtCents, payableCents);
   if (paymentCents === 0) {
     return {
       ok: false,
-      reason: `Your bank balance of ${formatCents(bankBalanceCents)} does not leave anything above the ${formatCents(reserveCents)} reserve, so nothing can be paid now.`,
+      reason: `Tessel Bank says nothing can be paid now while keeping ${formatCents(reserveCents)}.`,
     };
   }
 
@@ -92,7 +99,6 @@ export function planPayment(
     paymentCents,
     remainingCents,
     reserveCents,
-    bankBalanceCents,
     summary: `Pay ${debt.payToName} ${formatCents(paymentCents)} now and ${formatCents(remainingCents)} later, keeping ${formatCents(reserveCents)} in the bank.`,
   };
 }
