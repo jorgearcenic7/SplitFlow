@@ -17,7 +17,7 @@ Draft texts to paste into Devpost, in English. They describe `main` as of 2026-1
 | Name | SplitFlow |
 | Tagline | Split shared expenses, then let your agent settle up with your bank's agent, without going below the balance you want to keep. |
 | Agentic website URL | https://splitflow-tau.vercel.app |
-| Partner site | https://openbank-two.vercel.app |
+| Partner site | https://tessel-bank.vercel.app |
 | Repository | https://github.com/jorgearcenic7/SplitFlow |
 | Video | _Pending_ |
 | Built with | agentic-web runtime, Neuro SAN agent networks (HOCON), TypeScript, Next.js, React, Tailwind CSS, PostgreSQL (Neon), Drizzle ORM, Zod, Vitest, Vercel |
