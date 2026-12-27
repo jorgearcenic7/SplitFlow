@@ -8,13 +8,15 @@ test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ pa
   const modelRequests = await scriptModel(context);
   const sent = recordRequests(context);
 
-  await page.goto("/dashboard");
-  await page.getByRole("link", { name: /Trip to Rome/ }).click();
+  await page.goto("/");
+  await page.getByRole("main").getByRole("link", { name: "Open the demo" }).click();
   await expect(debt(page)).toContainText("€120.00");
   await connectAssistant(page);
 
   await planPayment(page);
   await expect(page.getByText("Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank.").first()).toBeVisible();
+  const log = page.getByRole("region", { name: "Agent log" });
+  await expect(log).toContainText("OpenBank agentRead the bank balance");
 
   const bankWindow = await openBankWindow(page);
   expect(new URL(bankWindow.url()).origin).toBe(OPENBANK);
