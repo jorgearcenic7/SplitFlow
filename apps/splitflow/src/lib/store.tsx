@@ -197,6 +197,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         if (result.ok) {
           latest.current = { ...latest.current, plan: result };
           setPlan(result);
+          // The new plan changes what is left to spread.
+          setSchedule(null);
         }
         return result;
       },
@@ -218,9 +220,10 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           if (status === "duplicate") {
             return { ok: true, status, groupId };
           }
-          // An import changes the debts a plan was made from.
+          // An import changes the debts a plan and its instalments were made from.
           latest.current = { ...latest.current, plan: null };
           setPlan(null);
+          setSchedule(null);
           const expense = group.expenses.find((e) => e.bankTxId === transactionId);
           return {
             ok: true,

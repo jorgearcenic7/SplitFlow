@@ -40,10 +40,17 @@ test("SplitFlow's assistant shows a receipt split as a draft, and the visitor ad
 
 test("SplitFlow proposes instalments for what is left after today's payment", async ({ page }) => {
   await openDemo(page, "/groups/rome");
-  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
-  await page.getByRole("button", { name: "Allow", exact: true }).click();
-  await page.getByRole("button", { name: "Confirm actions" }).click();
+  const plan = async () => {
+    await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+    await page.getByRole("button", { name: "Allow", exact: true }).click();
+    await page.getByRole("button", { name: "Confirm actions" }).click();
+  };
+  await plan();
   await page.getByRole("button", { name: "Spread the rest" }).click();
   await expect(page.getByText("Proposed instalments")).toBeVisible();
   await expect(scripted(page).last()).toContainText("€70.00 left after today's payment in 2 instalments: €35.00");
+
+  // A new plan changes what is left, so the old proposal goes.
+  await plan();
+  await expect(page.getByText("Proposed instalments")).toBeHidden();
 });
