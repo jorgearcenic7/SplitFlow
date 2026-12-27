@@ -7,7 +7,7 @@
 | Domain | Vitest | `packages/domain`: splits, remainders, balances, settlement plan |
 | API | Vitest | Route handlers against a test database: idempotency, versions, errors |
 | E2E | Playwright | Both sites on separate origins: demo flow, consent, bank window |
-| Conformance | `check_site.mjs` | Public URL of each site, blocking in CI |
+| Conformance | `check_site.mjs` | Both local sites in CI (blocking); by hand on each public URL |
 
 ## Required cases
 
@@ -19,6 +19,20 @@
 - **Imports:** the same bank transaction twice → `duplicate`.
 - **Model:** tool calls have valid arguments; injected receipt text is ignored; amounts in replies match the API.
 - **UI:** keyboard, loading and error states, mobile.
+
+## E2E
+
+`e2e/` runs [DEMO_SCRIPT.md](DEMO_SCRIPT.md) in Chrome against production builds of both sites, then `check_site.mjs` on
+each one. It needs Google Chrome and no AI key: `e2e/scripted-model.ts` answers the model requests.
+
+```sh
+pnpm agents:fetch
+pnpm build
+pnpm e2e
+pnpm e2e --trace on   # to debug a failure
+```
+
+It uses sites already running on ports 3000 and 3001, or starts them itself.
 
 ## Conformance
 

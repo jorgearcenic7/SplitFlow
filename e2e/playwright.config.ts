@@ -1,0 +1,26 @@
+import { defineConfig } from "@playwright/test";
+
+/** The local origins the committed agent files name. Two hosts, so the sites are cross-site as in production. */
+export const SPLITFLOW = "http://localhost:3000";
+export const OPENBANK = "http://127.0.0.1:3001";
+
+const site = (app: string, url: string) => ({
+  command: "pnpm start",
+  cwd: `../apps/${app}`,
+  url: `${url}/api/health`,
+  reuseExistingServer: !process.env.CI,
+});
+
+export default defineConfig({
+  testDir: ".",
+  // Each test is a new visitor with their own copy of the demo, so they can run at once.
+  fullyParallel: true,
+  forbidOnly: !!process.env.CI,
+  reporter: "list",
+  use: {
+    baseURL: SPLITFLOW,
+    // The Chrome already on the machine, the same one check_site.mjs uses: nothing to download.
+    channel: "chrome",
+  },
+  webServer: [site("splitflow", SPLITFLOW), site("openbank", OPENBANK)],
+});
