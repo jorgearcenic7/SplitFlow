@@ -107,6 +107,21 @@ test("the plan can be sent as soon as the assistant finishes it, however slow th
   await expect(bankWindow.getByRole("button", { name: "Pay €50.00" })).toBeVisible();
 });
 
+test("a payment asked for before the assistant loads is sent once it is ready", async ({ page }) => {
+  let load = () => {};
+  const held = new Promise<void>((resolve) => (load = resolve));
+  await page.route("**/site.js", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("/groups/rome", { waitUntil: "commit" });
+  await page.getByRole("button", { name: "Pay with Tessel Bank" }).click();
+  await expect(page.locator("#assistant-status")).toContainText("Your request will be sent as soon as it is ready.");
+
+  load();
+  await expect(page.getByRole("button", { name: "Allow", exact: true })).toHaveCount(1);
+});
+
 test("cancelling the plan saves nothing", async ({ page }) => {
   await page.goto("/groups/rome");
   await expect(page.locator("#assistant-status")).toContainText("Demo mode");

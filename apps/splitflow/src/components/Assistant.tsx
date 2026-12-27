@@ -64,12 +64,37 @@ function onBusyChange(notify: () => void) {
 
 export const useAssistantBusy = () => useSyncExternalStore(onBusyChange, isAssistantBusy, () => false);
 
+/** Set by public/site.js once the assistant can take messages. */
+const isAssistantReady = () => document.querySelector("#agent-app[data-ready]") !== null;
+const READY_EVENT = "splitflow:assistant-ready";
+
+let waiting: string | undefined;
+
+/** Keeps the last request made while the assistant loads, and sends it as soon as it can take it. */
+function askWhenReady(text: string) {
+  if (waiting === undefined) {
+    addEventListener(
+      READY_EVENT,
+      () => {
+        const request = waiting;
+        waiting = undefined;
+        if (request !== undefined) askAssistant(request);
+      },
+      { once: true },
+    );
+  }
+  waiting = text;
+  const status = document.getElementById("assistant-status");
+  if (status) status.textContent = "Starting the assistant. Your request will be sent as soon as it is ready.";
+}
+
 /**
  * Sends a message to the assistant as if the visitor typed it. While a turn runs it only shows the chat: the runtime
  * would add the message to that turn, which has already used its one call to Tessel Bank.
  */
 export function askAssistant(text: string) {
   document.getElementById("assistant")?.scrollIntoView({ behavior: "smooth" });
+  if (!isAssistantReady()) return askWhenReady(text);
   if (isAssistantBusy()) return;
   const input = document.querySelector<HTMLInputElement>("#ns-input");
   const send = document.querySelector<HTMLButtonElement>("#ns-send");
