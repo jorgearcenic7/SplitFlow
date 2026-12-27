@@ -6,7 +6,7 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 - The visitor's model key stays in the browser and goes only to the router they chose. It never reaches our servers,
   URLs, manifests, networks, prompts, action arguments, traces or partner requests. **Breaking this disqualifies.**
-- Our own secrets (S2S secret, database URL) live only in server environment variables.
+- Our own keys (default router, S2S secrets, database) live only in server environment variables, with usage limits.
 - No secrets in `public/`, in client bundles or in the repo. The conformance check scans public files (F1).
 
 ## Sessions
