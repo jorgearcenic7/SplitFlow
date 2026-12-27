@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
 import type { ReactNode } from "react";
+import { preload, preloadModule } from "react-dom";
+import { RUNTIME_MODULES } from "../../../../tools/runtime-modules";
 import { Assistant } from "@/components/Assistant";
 import { Header } from "@/components/Header";
 import { BottomNav } from "@/components/Nav";
@@ -19,6 +21,10 @@ const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schi
 const OPENBANK_ORIGIN = process.env.OPENBANK_ORIGIN ?? "http://127.0.0.1:3001";
 
 export default function RootLayout({ children }: { children: ReactNode }) {
+  // Both start after React does (store.tsx, Assistant.tsx), so fetch them while the page loads.
+  preload("/api/v1/groups", { as: "fetch", crossOrigin: "anonymous" });
+  ["/site.js", "/site-actions.js", ...RUNTIME_MODULES.map((file) => `/runtime/${file}`)].forEach((href) => preloadModule(href, { as: "script" }));
+
   return (
     <html lang="en" className={schibsted.variable}>
       <body className="min-h-screen bg-canvas font-sans text-ink antialiased">

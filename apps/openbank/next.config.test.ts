@@ -25,6 +25,10 @@ describe("response headers", () => {
     expect((await headersOf("/api/v1/transfers")).has("access-control-allow-origin")).toBe(false);
   });
 
+  it("lets the browser reuse the runtime between page loads", async () => {
+    expect((await headersOf("/runtime/index.js")).get("cache-control")).toBe("public, max-age=600");
+  });
+
   it("keeps the sandbox worker offline", async () => {
     expect((await headersOf("/runtime/sandbox-worker.js")).get("content-security-policy")).toContain("connect-src 'none'");
   });
