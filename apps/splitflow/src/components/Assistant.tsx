@@ -1,7 +1,7 @@
 "use client";
 
 import { Landmark } from "lucide-react";
-import { memo, useEffect } from "react";
+import { memo, useEffect, useSyncExternalStore } from "react";
 import { Mark } from "./Logo";
 
 const SCRIPT_ID = "splitflow-assistant";
@@ -53,9 +53,24 @@ export const Assistant = memo(function Assistant() {
   );
 });
 
-/** Sends a message to the assistant as if the visitor typed it. */
+/** The runtime marks its input bar while a turn runs, consent cards and confirmations included. */
+const isAssistantBusy = () => document.querySelector('#agent-app [data-turn-active="true"]') !== null;
+
+function onBusyChange(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { subtree: true, attributeFilter: ["data-turn-active"] });
+  return () => observer.disconnect();
+}
+
+export const useAssistantBusy = () => useSyncExternalStore(onBusyChange, isAssistantBusy, () => false);
+
+/**
+ * Sends a message to the assistant as if the visitor typed it. While a turn runs it only shows the chat: the runtime
+ * would add the message to that turn, which has already used its one call to OpenBank.
+ */
 export function askAssistant(text: string) {
   document.getElementById("assistant")?.scrollIntoView({ behavior: "smooth" });
+  if (isAssistantBusy()) return;
   const input = document.querySelector<HTMLInputElement>("#ns-input");
   const send = document.querySelector<HTMLButtonElement>("#ns-send");
   if (!input || !send) return;
