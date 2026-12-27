@@ -66,7 +66,7 @@ export const expenseShares = splitflow.table(
   (t) => [primaryKey({ columns: [t.expenseId, t.memberId] })],
 );
 
-/** What a plan asks the bank to pay. Immutable: never updated, only read by OpenBank (S2S). */
+/** What a plan asks the bank to pay. Immutable: never updated, only read by Tessel Bank (S2S). */
 export const paymentIntents = splitflow.table("payment_intents", {
   id: text().primaryKey(),
   groupId: text()
@@ -95,7 +95,7 @@ export const settlements = splitflow.table("settlements", {
   fromId: text().notNull(),
   toId: text().notNull(),
   amountCents: cents(),
-  /** OpenBank's transfer id. */
+  /** Tessel Bank's transfer id. */
   transferRef: text().notNull().unique(),
   createdAt: createdAt(),
 });
@@ -135,7 +135,7 @@ export const bankImports = splitflow.table(
       .notNull()
       .references(() => demoSessions.id, { onDelete: "cascade" }),
     provider: text().notNull(),
-    /** The bank's transaction id, such as OpenBank's tx_... */
+    /** The bank's transaction id, such as Tessel Bank's tx_... */
     externalTxId: text().notNull(),
     expenseId: text()
       .notNull()

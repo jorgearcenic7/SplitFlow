@@ -21,7 +21,7 @@ export default function AgentActivityPage() {
         <h1 className="text-2xl font-bold tracking-tight">Agent activity</h1>
         <p className="mt-1 max-w-prose text-muted">
           Every step of your session: what was done, with which tool, and who authorized it. The AI never sets amounts:
-          our code calculates them and OpenBank confirms every payment in its own window.
+          our code calculates them and Tessel Bank confirms every payment in its own window.
         </p>
       </div>
 

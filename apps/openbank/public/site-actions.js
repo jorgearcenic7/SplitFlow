@@ -1,6 +1,6 @@
-// Registers OpenBank's page actions with the agent runtime ("actions.module" in the
-// manifest). Here the visitor is on OpenBank itself and confirms a transfer in the
-// runtime's dialog; partners get transfers only through the bridge, in OpenBank's window.
+// Registers Tessel Bank's page actions with the agent runtime ("actions.module" in the
+// manifest). Here the visitor is on Tessel Bank itself and confirms a transfer in the
+// runtime's dialog; partners get transfers only through the bridge, in Tessel Bank's window.
 import { balanceAction, pageTransferAction, transactionsAction } from "./bridge/bank-api.js";
 
 export function registerActions(actions) {

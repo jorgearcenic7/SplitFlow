@@ -22,7 +22,7 @@ export function PlanCard({
 }) {
   const rows = [
     { label: `You owe ${plan.payToName}`, cents: plan.debtCents },
-    { label: "OpenBank balance", cents: plan.bankBalanceCents },
+    { label: "Tessel Bank balance", cents: plan.bankBalanceCents },
     { label: "You asked to keep", cents: plan.reserveCents },
     { label: "You can pay now", cents: plan.paymentCents, result: true },
   ];
@@ -45,14 +45,14 @@ export function PlanCard({
         </dl>
         <div className="mt-2 flex flex-wrap gap-2.5">
           <button type="button" onClick={onSend} disabled={assistantBusy} className={`${primaryButton} grow sm:grow-0`}>
-            {assistantBusy ? "Assistant is working…" : "Send to OpenBank"}
+            {assistantBusy ? "Assistant is working…" : "Send to Tessel Bank"}
             {!assistantBusy && <ArrowUpRight aria-hidden="true" className="size-4.5" />}
           </button>
           <button type="button" onClick={onVerify} disabled={checking} className={`${secondaryButton} grow sm:grow-0`}>
             {checking ? "Checking…" : "Verify payment"}
           </button>
         </div>
-        <p className="mt-3 text-sm text-muted">Nothing is paid until you confirm in OpenBank&apos;s window.</p>
+        <p className="mt-3 text-sm text-muted">Nothing is paid until you confirm in Tessel Bank&apos;s window.</p>
       </div>
     </section>
   );

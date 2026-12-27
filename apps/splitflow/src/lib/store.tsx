@@ -23,7 +23,7 @@ interface Store {
   /** Saves the expense through the API. Throws with a readable message when it is refused. */
   addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
   /**
-   * Asks SplitFlow to check the plan's payment with OpenBank. When the bank paid it, the debt is
+   * Asks SplitFlow to check the plan's payment with Tessel Bank. When the bank paid it, the debt is
    * updated and the plan cleared. Throws with a readable message when the bank cannot be reached.
    */
   reconcilePlan: () => Promise<"paid" | "unpaid">;

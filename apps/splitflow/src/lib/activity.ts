@@ -30,11 +30,11 @@ const TOOLS: Record<string, { network: string; step: string; effect?: Effect; au
   splitflow_expenses: { network: "SplitFlow", step: "Asked the expenses agent", authorizedBy: "Not needed: no data changes" },
   website_import_expense: { network: "SplitFlow", step: "Imported a bank payment as an expense", effect: "irreversible", authorizedBy: "You, on this page" },
   website_plan_payment: { network: "SplitFlow", step: "Saved a payment plan", effect: "irreversible", authorizedBy: "You, on this page" },
-  openbank: { network: "OpenBank", step: "Asked OpenBank's assistant", authorizedBy: "You, on the consent card" },
-  website_list_transactions: { network: "OpenBank", step: "Read the card payments", effect: "read", authorizedBy: "Not needed: read only" },
-  website_get_demo_balance: { network: "OpenBank", step: "Read the bank balance", effect: "read", authorizedBy: "Not needed: read only" },
-  openbank_payments: { network: "OpenBank", step: "Asked OpenBank's payments agent", authorizedBy: "Not needed: no data changes" },
-  website_authorize_transfer: { network: "OpenBank", step: "Sent the payment to OpenBank's window", effect: "irreversible", authorizedBy: "You, in OpenBank's window" },
+  tesselbank: { network: "Tessel Bank", step: "Asked Tessel Bank's assistant", authorizedBy: "You, on the consent card" },
+  website_list_transactions: { network: "Tessel Bank", step: "Read the card payments", effect: "read", authorizedBy: "Not needed: read only" },
+  website_get_demo_balance: { network: "Tessel Bank", step: "Read the bank balance", effect: "read", authorizedBy: "Not needed: read only" },
+  tesselbank_payments: { network: "Tessel Bank", step: "Asked Tessel Bank's payments agent", authorizedBy: "Not needed: no data changes" },
+  website_authorize_transfer: { network: "Tessel Bank", step: "Sent the payment to Tessel Bank's window", effect: "irreversible", authorizedBy: "You, in Tessel Bank's window" },
 };
 
 /** What the runtime reported about a website action, or "done" for agent and partner calls. */
@@ -119,7 +119,7 @@ export async function recordReconcile(
   if (status !== "paid") {
     await recordActivity(db, sessionId, {
       actor: "code",
-      step: "Checked the payment with OpenBank",
+      step: "Checked the payment with Tessel Bank",
       outcome: status === "unpaid" ? "No payment yet, nothing recorded" : "Could not verify, nothing recorded",
       ref: intentId,
     });
@@ -132,15 +132,15 @@ export async function recordReconcile(
   const transferRef = settled?.transferRef;
   await recordActivity(db, sessionId, {
     actor: "bank",
-    step: "OpenBank posted the transfer",
-    authorizedBy: "You, in OpenBank's window",
+    step: "Tessel Bank posted the transfer",
+    authorizedBy: "You, in Tessel Bank's window",
     outcome: "Paid",
     ref: transferRef,
     dedupeKey: `authorized:${intentId}`,
   }, {
     actor: "code",
     step: "Reconciled the payment and updated the debt",
-    outcome: "Verified with OpenBank (S2S)",
+    outcome: "Verified with Tessel Bank (S2S)",
     ref: intentId,
     dedupeKey: `reconciled:${intentId}`,
   });

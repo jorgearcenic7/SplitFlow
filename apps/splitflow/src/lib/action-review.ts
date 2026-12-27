@@ -30,7 +30,7 @@ export function reviewAction(item: ReviewedAction, groups: readonly Group[], mem
           { label: "Pay later", value: formatCents(quote.remainingCents) },
           { label: "You keep in the bank", value: formatCents(quote.bankBalanceCents - quote.paymentCents) },
         ],
-        note: "No money moves yet. You confirm the payment in OpenBank's window.",
+        note: "No money moves yet. You confirm the payment in Tessel Bank's window.",
         confirmLabel: "Save plan",
       };
     }
@@ -41,9 +41,9 @@ export function reviewAction(item: ReviewedAction, groups: readonly Group[], mem
         title: "Import this card payment?",
         figures: [
           { label: "Group", value: group?.name ?? groupId },
-          { label: "OpenBank payment", value: transactionId },
+          { label: "Tessel Bank payment", value: transactionId },
         ],
-        note: "SplitFlow reads the amount from OpenBank and splits it equally between the group's members. No money moves.",
+        note: "SplitFlow reads the amount from Tessel Bank and splits it equally between the group's members. No money moves.",
         confirmLabel: "Import expense",
       };
     }

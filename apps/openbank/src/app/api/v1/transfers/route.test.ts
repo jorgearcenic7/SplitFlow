@@ -80,7 +80,7 @@ describe("POST /api/v1/transfers", () => {
     },
   );
 
-  // OpenBank's cookie is SameSite=None, so a browser sends it on these requests: the Origin check stops them.
+  // Tessel Bank's cookie is SameSite=None, so a browser sends it on these requests: the Origin check stops them.
   it.each(["https://evil.example", "https://bank.example.evil.example", "null"])("refuses a transfer started from %s", async (origin) => {
     expect((await pay({ intent_id: INTENT_ID }, { origin })).status).toBe(403);
     expect(await balance()).toBe(8000);

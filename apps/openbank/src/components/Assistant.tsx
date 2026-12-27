@@ -5,7 +5,7 @@ import { memo, useEffect } from "react";
 const SCRIPT_ID = "openbank-assistant";
 
 /**
- * The OpenBank assistant. public/site.js boots the agentic-web runtime into #agent-app,
+ * The Tessel Bank assistant. public/site.js boots the agentic-web runtime into #agent-app,
  * which React never renders again, so the runtime owns that DOM.
  */
 export const Assistant = memo(function Assistant() {
@@ -18,7 +18,7 @@ export const Assistant = memo(function Assistant() {
   return (
     <section id="assistant" className="assistant rounded-xl bg-white p-6 shadow-sm" aria-labelledby="assistant-heading">
       <h2 id="assistant-heading" className="text-lg font-semibold">
-        Ask OpenBank
+        Ask Tessel Bank
       </h2>
       <p className="text-slate-600">
         Check the demo balance and pay the demo payee. You confirm every payment before it is made.

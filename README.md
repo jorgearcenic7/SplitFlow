@@ -6,10 +6,10 @@ Splitwise-style apps tell you who owes whom, but you still open your bank, check
 come back to mark the debt as paid. SplitFlow closes that gap with two independent agentic websites:
 
 - **SplitFlow:** groups, expenses, splits, balances and settlements, with an AI agent.
-- **OpenBank:** a simulated bank with fictitious money (accounts, transactions, ledger, transfers).
+- **Tessel Bank:** a simulated bank with fictitious money (accounts, transactions, ledger, transfers).
 
-With the user's consent, SplitFlow's agent asks OpenBank's agent for the balance, computes how much can be paid
-without going below a minimum reserve, and sends the user to confirm the payment in OpenBank's own window.
+With the user's consent, SplitFlow's agent asks Tessel Bank's agent for the balance, computes how much can be paid
+without going below a minimum reserve, and sends the user to confirm the payment in Tessel Bank's own window.
 
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) (Cognizant), following the
 [official specification and runtime](https://github.com/cognizant-ai-labs/agentic-web).
@@ -26,7 +26,7 @@ Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.
 
 ## Demo scenario
 
-Trip to Rome, three friends, EUR 720 of expenses. Mario owes EUR 120, has EUR 80 in OpenBank and wants to keep EUR 30.
+Trip to Rome, three friends, EUR 720 of expenses. Mario owes EUR 120, has EUR 80 in Tessel Bank and wants to keep EUR 30.
 
 `payment = min(debt, max(0, balance - reserve))` = min(120, 80 - 30) = **EUR 50 now, EUR 70 pending, EUR 30 left**.
 
@@ -55,7 +55,7 @@ Requires Node.js 22+ and pnpm (`corepack enable` installs the pinned version).
 ```sh
 corepack enable
 pnpm install
-pnpm dev            # SplitFlow on http://localhost:3000, OpenBank on http://127.0.0.1:3001 (open each by that host)
+pnpm dev            # SplitFlow on http://localhost:3000, Tessel Bank on http://127.0.0.1:3001 (open each by that host)
 pnpm check          # lint, typecheck and unit tests
 pnpm build
 ```

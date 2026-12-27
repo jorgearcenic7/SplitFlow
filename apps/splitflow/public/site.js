@@ -1,10 +1,10 @@
 // Boots the agent runtime in the page's assistant section (src/components/Assistant.tsx).
-// The runtime asks the visitor before it contacts OpenBank, and OpenBank's own window asks
+// The runtime asks the visitor before it contacts Tessel Bank, and Tessel Bank's own window asks
 // before any money moves. SplitFlow only rewords the runtime's confirmation of its own actions.
 
 import { confirmActions } from "./confirm-dialog.js";
 
-const GREETING = "I can show what you owe in your groups, import your OpenBank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to OpenBank for you to confirm there.";
+const GREETING = "I can show what you owe in your groups, import your Tessel Bank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to Tessel Bank for you to confirm there.";
 
 function greet() {
   const first = document.querySelector("#ns-msgs .ns-msg.bot");

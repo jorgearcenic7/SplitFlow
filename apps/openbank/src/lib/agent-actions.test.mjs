@@ -5,7 +5,7 @@ import { ActionRegistry } from "../../public/runtime/actions.js";
 const registry = new ActionRegistry();
 const refs = {};
 registerActions({
-  register: (action) => (refs[action.name] = registry.register({ base: "https://bank.example", network: "openbank" }, action)),
+  register: (action) => (refs[action.name] = registry.register({ base: "https://bank.example", network: "tesselbank" }, action)),
 });
 
 const prepare = (name, args) => registry.prepare({ kind: "action", action: refs[name], arguments: args });

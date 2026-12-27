@@ -1,11 +1,11 @@
 {
-  "brand": "OpenBank Assistant",
+  "brand": "Tessel Bank Assistant",
   "networks": [
     {
-      "name": "openbank",
-      "front_man": "openbank_assistant",
-      "hocon": "./openbank.network.json",
-      "description": "Check the synthetic demo balance and card payments and send a payment you confirm in OpenBank's own window.",
+      "name": "tesselbank",
+      "front_man": "tesselbank_assistant",
+      "hocon": "./tesselbank.network.json",
+      "description": "Check the synthetic demo balance and card payments and send a payment you confirm in Tessel Bank's own window.",
       "tags": [
         "agentified-website",
         "bank",
@@ -28,12 +28,12 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "OpenBank calls no partner sites. Partners may run this network and use the bridge actions it shares with them."
+    "note": "Tessel Bank calls no partner sites. Partners may run this network and use the bridge actions it shares with them."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
-    "network": "openbank",
-    "front_man": "openbank_assistant",
+    "network": "tesselbank",
+    "front_man": "tesselbank_assistant",
     "available": false,
     "reason": "No public MCP facade."
   },
@@ -44,13 +44,13 @@
     "protocol": "nsdeploy-link/v1",
     "exports": [
       {
-        "network": "openbank",
-        "front_man": "openbank_assistant",
+        "network": "tesselbank",
+        "front_man": "tesselbank_assistant",
         "aliases": [
-          "openbank",
-          "openbank_assistant"
+          "tesselbank",
+          "tesselbank_assistant"
         ],
-        "url": "openbank"
+        "url": "tesselbank"
       }
     ],
     "imports": [],

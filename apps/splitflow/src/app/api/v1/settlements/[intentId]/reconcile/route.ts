@@ -4,7 +4,7 @@ import { reconcileIntent } from "@/lib/reconcile";
 import { visitorDemo } from "@/lib/visitor";
 
 /**
- * Checks with OpenBank (S2S) whether the visitor's payment intent was paid and, if so, records it
+ * Checks with Tessel Bank (S2S) whether the visitor's payment intent was paid and, if so, records it
  * against the debt. Answers { status: "paid", group } or { status: "unpaid" }.
  */
 export async function POST(request: Request, { params }: RouteContext<"/api/v1/settlements/[intentId]/reconcile">) {

@@ -10,7 +10,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   async headers() {
-    return [...securityHeaders(), ...agentFileHeaders("/openbank.network.json")];
+    return [...securityHeaders(), ...agentFileHeaders("/tesselbank.network.json")];
   },
 };
 

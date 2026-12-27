@@ -1,6 +1,6 @@
 import { s2sSecret } from "./http";
 
-/** The transfer that paid an intent, as OpenBank reports it. */
+/** The transfer that paid an intent, as Tessel Bank reports it. */
 export interface BankTransfer {
   id: string;
   intentId: string;
@@ -11,7 +11,7 @@ export interface BankTransfer {
 
 export type TransferLookup = { ok: true; transfer: BankTransfer } | { ok: false; code: "NOT_PAID" | "UNAVAILABLE" };
 
-/** A card payment as OpenBank reports it. */
+/** A card payment as Tessel Bank reports it. */
 export interface BankTransaction {
   id: string;
   memberId: string;
@@ -24,7 +24,7 @@ export type TransactionLookup = { ok: true; transaction: BankTransaction } | { o
 
 const TIMEOUT_MS = 5000;
 
-/** OpenBank's origin, for server-to-server calls. */
+/** Tessel Bank's origin, for server-to-server calls. */
 function openbankOrigin(): string {
   const url = process.env.OPENBANK_ORIGIN;
   if (url) return url;
@@ -34,7 +34,7 @@ function openbankOrigin(): string {
   return "http://127.0.0.1:3001";
 }
 
-/** A GET to OpenBank's S2S API, or null when it cannot be reached. */
+/** A GET to Tessel Bank's S2S API, or null when it cannot be reached. */
 async function getInternal(path: string): Promise<Response | null> {
   try {
     return await fetch(new URL(`/api/v1/internal/${path}`, openbankOrigin()), {
@@ -47,7 +47,7 @@ async function getInternal(path: string): Promise<Response | null> {
   }
 }
 
-/** Asks OpenBank's backend whether, and how, an intent was paid. Never trusts the browser or a model for it. */
+/** Asks Tessel Bank's backend whether, and how, an intent was paid. Never trusts the browser or a model for it. */
 export async function lookupTransfer(intentId: string): Promise<TransferLookup> {
   const response = await getInternal(`transfers/by-intent/${encodeURIComponent(intentId)}`);
   if (!response) {
@@ -60,7 +60,7 @@ export async function lookupTransfer(intentId: string): Promise<TransferLookup> 
   return transfer ? { ok: true, transfer } : { ok: false, code: "UNAVAILABLE" };
 }
 
-/** Asks OpenBank's backend for a card payment, so its payer and amount never come from the browser or a model. */
+/** Asks Tessel Bank's backend for a card payment, so its payer and amount never come from the browser or a model. */
 export async function lookupTransaction(transactionId: string): Promise<TransactionLookup> {
   const response = await getInternal(`transactions/${encodeURIComponent(transactionId)}`);
   if (response?.status === 404) {

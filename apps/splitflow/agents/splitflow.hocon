@@ -3,13 +3,13 @@
 # Only the browser runtime's HOCON subset works here: no includes, no substitutions.
 {
     "metadata": {
-        "description": "See what you owe in your SplitFlow groups, import your OpenBank card payments as expenses and pay through OpenBank, keeping a minimum balance, after you confirm in OpenBank's own window.",
+        "description": "See what you owe in your SplitFlow groups, import your Tessel Bank card payments as expenses and pay through Tessel Bank, keeping a minimum balance, after you confirm in Tessel Bank's own window.",
         "sample_queries": [
             "What do I owe?",
             "Why do I owe money in the Trip to Rome?",
-            "Import my OpenBank card payments into the Trip to Rome.",
-            "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
-            "Pay the planned payment with OpenBank.",
+            "Import my Tessel Bank card payments into the Trip to Rome.",
+            "Plan my payment for the Trip to Rome with Tessel Bank, keeping 30 euros in the bank.",
+            "Pay the planned payment with Tessel Bank.",
             "Can you lend me money?"
         ]
     },
@@ -25,7 +25,7 @@
     },
 
     "link_labels": {
-        "http://127.0.0.1:3001/openbank": "OpenBank"
+        "http://127.0.0.1:3001/tesselbank": "Tessel Bank"
     },
 
     "commondefs": {
@@ -34,7 +34,7 @@
 
             "grounding_rules": """
 Facts come only from website_* tool results, partner replies and this conversation. If a fact is not there, say you do not know. Do not guess.
-Never invent, add up, subtract or round amounts, balances or debts: SplitFlow and OpenBank compute them. Copy each figure exactly from a result.
+Never invent, add up, subtract or round amounts, balances or debts: SplitFlow and Tessel Bank compute them. Copy each figure exactly from a result.
 Reading tool results:
 - Status "succeeded": it ran. Report the values in the result.
 - Status "succeeded" with result.ok false: the site refused and nothing changed. Tell the visitor result.reason and ask for what is missing.
@@ -59,7 +59,7 @@ PRESENTATION: Answer in short Markdown. Use render_cruse with {"version":1,"comp
 - choice: options, each with title, value and optional subtitle.
 - table: columns (strings) and rows (lists of scalars).
 - chart: chartType "bar", labels, series (each with name and values), summary, optional unit. Numbers from tool results only.
-Never ask the visitor to confirm an action: the browser or OpenBank asks them.
+Never ask the visitor to confirm an action: the browser or Tessel Bank asks them.
 """
         }
     },
@@ -68,7 +68,7 @@ Never ask the visitor to confirm an action: the browser or OpenBank asks them.
         {
             "name": "splitflow_assistant",
             "function": {
-                "description": "SplitFlow's assistant: shows what the visitor owes in their shared-expense groups, imports their OpenBank card payments as expenses and pays debts through OpenBank, keeping a minimum bank balance.",
+                "description": "SplitFlow's assistant: shows what the visitor owes in their shared-expense groups, imports their Tessel Bank card payments as expenses and pays debts through Tessel Bank, keeping a minimum bank balance.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -81,7 +81,7 @@ Never ask the visitor to confirm an action: the browser or OpenBank asks them.
                 }
             },
             "instructions": """
-You are the shared-expenses specialist on the {site_name} website. You help the visitor see and understand what they owe or are owed in trips and shared homes, import OpenBank card payments as expenses, and pay debts through OpenBank without going below the balance they want to keep.
+You are the shared-expenses specialist on the {site_name} website. You help the visitor see and understand what they owe or are owed in trips and shared homes, import Tessel Bank card payments as expenses, and pay debts through Tessel Bank without going below the balance they want to keep.
 {grounding_rules}
 {scope_rules}
 How to answer:
@@ -90,18 +90,18 @@ How to answer:
 - To explain a debt, say what they paid, their share, and what is left.
 How to work:
 - To settle or pay, first call website_get_my_debts. Without a plan, or if it expired or they changed the reserve, plan. Otherwise pay.
-- Plan: ask openbank "What is the demo account balance in cents?", then ask splitflow_settlement_planner with the group id, that balance and the reserve in cents (30 euros is 3000; 0 if none given). Report its summary, and that they can ask you to pay it within 5 minutes. Paying needs a new message.
-- Pay: ask openbank with the plan's bankRequest text, unchanged. The visitor confirms or cancels in OpenBank's own window. Once paid, tell them to press "Verify payment" on the group's page: the debt changes only then.
-- Import: ask openbank "List the demo account's card payments with transaction ids and amounts in cents." List each with its transaction id, which you need next time, and ask which to import. Then ask splitflow_expenses with the group id and only the ids they chose.
+- Plan: ask tesselbank "What is the demo account balance in cents?", then ask splitflow_settlement_planner with the group id, that balance and the reserve in cents (30 euros is 3000; 0 if none given). Report its summary, and that they can ask you to pay it within 5 minutes. Paying needs a new message.
+- Pay: ask tesselbank with the plan's bankRequest text, unchanged. The visitor confirms or cancels in Tessel Bank's own window. Once paid, tell them to press "Verify payment" on the group's page: the debt changes only then.
+- Import: ask tesselbank "List the demo account's card payments with transaction ids and amounts in cents." List each with its transaction id, which you need next time, and ask which to import. Then ask splitflow_expenses with the group id and only the ids they chose.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_get_my_debts", "website_get_group", "splitflow_settlement_planner", "splitflow_expenses", "http://127.0.0.1:3001/openbank"]
+            "tools": ["website_get_my_debts", "website_get_group", "splitflow_settlement_planner", "splitflow_expenses", "http://127.0.0.1:3001/tesselbank"]
         },
         {
             "name": "splitflow_settlement_planner",
             "function": {
-                "description": "Plans a SplitFlow group payment through OpenBank that keeps a minimum bank balance. It cannot see the chat, so give the group id, the bank balance in cents and the reserve in cents.",
+                "description": "Plans a SplitFlow group payment through Tessel Bank that keeps a minimum bank balance. It cannot see the chat, so give the group id, the bank balance in cents and the reserve in cents.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -129,13 +129,13 @@ Do not call render_cruse.
         {
             "name": "splitflow_expenses",
             "function": {
-                "description": "Imports OpenBank card payments into a SplitFlow group as expenses split equally. It cannot see the chat, so give the group id and the OpenBank transaction ids.",
+                "description": "Imports Tessel Bank card payments into a SplitFlow group as expenses split equally. It cannot see the chat, so give the group id and the Tessel Bank transaction ids.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The group id and the OpenBank transaction ids (tx_...) to import."
+                            "description": "The group id and the Tessel Bank transaction ids (tx_...) to import."
                         }
                     },
                     "required": ["request"]
@@ -147,7 +147,7 @@ You import bank card payments as expenses at {site_name}. The site's assistant t
 When those rules say to tell or ask the visitor, say it in your reply instead.
 How to work:
 - Use only the group id and the transaction ids (they start with tx_) in the request, exactly as given. If the group id or every transaction id is missing, change nothing and reply with what is missing.
-- Call website_import_expense once for each transaction id, with that group id. SplitFlow reads who paid and the amount from OpenBank; never pass or compute amounts.
+- Call website_import_expense once for each transaction id, with that group id. SplitFlow reads who paid and the amount from Tessel Bank; never pass or compute amounts.
 - The browser asks the visitor to confirm each import. Do not ask for confirmation.
 - Status "duplicate" means it was imported before and nothing changed. That is not an error: do not retry it.
 - Reply in short plain text with, for each transaction id, the expense imported with its amount, already imported, or why it was not imported.

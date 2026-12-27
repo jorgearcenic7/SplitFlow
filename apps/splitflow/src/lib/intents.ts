@@ -11,7 +11,7 @@ export type PaymentIntent = typeof paymentIntents.$inferSelect;
 
 /**
  * Plans the payment with payableNow and saves it as an immutable intent that expires in five
- * minutes. Moves no money: OpenBank pays it only after verifying it here and the visitor confirms.
+ * minutes. Moves no money: Tessel Bank pays it only after verifying it here and the visitor confirms.
  */
 export async function createPaymentIntent(
   db: Db,

@@ -8,7 +8,7 @@ export interface Member {
 export interface GroupExpense extends Expense {
   id: string;
   description: string;
-  /** The OpenBank transaction it was imported from, if any. */
+  /** The Tessel Bank transaction it was imported from, if any. */
   bankTxId?: string;
 }
 

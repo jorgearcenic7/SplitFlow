@@ -5,7 +5,7 @@
       "name": "splitflow",
       "front_man": "splitflow_assistant",
       "hocon": "./splitflow.network.json",
-      "description": "See what you owe in your groups, import your OpenBank card payments as expenses and pay through OpenBank, confirmed in OpenBank's own window.",
+      "description": "See what you owe in your groups, import your Tessel Bank card payments as expenses and pay through Tessel Bank, confirmed in Tessel Bank's own window.",
       "tags": [
         "agentified-website",
         "shared-expenses",
@@ -14,9 +14,9 @@
       "sample_queries": [
         "What do I owe?",
         "Why do I owe money in the Trip to Rome?",
-        "Import my OpenBank card payments into the Trip to Rome.",
-        "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
-        "Pay the planned payment with OpenBank.",
+        "Import my Tessel Bank card payments into the Trip to Rome.",
+        "Plan my payment for the Trip to Rome with Tessel Bank, keeping 30 euros in the bank.",
+        "Pay the planned payment with Tessel Bank.",
         "Can you lend me money?"
       ]
     }
@@ -32,7 +32,7 @@
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "SplitFlow calls the partner sites in allowed_peers (OpenBank) only after the visitor agrees on a consent card."
+    "note": "SplitFlow calls the partner sites in allowed_peers (Tessel Bank) only after the visitor agrees on a consent card."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",

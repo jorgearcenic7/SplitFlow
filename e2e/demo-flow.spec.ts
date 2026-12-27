@@ -16,7 +16,7 @@ test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ pa
   await planPayment(page);
   await expect(page.getByText("Pay Jorge €50.00 now and €70.00 later, keeping €30.00 in the bank.").first()).toBeVisible();
   const log = page.getByRole("region", { name: "Agent log" });
-  await expect(log).toContainText("OpenBank agentRead the bank balance");
+  await expect(log).toContainText("Tessel Bank agentRead the bank balance");
 
   const bankWindow = await openBankWindow(page);
   expect(new URL(bankWindow.url()).origin).toBe(OPENBANK);
@@ -45,13 +45,13 @@ test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ pa
   await expectBalances(context, { Mario: "€80.00", Jorge: "€250.00" });
 });
 
-test("declining the consent card sends OpenBank nothing", async ({ page, context }) => {
+test("declining the consent card sends Tessel Bank nothing", async ({ page, context }) => {
   await scriptModel(context);
   await page.goto("/groups/rome");
   await connectAssistant(page);
   const sent = recordRequests(context);
 
-  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+  await page.getByRole("button", { name: "Pay with Tessel Bank" }).click();
   await page.getByRole("button", { name: "Decline" }).click();
   await expect(replies(page)).toHaveCount(1);
 
@@ -59,7 +59,7 @@ test("declining the consent card sends OpenBank nothing", async ({ page, context
   await expect(page.getByText("Payment plan", { exact: true })).toBeHidden();
 });
 
-test("cancelling in OpenBank's window pays nothing", async ({ page, context }) => {
+test("cancelling in Tessel Bank's window pays nothing", async ({ page, context }) => {
   await scriptModel(context);
   await page.goto("/groups/rome");
   await connectAssistant(page);
@@ -72,7 +72,7 @@ test("cancelling in OpenBank's window pays nothing", async ({ page, context }) =
 
   await expectBalances(context, { Mario: "€80.00", Jorge: "€250.00" });
   await page.getByRole("button", { name: "Verify payment" }).click();
-  await expect(page.getByText("OpenBank has no payment for this plan yet.")).toBeVisible();
+  await expect(page.getByText("Tessel Bank has no payment for this plan yet.")).toBeVisible();
   await expect(debt(page)).toContainText("€120.00");
 });
 
@@ -110,7 +110,7 @@ test("the plan can be sent as soon as the assistant finishes it, however slow th
 test("cancelling the plan saves nothing", async ({ page }) => {
   await page.goto("/groups/rome");
   await expect(page.locator("#assistant-status")).toContainText("Demo mode");
-  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+  await page.getByRole("button", { name: "Pay with Tessel Bank" }).click();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   await page.getByRole("dialog", { name: "Save this payment plan?" }).press("Escape");
   await expect(page.getByText("You declined, so nothing happened.", { exact: true })).toBeVisible();
@@ -149,7 +149,7 @@ async function connectAssistant(page: Page) {
 }
 
 async function requestPlan(page: Page) {
-  await page.getByRole("button", { name: "Pay with OpenBank" }).click();
+  await page.getByRole("button", { name: "Pay with Tessel Bank" }).click();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   const review = page.getByRole("dialog", { name: "Save this payment plan?" });
   await expect(review.getByRole("definition")).toHaveText(["€50.00", "€70.00", "€30.00"]);
@@ -162,14 +162,14 @@ async function planPayment(page: Page) {
 }
 
 async function openBankWindow(page: Page): Promise<Page> {
-  await page.getByRole("button", { name: "Send to OpenBank" }).click();
+  await page.getByRole("button", { name: "Send to Tessel Bank" }).click();
   await page.getByRole("button", { name: "Allow", exact: true }).click();
   const opened = page.waitForEvent("popup");
-  await page.getByRole("button", { name: "Open OpenBank" }).click();
+  await page.getByRole("button", { name: "Open Tessel Bank" }).click();
   return opened;
 }
 
-/** The balances on OpenBank's own page, in this visitor's session. */
+/** The balances on Tessel Bank's own page, in this visitor's session. */
 async function expectBalances(context: BrowserContext, balances: Record<string, string>) {
   const bank = await context.newPage();
   await bank.goto(OPENBANK);
@@ -184,7 +184,7 @@ interface Sent {
   headers: Promise<Record<string, string>>;
 }
 
-/** Every request from now on. Headers are read at once: OpenBank's window closes itself, and then they are gone. */
+/** Every request from now on. Headers are read at once: Tessel Bank's window closes itself, and then they are gone. */
 function recordRequests(context: BrowserContext): Sent[] {
   const sent: Sent[] = [];
   context.on("request", (request) => sent.push({ request, headers: request.allHeaders().catch(() => request.headers()) }));

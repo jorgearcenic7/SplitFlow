@@ -10,7 +10,7 @@ const Body = z.object({
 });
 
 /**
- * Imports an OpenBank card payment as an expense of a group. Takes only ids: OpenBank's backend gives
+ * Imports a Tessel Bank card payment as an expense of a group. Takes only ids: Tessel Bank's backend gives
  * the payer and amount. Answers 201 imported, or 200 duplicate when the transaction was imported before.
  */
 export async function POST(request: Request) {
@@ -19,7 +19,7 @@ export async function POST(request: Request) {
   }
   const body = Body.safeParse(await request.json().catch(() => null));
   if (!body.success) {
-    return apiError("INVALID_REQUEST", "Expected group_id and an OpenBank bank_tx_id such as tx_….");
+    return apiError("INVALID_REQUEST", "Expected group_id and a Tessel Bank bank_tx_id such as tx_….");
   }
   const { db, sessionId } = await visitorDemo();
   const result = await importBankTransaction(db, sessionId, body.data.group_id, body.data.bank_tx_id);
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   }
   await recordActivity(db, sessionId, {
     actor: "code",
-    step: "Read the payment from OpenBank (S2S) and split it equally",
+    step: "Read the payment from Tessel Bank (S2S) and split it equally",
     outcome: result.status === "imported" ? "Imported as an expense" : "Already imported, nothing changed",
     ref: body.data.bank_tx_id,
   });

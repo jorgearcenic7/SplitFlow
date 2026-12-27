@@ -6,7 +6,7 @@ import "./globals.css";
 import "./assistant.css";
 
 export const metadata: Metadata = {
-  title: "OpenBank",
+  title: "Tessel Bank",
   description: "A simulated bank with fictitious money for the SplitFlow demo.",
 };
 

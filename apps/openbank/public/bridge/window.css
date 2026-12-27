@@ -1,4 +1,4 @@
-/* OpenBank's transfer confirmation window. */
+/* Tessel Bank's transfer confirmation window. */
 body { margin: 0; font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; }
 main { max-width: 28rem; margin: 2rem auto; padding: 1.5rem; background: #fff; border-radius: 0.75rem; box-shadow: 0 1px 3px rgb(0 0 0 / 0.1); }
 h1 { font-size: 1.5rem; margin: 0.25rem 0 0.75rem; }

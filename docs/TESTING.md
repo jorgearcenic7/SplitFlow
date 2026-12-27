@@ -12,7 +12,7 @@
 ## Required cases
 
 - **Happy path:** debt 12000, balance 8000, reserve 3000 → paid 5000, pending 7000, balance 3000.
-- **Rejections:** declining consent → no request to OpenBank; cancelling in the bank → no transfer, no entries.
+- **Rejections:** declining consent → no request to Tessel Bank; cancelling in the bank → no transfer, no entries.
 - **Idempotency:** same key → one transfer; same key with another amount → 409.
 - **Concurrency:** two confirmations at once never leave a negative balance; expired plans are rejected.
 - **Partial failure:** a cut after commit → `unknown` until queried; never a double payment.
@@ -54,7 +54,7 @@ From the root of the official repo:
 ```sh
 node conformance/check_site.mjs https://<splitflow-origin>/
 node conformance/check_site.mjs http://localhost:3000/ --local-site
-node skills/agentify-website/scripts/check_partner.mjs https://<openbank-origin>/agents/openbank --origin https://<splitflow-origin>
+node skills/agentify-website/scripts/check_partner.mjs https://<openbank-origin>/tesselbank --origin https://<splitflow-origin>
 ```
 
 `--files-only` is not a pass. Without `CONFORMANCE_OTARI_API_KEY` the real-model request is skipped; say so when

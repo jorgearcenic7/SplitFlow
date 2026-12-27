@@ -45,7 +45,7 @@ proposed → authorized → posted → reconciled
   Never retry a write blindly.
 - A debt is marked paid only after SplitFlow verifies the transfer with the bank (S2S).
 
-## Ledger and idempotency (OpenBank)
+## Ledger and idempotency (Tessel Bank)
 
 - Each transfer writes two ledger entries that sum to zero, in the same transaction as the transfer.
 - Balance never goes below zero.
@@ -57,5 +57,5 @@ proposed → authorized → posted → reconciled
 
 `splitflow.bank_imports` keys each import by `(session_id, provider, external_tx_id)`: importing the same bank
 transaction twice, into any group of the demo session, returns `duplicate`, not a second expense. The demo session
-plays the scenario's role. The payer, description and amount come from OpenBank's server; the expense is split
+plays the scenario's role. The payer, description and amount come from Tessel Bank's server; the expense is split
 equally between the group's members with `splitEqually`. A refused import uses nothing up.

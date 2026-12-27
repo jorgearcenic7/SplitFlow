@@ -4,10 +4,10 @@ import { primaryButton } from "@/components/styles";
 
 const STEPS: { icon: LucideIcon; who: string; title: string; text: string }[] = [
   { icon: Check, who: "You", title: "Ask to pay", text: "Say what you want to settle and how much to keep in the bank." },
-  { icon: Check, who: "You", title: "Allow the contact", text: "SplitFlow asks before its agent talks to OpenBank's. Only the question is sent." },
-  { icon: Landmark, who: "OpenBank agent", title: "Reads the balance", text: "The bank's own agent answers, on the bank's own site." },
+  { icon: Check, who: "You", title: "Allow the contact", text: "SplitFlow asks before its agent talks to Tessel Bank's. Only the question is sent." },
+  { icon: Landmark, who: "Tessel Bank agent", title: "Reads the balance", text: "The bank's own agent answers, on the bank's own site." },
   { icon: Equal, who: "SplitFlow code, not AI", title: "Works out the amount", text: "The smaller of what you owe and what is left above the balance you keep." },
-  { icon: Landmark, who: "You, in OpenBank's window", title: "Confirm the payment", text: "Nothing is paid until you confirm there. Then SplitFlow checks with the bank and updates the debt." },
+  { icon: Landmark, who: "You, in Tessel Bank's window", title: "Confirm the payment", text: "Nothing is paid until you confirm there. Then SplitFlow checks with the bank and updates the debt." },
 ];
 
 /** The demo's payment as the logo's coin: €50 of a €120 debt now, the rest later. */
@@ -37,7 +37,7 @@ export default function LandingPage() {
             Shared expenses, settled with your bank&rsquo;s agent.
           </h1>
           <p className="max-w-xl text-lg text-muted sm:text-xl">
-            SplitFlow checks what you can afford, keeps the balance you choose, and pays only after you confirm in OpenBank.
+            SplitFlow checks what you can afford, keeps the balance you choose, and pays only after you confirm in Tessel Bank.
           </p>
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link href="/groups/rome" className={`${primaryButton} min-h-14 px-7 text-lg`}>
