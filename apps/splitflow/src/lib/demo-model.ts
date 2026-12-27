@@ -245,7 +245,7 @@ function chosenTransactions({ request, earlier }: Turn): string[] {
 function spreadDebt(turn: Turn, state: State): DemoReply {
   const proposed = resultOf(turn, "splitflow_settlement_planner");
   if (proposed !== undefined) return labelled(proposed);
-  const instalments = Number(/(\d+)\s+(?:\w+\s+)?instalments/i.exec(turn.request)?.[1] ?? 2);
+  const instalments = Number(/(\d+)\s+(?:\w+\s+)?instalments?\b/i.exec(turn.request)?.[1] ?? 2);
   const intervalDays = /\bweekly\b/i.test(turn.request) ? 7 : 30;
   return call("splitflow_settlement_planner", {
     request: `Group id: ${chosenGroup(turn, state)}. Instalments: ${instalments}. Interval: ${intervalDays} days.`,

@@ -8,7 +8,7 @@ const dueDate = new Intl.DateTimeFormat("en-IE", { dateStyle: "medium", timeZone
 /** Instalments the assistant proposed. Shown as a proposal only: nobody accepted it and nothing is saved. */
 export function ScheduleProposal({ schedule, onDiscard }: { schedule: SchedulePlan; onDiscard: () => void }) {
   return (
-    <div className="mt-4 rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-sm" aria-labelledby="schedule-heading">
+    <section className="mt-4 rounded-lg border border-dashed border-amber-400 bg-amber-50 p-3 text-sm" aria-labelledby="schedule-heading">
       <p id="schedule-heading" className="font-medium text-amber-900">
         Proposed instalments · not accepted
       </p>
@@ -27,6 +27,6 @@ export function ScheduleProposal({ schedule, onDiscard }: { schedule: SchedulePl
       <button type="button" onClick={onDiscard} className="mt-2 text-sm text-amber-900 underline">
         Discard proposal
       </button>
-    </div>
+    </section>
   );
 }
