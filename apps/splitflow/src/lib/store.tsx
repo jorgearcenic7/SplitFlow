@@ -28,12 +28,12 @@ type ImportOutcome =
 
 /** What public/site-actions.js reads: the same rules the page uses, for the agent. */
 interface AgentPage {
-  getState: () => {
+  getState: () => Promise<{
     member: MemberId;
     groups: { id: string; name: string }[];
     debts: ReturnType<typeof debtsOf>;
     plan: PaymentPlan | null;
-  };
+  }>;
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
 }
@@ -112,12 +112,14 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     window.splitflowPage = {
-      getState: () => {
-        const { groups, persona, plan } = latest.current;
+      getState: async () => {
+        // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
+        const groups = latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups;
+        const { persona, plan } = latest.current;
         return {
           member: persona,
-          groups: (groups ?? []).map((g) => ({ id: g.id, name: g.name })),
-          debts: debtsOf(groups ?? [], persona),
+          groups: groups.map((g) => ({ id: g.id, name: g.name })),
+          debts: debtsOf(groups, persona),
           plan,
         };
       },
