@@ -11,8 +11,8 @@ export type ImportResult =
   | { status: "refused"; code: "NOT_FOUND" | "RULE_BROKEN" | "UNAVAILABLE"; message: string };
 
 /**
- * Imports an OpenBank card payment as an expense split equally between the group's members. The payer,
- * description and amount come from OpenBank's backend (S2S), never from the browser or a model, and a
+ * Imports a Tessel Bank card payment as an expense split equally between the group's members. The payer,
+ * description and amount come from Tessel Bank's backend (S2S), never from the browser or a model, and a
  * transaction is imported at most once per demo session.
  */
 export async function importBankTransaction(
@@ -39,8 +39,8 @@ export async function importBankTransaction(
   const result = await lookup(transactionId);
   if (!result.ok) {
     return result.code === "NOT_FOUND"
-      ? { status: "refused", code: "NOT_FOUND", message: "OpenBank has no such transaction." }
-      : { status: "refused", code: "UNAVAILABLE", message: "OpenBank could not be reached. Nothing was imported; try again." };
+      ? { status: "refused", code: "NOT_FOUND", message: "Tessel Bank has no such transaction." }
+      : { status: "refused", code: "UNAVAILABLE", message: "Tessel Bank could not be reached. Nothing was imported; try again." };
   }
   const { transaction } = result;
   if (transaction.id !== transactionId || transaction.currency !== "EUR" || transaction.amountCents <= 0) {

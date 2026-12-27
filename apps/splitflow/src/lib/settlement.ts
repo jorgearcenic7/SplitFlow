@@ -24,7 +24,7 @@ export interface PaymentQuote {
   summary: string;
 }
 
-/** A saved quote: OpenBank pays it by intent id and reads the amounts from SplitFlow, not from the request. */
+/** A saved quote: Tessel Bank pays it by intent id and reads the amounts from SplitFlow, not from the request. */
 export interface PaymentPlan extends PaymentQuote {
   intentId: string;
   expiresAt: string;

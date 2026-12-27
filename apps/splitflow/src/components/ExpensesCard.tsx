@@ -29,7 +29,7 @@ export function ExpensesCard({ group, persona }: { group: Group; persona: string
                   <span className="block text-sm text-muted sm:hidden">
                     {memberName(group, e.payerId)} paid{isMember && `, your share ${share}`}
                   </span>
-                  {e.bankTxId && <span className="block text-sm text-owed">Imported from OpenBank</span>}
+                  {e.bankTxId && <span className="block text-sm text-owed">Imported from Tessel Bank</span>}
                 </td>
                 <td className={`${WIDE} text-muted`}>{memberName(group, e.payerId)}</td>
                 {isMember && <td className={`${WIDE} text-right text-muted`}>{share}</td>}

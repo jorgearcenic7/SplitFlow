@@ -2,7 +2,7 @@ import { unstable_getResponseFromNextConfig } from "next/experimental/testing/se
 import { expect, it } from "vitest";
 import nextConfig from "./next.config";
 
-it("lets the page call any model provider, and frame and post to OpenBank only", async () => {
+it("lets the page call any model provider, and frame and post to Tessel Bank only", async () => {
   const { headers } = await unstable_getResponseFromNextConfig({ url: "https://splitflow.example/groups/rome", nextConfig });
   const policy = headers.get("content-security-policy")?.split("; ");
 

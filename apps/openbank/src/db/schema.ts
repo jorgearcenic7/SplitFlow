@@ -1,7 +1,7 @@
 import { sql } from "drizzle-orm";
 import { bigint, check, integer, pgSchema, text, timestamp, unique } from "drizzle-orm/pg-core";
 
-/** OpenBank's own schema. SplitFlow data is referenced by external id only, never by foreign key. */
+/** Tessel Bank's own schema. SplitFlow data is referenced by external id only, never by foreign key. */
 export const bank = pgSchema("bank");
 
 const cents = () => bigint({ mode: "number" }).notNull();

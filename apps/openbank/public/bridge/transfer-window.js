@@ -1,14 +1,14 @@
-// The transfer a partner's assistant asks for. It runs in OpenBank's own window: the
+// The transfer a partner's assistant asks for. It runs in Tessel Bank's own window: the
 // visitor sees what will happen and confirms or cancels here, never in the partner's chat.
 import { TRANSFER_INPUT_SCHEMA, createTransfer, formatCents, getPaymentIntent } from "./bank-api.js";
 
-const BRAND = "OpenBank · synthetic demo data";
+const BRAND = "Tessel Bank · synthetic demo data";
 
 export class TransferWindow {
   static definition(callers) {
     return {
       name: "authorize_transfer",
-      description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. OpenBank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. A window opens on OpenBank, where the visitor checks the payment and confirms or cancels it, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with OpenBank's reason, such as an expired intent, the reserve or the visitor cancelling.",
+      description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. Tessel Bank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. A window opens on Tessel Bank, where the visitor checks the payment and confirms or cancels it, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with Tessel Bank's reason, such as an expired intent, the reserve or the visitor cancelling.",
       effect: "irreversible",
       availability: "bridge",
       callerOrigins: callers,
@@ -18,7 +18,7 @@ export class TransferWindow {
     };
   }
 
-  /** Loads the intent as OpenBank verified it with SplitFlow, then waits for the visitor. */
+  /** Loads the intent as Tessel Bank verified it with SplitFlow, then waits for the visitor. */
   static async start(args, context) {
     TransferWindow.showLoading();
     const intent = await getPaymentIntent(args.intentId);
@@ -35,9 +35,9 @@ export class TransferWindow {
     return new Promise((resolve, reject) => TransferWindow.show(state, resolve, reject));
   }
 
-  /** What the visitor sees while OpenBank reads the intent, instead of a blank window. */
+  /** What the visitor sees while Tessel Bank reads the intent, instead of a blank window. */
   static showLoading() {
-    document.title = "OpenBank · Confirm payment";
+    document.title = "Tessel Bank · Confirm payment";
     document.head.append(
       Object.assign(document.createElement("meta"), { name: "viewport", content: "width=device-width, initial-scale=1" }),
       Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("./window.css", import.meta.url).href }),
@@ -74,7 +74,7 @@ export class TransferWindow {
     main.append(
       TransferWindow.el("p", BRAND, "brand"),
       heading,
-      TransferWindow.el("p", `The assistant on ${state.caller} asked OpenBank for this payment. OpenBank checked the amount with SplitFlow. Nothing is paid until you confirm here.`),
+      TransferWindow.el("p", `The assistant on ${state.caller} asked Tessel Bank for this payment. Tessel Bank checked the amount with SplitFlow. Nothing is paid until you confirm here.`),
       details,
       error,
       actions,
@@ -107,11 +107,11 @@ export class TransferWindow {
           balanceAfter: formatCents(payment.balanceAfterCents),
           intentId: result.transfer.intent_id,
           synthetic: true,
-          note: "Paid. The visitor confirmed it in OpenBank's own window.",
+          note: "Paid. The visitor confirmed it in Tessel Bank's own window.",
         });
       } catch (failure) {
         // The outcome is unknown: let the runtime report it, and never retry blindly.
-        error.textContent = "We could not confirm whether the payment was made. Check your OpenBank account before trying again.";
+        error.textContent = "We could not confirm whether the payment was made. Check your Tessel Bank account before trying again.";
         error.hidden = false;
         actions.remove();
         reject(failure);
@@ -122,7 +122,7 @@ export class TransferWindow {
       state.busy = true;
       finish("Cancelled", "Nothing was paid. This window closes now.", {
         ok: false,
-        reason: "The visitor cancelled in OpenBank's window. Nothing was paid.",
+        reason: "The visitor cancelled in Tessel Bank's window. Nothing was paid.",
       });
     });
   }

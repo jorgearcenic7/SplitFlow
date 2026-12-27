@@ -2,7 +2,7 @@
 export default function Loading() {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
-      <h1 className="text-4xl font-bold">OpenBank</h1>
+      <h1 className="text-4xl font-bold">Tessel Bank</h1>
       <p role="status" className="text-slate-600">
         Loading your demo accounts…
       </p>

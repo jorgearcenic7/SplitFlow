@@ -13,7 +13,7 @@ const Body = z.object({
 
 /**
  * Plans how much of the payer's debt to pay now with payableNow and saves it as a payment intent
- * that OpenBank verifies before paying. Moves no money.
+ * that Tessel Bank verifies before paying. Moves no money.
  */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {

@@ -12,7 +12,7 @@ const Event = z.discriminatedUnion("kind", [
   }),
   z.object({
     kind: z.literal("consent"),
-    /** The partner's host as the runtime names it, such as "openbank.example" or "127.0.0.1:3001". */
+    /** The partner's host as the runtime names it, such as "bank.example" or "127.0.0.1:3001". */
     peer_host: z.string().regex(/^[a-z0-9.-]{1,253}(:\d{1,5})?$/i),
     allowed: z.boolean(),
   }),

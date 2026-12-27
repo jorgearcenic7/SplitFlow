@@ -10,7 +10,7 @@ const LOCAL = {
   OPENBANK_ORIGIN: "http://127.0.0.1:3001",
 };
 
-// Each file and the origins it names: who may call OpenBank's bridge, which bank SplitFlow calls
+// Each file and the origins it names: who may call Tessel Bank's bridge, which bank SplitFlow calls
 // and links to,
 // and where the scripted demo model of both sites runs.
 const FILES = [

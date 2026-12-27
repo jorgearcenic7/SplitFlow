@@ -22,7 +22,7 @@ describe("agent activity", () => {
     expect(toolEvent("website_get_my_debts", "done")!).toMatchObject({ effect: "read", authorizedBy: "Not needed: read only" });
     expect(toolEvent("website_plan_payment", "succeeded")).toMatchObject({ effect: "irreversible", authorizedBy: "You, on this page" });
     expect(toolEvent("website_plan_payment", "cancelled")).toMatchObject({ authorizedBy: "Not authorized" });
-    expect(toolEvent("website_authorize_transfer", "succeeded")).toMatchObject({ authorizedBy: "You, in OpenBank's window" });
+    expect(toolEvent("website_authorize_transfer", "succeeded")).toMatchObject({ authorizedBy: "You, in Tessel Bank's window" });
     expect(toolEvent("unknown_tool", "done")).toBeNull();
     expect(consentEvent("bank.example", false)).toMatchObject({ actor: "person", outcome: "Declined" });
   });

@@ -32,7 +32,7 @@ export const Assistant = memo(function Assistant() {
         <span className="h-0.5 grow bg-brand">
           <span className="sr-only">talks to</span>
         </span>
-        OpenBank
+        Tessel Bank
         <Landmark aria-hidden="true" className="size-6 text-owed" />
       </p>
       <div id="agent-app" className="flex shrink-0 grow flex-col gap-3">
@@ -47,7 +47,7 @@ export const Assistant = memo(function Assistant() {
       </p>
       <p className="assistant-note text-xs leading-relaxed text-muted">
         With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
-        choose. OpenBank asks you before any money moves.
+        choose. Tessel Bank asks you before any money moves.
       </p>
     </section>
   );
@@ -66,7 +66,7 @@ export const useAssistantBusy = () => useSyncExternalStore(onBusyChange, isAssis
 
 /**
  * Sends a message to the assistant as if the visitor typed it. While a turn runs it only shows the chat: the runtime
- * would add the message to that turn, which has already used its one call to OpenBank.
+ * would add the message to that turn, which has already used its one call to Tessel Bank.
  */
 export function askAssistant(text: string) {
   document.getElementById("assistant")?.scrollIntoView({ behavior: "smooth" });

@@ -3,7 +3,7 @@ import { recordActivity, sessionOfIntent } from "@/lib/activity";
 import { apiError, hasS2sToken } from "@/lib/http";
 import { getPaymentIntent } from "@/lib/intents";
 
-/** A payment intent for OpenBank's backend (S2S, shared secret). Never called from a browser. */
+/** A payment intent for Tessel Bank's backend (S2S, shared secret). Never called from a browser. */
 export async function GET(request: Request, { params }: RouteContext<"/api/v1/internal/intents/[id]">) {
   if (!hasS2sToken(request)) {
     return apiError("UNAUTHORIZED", "Server-to-server credentials required.");
@@ -18,7 +18,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/v1/in
   if (sessionId) {
     await recordActivity(db, sessionId, {
       actor: "bank",
-      step: "OpenBank verified the payment intent with SplitFlow (S2S)",
+      step: "Tessel Bank verified the payment intent with SplitFlow (S2S)",
       outcome: "Amounts read from SplitFlow, not from the request",
       ref: id,
       dedupeKey: `verified:${id}`,

@@ -6,7 +6,7 @@ const headersOf = async (path: string) =>
   (await unstable_getResponseFromNextConfig({ url: `https://bank.example${path}`, nextConfig })).headers;
 
 describe("response headers", () => {
-  it("lets no site frame OpenBank's pages", async () => {
+  it("lets no site frame Tessel Bank's pages", async () => {
     expect((await headersOf("/")).get("content-security-policy")).toContain("frame-ancestors 'none'");
   });
 
@@ -19,7 +19,7 @@ describe("response headers", () => {
   });
 
   it("keeps the agent files readable from other sites, and nothing else", async () => {
-    for (const path of ["/agent-manifest.json", "/openbank.network.json", "/.well-known/nsdeploy.json"]) {
+    for (const path of ["/agent-manifest.json", "/tesselbank.network.json", "/.well-known/nsdeploy.json"]) {
       expect((await headersOf(path)).get("access-control-allow-origin")).toBe("*");
     }
     expect((await headersOf("/api/v1/transfers")).has("access-control-allow-origin")).toBe(false);

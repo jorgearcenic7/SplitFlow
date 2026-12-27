@@ -39,7 +39,7 @@ export function GroupView({ groupId }: { groupId: string }) {
     try {
       const status = await reconcilePlan();
       setMessage({
-        text: status === "paid" ? "OpenBank confirmed the payment. Balances are updated." : "OpenBank has no payment for this plan yet. Confirm it in OpenBank's window, then check again.",
+        text: status === "paid" ? "Tessel Bank confirmed the payment. Balances are updated." : "Tessel Bank has no payment for this plan yet. Confirm it in Tessel Bank's window, then check again.",
       });
     } catch (error) {
       setMessage({ text: (error as Error).message, failed: true });
@@ -82,12 +82,12 @@ export function GroupView({ groupId }: { groupId: string }) {
                 type="button"
                 onClick={() =>
                   askAssistant(
-                    `Plan my payment for the group ${group.name} (id ${group.id}) with OpenBank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
+                    `Plan my payment for the group ${group.name} (id ${group.id}) with Tessel Bank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
                   )
                 }
                 className={`${goldButton} grow`}
               >
-                Pay with OpenBank
+                Pay with Tessel Bank
               </button>
             )}
           </div>
@@ -105,7 +105,7 @@ export function GroupView({ groupId }: { groupId: string }) {
           plan={groupPlan}
           checking={checking}
           assistantBusy={assistantBusy}
-          onSend={() => askAssistant("Pay the planned payment with OpenBank.")}
+          onSend={() => askAssistant("Pay the planned payment with Tessel Bank.")}
           onVerify={verifyPayment}
         />
       )}
@@ -134,7 +134,7 @@ function PaymentsCard({ group }: { group: Group }) {
   if (group.payments.length === 0) return null;
   return (
     <section className={card}>
-      <h2 className="mb-3 text-xl font-bold">Paid through OpenBank</h2>
+      <h2 className="mb-3 text-xl font-bold">Paid through Tessel Bank</h2>
       <ul className="flex flex-col gap-3">
         {group.payments.map((p, index) => (
           <li key={index} className="flex items-center gap-3">

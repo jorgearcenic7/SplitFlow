@@ -1,4 +1,4 @@
-// OpenBank's API as the agent actions use it. Runs on OpenBank's origin only: in the page,
+// Tessel Bank's API as the agent actions use it. Runs on Tessel Bank's origin only: in the page,
 // in the bridge's hidden frame and in the transfer window.
 
 const API = new URL("../api/v1/", import.meta.url);
@@ -6,7 +6,7 @@ const API = new URL("../api/v1/", import.meta.url);
 /** Synthetic demo scenario whose payer the bridge reads. */
 export const DEMO_SCENARIO = "rome";
 
-/** What a transfer action takes, both in OpenBank's page and through the bridge: only the intent id. */
+/** What a transfer action takes, both in Tessel Bank's page and through the bridge: only the intent id. */
 export const TRANSFER_INPUT_SCHEMA = {
   type: "object",
   additionalProperties: false,
@@ -14,7 +14,7 @@ export const TRANSFER_INPUT_SCHEMA = {
   properties: {
     intentId: {
       type: "string",
-      // The runtime's schema subset has no "pattern": OpenBank's server checks the format (isIntentId).
+      // The runtime's schema subset has no "pattern": Tessel Bank's server checks the format (isIntentId).
       minLength: 4,
       maxLength: 67,
       description: "SplitFlow payment intent id from the request, such as pi_6f1c2a.",
@@ -33,7 +33,7 @@ export function formatCents(cents) {
 export async function getDemoBalance() {
   const response = await fetch(new URL(`demo/snapshots/${DEMO_SCENARIO}`, API));
   if (!response.ok) {
-    throw new Error(`OpenBank answered ${response.status}.`);
+    throw new Error(`Tessel Bank answered ${response.status}.`);
   }
   const snapshot = await response.json();
   return {
@@ -52,7 +52,7 @@ export async function listDemoTransactions() {
   const { holder, accountId } = await getDemoBalance();
   const response = await fetch(new URL(`accounts/${encodeURIComponent(accountId)}/transactions`, API));
   if (!response.ok) {
-    throw new Error(`OpenBank answered ${response.status}.`);
+    throw new Error(`Tessel Bank answered ${response.status}.`);
   }
   const body = await response.json();
   return {
@@ -69,14 +69,14 @@ export async function listDemoTransactions() {
 }
 
 /**
- * A SplitFlow payment intent as OpenBank would pay it now. OpenBank's server verifies it with
+ * A SplitFlow payment intent as Tessel Bank would pay it now. Tessel Bank's server verifies it with
  * SplitFlow and checks the balance and reserve. Returns {ok: true, payment} or {ok: false, reason}.
  */
 export async function getPaymentIntent(intentId) {
   const response = await fetch(new URL(`payment-intents/${encodeURIComponent(intentId)}`, API));
   const body = await response.json().catch(() => null);
   if (!response.ok) {
-    return { ok: false, reason: body?.error?.message ?? `OpenBank answered ${response.status}.` };
+    return { ok: false, reason: body?.error?.message ?? `Tessel Bank answered ${response.status}.` };
   }
   return {
     ok: true,
@@ -93,7 +93,7 @@ export async function getPaymentIntent(intentId) {
 }
 
 /**
- * Pays a SplitFlow payment intent. OpenBank's server verifies it with SplitFlow again first.
+ * Pays a SplitFlow payment intent. Tessel Bank's server verifies it with SplitFlow again first.
  * Returns {ok: true, transfer} or {ok: false, reason}. Throws when the outcome is unknown.
  */
 export async function createTransfer(intentId, idempotencyKey) {
@@ -109,14 +109,14 @@ export async function createTransfer(intentId, idempotencyKey) {
   if (response.status >= 400 && response.status < 500 && body?.error) {
     return { ok: false, reason: body.error.message };
   }
-  throw new Error(`OpenBank answered ${response.status}; the transfer may or may not have been made.`);
+  throw new Error(`Tessel Bank answered ${response.status}; the transfer may or may not have been made.`);
 }
 
 /** The balance read, shared by the page's actions and the bridge. */
 export function balanceAction() {
   return {
     name: "get_demo_balance",
-    description: "Read the synthetic demo account's current balance at OpenBank, with a snapshot id. Changes nothing. Call it before answering about the balance. A snapshot never authorizes a payment: the bank checks the balance again when the visitor confirms.",
+    description: "Read the synthetic demo account's current balance at Tessel Bank, with a snapshot id. Changes nothing. Call it before answering about the balance. A snapshot never authorizes a payment: the bank checks the balance again when the visitor confirms.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: getDemoBalance,
@@ -127,7 +127,7 @@ export function balanceAction() {
 export function transactionsAction() {
   return {
     name: "list_transactions",
-    description: "List the synthetic demo account's card payments at OpenBank, newest first: transaction id (tx_...), date, description and amount in cents. Changes nothing. Partners import a payment by its transaction id; the amount always comes from OpenBank.",
+    description: "List the synthetic demo account's card payments at Tessel Bank, newest first: transaction id (tx_...), date, description and amount in cents. Changes nothing. Partners import a payment by its transaction id; the amount always comes from Tessel Bank.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: listDemoTransactions,
@@ -135,13 +135,13 @@ export function transactionsAction() {
 }
 
 /**
- * The transfer for OpenBank's own page. The visitor is already on the bank, so the
+ * The transfer for Tessel Bank's own page. The visitor is already on the bank, so the
  * runtime's confirmation dialog for an irreversible action is the bank's confirmation.
  */
 export function pageTransferAction() {
   return {
     name: "authorize_transfer",
-    description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. OpenBank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with OpenBank's reason, such as an expired intent or the reserve.",
+    description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. Tessel Bank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. The browser asks the visitor to confirm before it runs, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with Tessel Bank's reason, such as an expired intent or the reserve.",
     effect: "irreversible",
     inputSchema: TRANSFER_INPUT_SCHEMA,
     execute: payFromPage,
@@ -160,6 +160,6 @@ async function payFromPage(args) {
     balanceAfter: after?.balance ?? "unknown, reload the page to see it",
     intentId: transfer.intent_id,
     synthetic: true,
-    note: "Paid. The visitor confirmed it on OpenBank. Reload the page to see the new balance in the accounts.",
+    note: "Paid. The visitor confirmed it on Tessel Bank. Reload the page to see the new balance in the accounts.",
   };
 }

@@ -5,13 +5,13 @@ import { verifyIntent } from "@/lib/splitflow";
 const IDEMPOTENCY_KEY_MAX_LENGTH = 100;
 
 /**
- * Pays a SplitFlow payment intent. Only OpenBank's own pages call it, after the visitor confirms, so
+ * Pays a SplitFlow payment intent. Only Tessel Bank's own pages call it, after the visitor confirms, so
  * it accepts same-origin requests only and requires an Idempotency-Key header. The amount, reserve and
  * people come from SplitFlow's backend, verified here, never from the request body.
  */
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
-    return apiError("FORBIDDEN", "Transfers are confirmed on OpenBank only.");
+    return apiError("FORBIDDEN", "Transfers are confirmed on Tessel Bank only.");
   }
   const key = request.headers.get("idempotency-key")?.trim() ?? "";
   if (key.length === 0 || key.length > IDEMPOTENCY_KEY_MAX_LENGTH) {

@@ -1,7 +1,7 @@
 {
   "networks": [
     {
-      "name": "openbank"
+      "name": "tesselbank"
     }
   ],
   "actions": {

@@ -7,7 +7,7 @@ export const primaryButton =
 export function Notice({ title, text, children }: { title: string; text: string; children: ReactNode }) {
   return (
     <main className="mx-auto flex max-w-3xl flex-col gap-8 px-4 py-8 sm:px-6 sm:py-12">
-      <p className="text-4xl font-bold">OpenBank</p>
+      <p className="text-4xl font-bold">Tessel Bank</p>
       <section className="flex flex-col items-start gap-3 rounded-xl bg-white p-5 shadow-sm sm:p-6">
         <h1 className="text-xl font-semibold">{title}</h1>
         <p className="text-slate-600">{text}</p>

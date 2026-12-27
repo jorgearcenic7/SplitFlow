@@ -16,7 +16,7 @@ function page() {
 export function registerActions(actions) {
   actions.register({
     name: "get_my_debts",
-    description: "Read the visitor's SplitFlow groups (id, name and \"you\": what they owe or are owed there), each debt (group id, who to pay, amount), their saved payment plan with whether it has expired, and OpenBank's link. Changes nothing. Call it first for any question about debts, money owed to the visitor, planning or paying, again in each turn: the visitor can also use the page. For why they owe it, call website_get_group next.",
+    description: "Read the visitor's SplitFlow groups (id, name and \"you\": what they owe or are owed there), each debt (group id, who to pay, amount), their saved payment plan with whether it has expired, and Tessel Bank's link. Changes nothing. Call it first for any question about debts, money owed to the visitor, planning or paying, again in each turn: the visitor can also use the page. For why they owe it, call website_get_group next.",
     effect: "read",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     execute: async () => ({ ...(await page().getState()), openBankUrl: OPENBANK_URL }),
@@ -30,7 +30,7 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "plan_payment",
-    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Take groupId from website_get_my_debts, bankBalanceCents from OpenBank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary, intentId and the exact bankRequest to send to OpenBank, or ok false with a reason.",
+    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Take groupId from website_get_my_debts, bankBalanceCents from Tessel Bank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary, intentId and the exact bankRequest to send to Tessel Bank, or ok false with a reason.",
     effect: "irreversible",
     inputSchema: {
       type: "object",
@@ -38,7 +38,7 @@ export function registerActions(actions) {
       required: ["groupId", "bankBalanceCents", "reserveCents"],
       properties: {
         groupId: GROUP_ID,
-        bankBalanceCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Bank balance in integer cents, exactly as OpenBank's reply gives it, such as 8000." },
+        bankBalanceCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Bank balance in integer cents, exactly as Tessel Bank's reply gives it, such as 8000." },
         reserveCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Minimum balance to keep, in integer cents, from the visitor: 3000 for 30 euros, 3050 for 30.50. 0 when they gave none." },
       },
     },
@@ -46,7 +46,7 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "import_expense",
-    description: "Import one OpenBank card payment into a SplitFlow group as an expense split equally between its members. Takes only ids: SplitFlow reads who paid, the description and the amount from OpenBank's server, never from you. The page asks the visitor before importing. Take groupId from website_get_my_debts and transactionId (tx_...) exactly as OpenBank gave it. Returns status \"imported\" with the expense, status \"duplicate\" when it was imported before (nothing changed), or ok false with a reason.",
+    description: "Import one Tessel Bank card payment into a SplitFlow group as an expense split equally between its members. Takes only ids: SplitFlow reads who paid, the description and the amount from Tessel Bank's server, never from you. The page asks the visitor before importing. Take groupId from website_get_my_debts and transactionId (tx_...) exactly as Tessel Bank gave it. Returns status \"imported\" with the expense, status \"duplicate\" when it was imported before (nothing changed), or ok false with a reason.",
     effect: "irreversible",
     inputSchema: {
       type: "object",
@@ -54,7 +54,7 @@ export function registerActions(actions) {
       required: ["groupId", "transactionId"],
       properties: {
         groupId: GROUP_ID,
-        transactionId: { type: "string", minLength: 4, maxLength: 60, description: "OpenBank transaction id, starting with tx_." },
+        transactionId: { type: "string", minLength: 4, maxLength: 60, description: "Tessel Bank transaction id, starting with tx_." },
       },
     },
     execute: (args) => page().importExpense(args),

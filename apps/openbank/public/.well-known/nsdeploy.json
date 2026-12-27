@@ -2,13 +2,13 @@
   "protocol": "nsdeploy-link/v1",
   "exports": [
     {
-      "network": "openbank",
-      "front_man": "openbank_assistant",
+      "network": "tesselbank",
+      "front_man": "tesselbank_assistant",
       "aliases": [
-        "openbank",
-        "openbank_assistant"
+        "tesselbank",
+        "tesselbank_assistant"
       ],
-      "url": "openbank"
+      "url": "tesselbank"
     }
   ],
   "imports": [],

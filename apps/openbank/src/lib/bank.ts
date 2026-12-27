@@ -24,7 +24,7 @@ export interface AccountStatement extends Account {
   cardPayments: CardTransaction[];
 }
 
-/** A SplitFlow payment intent after OpenBank verified it with SplitFlow (see splitflow.ts). */
+/** A SplitFlow payment intent after Tessel Bank verified it with SplitFlow (see splitflow.ts). */
 export interface PaymentIntent {
   id: string;
   payerMemberId: string;
@@ -195,7 +195,7 @@ export class Bank {
       return { ok: false, code: "INVALID_REQUEST", message: "The reserve must be zero or a positive whole number of cents." };
     }
     if (intent.currency !== "EUR") {
-      return { ok: false, code: "INVALID_REQUEST", message: "OpenBank only pays in EUR." };
+      return { ok: false, code: "INVALID_REQUEST", message: "Tessel Bank only pays in EUR." };
     }
     if (intent.expiresAt.getTime() <= Date.now()) {
       return { ok: false, code: "INTENT_EXPIRED", message: "This payment intent has expired. Ask SplitFlow for a new plan." };
@@ -214,7 +214,7 @@ export class Bank {
     const from = found.find((account) => account.splitflowMemberId === intent.payerMemberId);
     const to = found.find((account) => account.splitflowMemberId === intent.payeeMemberId);
     if (!from || !to) {
-      return { ok: false, code: "ACCOUNT_NOT_FOUND", message: "The payer or the payee has no OpenBank account." };
+      return { ok: false, code: "ACCOUNT_NOT_FOUND", message: "The payer or the payee has no Tessel Bank account." };
     }
     const [paid] = await db.select({ id: transfers.id }).from(transfers).where(eq(transfers.intentId, intent.id));
     if (paid) {

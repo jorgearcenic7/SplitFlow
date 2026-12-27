@@ -10,7 +10,7 @@ export function isSessionId(value: string | undefined): value is string {
 
 /**
  * A new session cookie, HttpOnly, for a day. In production it is SameSite=None so the bridge's hidden
- * frame on SplitFlow reads the same session as OpenBank's own window.
+ * frame on SplitFlow reads the same session as Tessel Bank's own window.
  */
 export function sessionCookie(id: string) {
   const secure = process.env.NODE_ENV === "production";

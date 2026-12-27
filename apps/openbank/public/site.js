@@ -1,6 +1,6 @@
 // Boots the agent runtime in the page's assistant section (src/components/Assistant.tsx).
 // The runtime asks the visitor before any irreversible action, such as a payment, so
-// OpenBank adds no dialog of its own.
+// Tessel Bank adds no dialog of its own.
 
 const GREETING = "I can read the synthetic demo balance and pay the demo payee. You confirm every payment before it is made.";
 

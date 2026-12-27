@@ -7,12 +7,12 @@ import { splitflowOrigin } from "@/lib/splitflow";
 
 /**
  * Starts the visitor's demo bank over: deletes their session and gives them a new one, then goes back
- * to SplitFlow's `return_to` page, or to OpenBank's home. A form posts here, from OpenBank's page or from
+ * to SplitFlow's `return_to` page, or to Tessel Bank's home. A form posts here, from Tessel Bank's page or from
  * SplitFlow's "Reset demo" button, so only those two origins may call it.
  */
 export async function POST(request: Request) {
   if (!isSameOrigin(request) && request.headers.get("origin") !== splitflowOrigin()) {
-    return apiError("FORBIDDEN", "The demo is reset from OpenBank or SplitFlow only.");
+    return apiError("FORBIDDEN", "The demo is reset from Tessel Bank or SplitFlow only.");
   }
 
   const jar = await cookies();

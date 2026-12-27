@@ -17,7 +17,7 @@ export const metadata: Metadata = {
 
 const schibsted = Schibsted_Grotesk({ subsets: ["latin"], variable: "--font-schibsted" });
 
-/** OpenBank's origin, for the "Reset demo" button. Same variable the build uses (tools/set-origins.mjs). */
+/** Tessel Bank's origin, for the "Reset demo" button. Same variable the build uses (tools/set-origins.mjs). */
 const OPENBANK_ORIGIN = process.env.OPENBANK_ORIGIN ?? "http://127.0.0.1:3001";
 
 export default function RootLayout({ children }: { children: ReactNode }) {

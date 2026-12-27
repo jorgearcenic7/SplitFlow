@@ -42,8 +42,8 @@ const AGENTS: Record<string, (turn: Turn) => DemoReply> = {
   website_get_my_debts: splitflowAssistant,
   website_plan_payment: settlementPlanner,
   website_import_expense: expenseImporter,
-  website_get_demo_balance: openbankAssistant,
-  website_authorize_transfer: openbankPayments,
+  website_get_demo_balance: bankAssistant,
+  website_authorize_transfer: bankPayments,
 };
 
 export function demoReply({ messages, tools }: DemoRequest): DemoReply {
@@ -130,7 +130,7 @@ const TRANSACTION_ID = /\btx_[\w-]+/g;
 function splitflowAssistant(turn: Turn): DemoReply {
   const request = turn.request.toLowerCase();
   if (/\b(lend|loan|borrow|invest|advice)/.test(request)) {
-    return labelled("SplitFlow cannot lend money or give financial advice. I can show what you owe, import OpenBank card payments and pay a debt through OpenBank.");
+    return labelled("SplitFlow cannot lend money or give financial advice. I can show what you owe, import Tessel Bank card payments and pay a debt through Tessel Bank.");
   }
 
   const read = resultOf(turn, "website_get_my_debts");
@@ -139,11 +139,11 @@ function splitflowAssistant(turn: Turn): DemoReply {
   if (!state.ok) return labelled(state.reason);
 
   if (/\bimport/.test(request)) return importPayments(turn, state.value);
-  if (/\bplanned payment|send .*to openbank/.test(request)) return payPlan(turn, state.value);
+  if (/\bplanned payment|send .*to tessel bank/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
   if (/\b(why|explain|who paid|expenses?)\b/.test(request)) return explainGroup(turn, state.value);
   if (/\b(owe|debts?|balances?|groups?)\b/.test(request)) return labelled(describeDebts(state.value));
-  return labelled(`This demo follows a script. Try "What do I owe?", "Plan my payment with OpenBank, keeping 30 euros in the bank" or "Import my OpenBank card payments". ${OWN_KEY}`);
+  return labelled(`This demo follows a script. Try "What do I owe?", "Plan my payment with Tessel Bank, keeping 30 euros in the bank" or "Import my Tessel Bank card payments". ${OWN_KEY}`);
 }
 
 type State = z.infer<typeof Debts>;
@@ -151,7 +151,7 @@ type State = z.infer<typeof Debts>;
 function describeDebts({ debts }: State): string {
   if (debts.length === 0) return "You owe nothing in your groups. This is synthetic demo data.";
   const lines = debts.map((d) => `- **${d.groupName}**: you owe ${d.payToName} ${d.debt}`);
-  return `${lines.join("\n")}\n\nThis is synthetic demo data. I can plan a payment through OpenBank that keeps a minimum balance.`;
+  return `${lines.join("\n")}\n\nThis is synthetic demo data. I can plan a payment through Tessel Bank that keeps a minimum balance.`;
 }
 
 function explainGroup(turn: Turn, state: State): DemoReply {
@@ -183,10 +183,10 @@ function planPayment(turn: Turn, state: State): DemoReply {
   const groupId = chosenGroup(turn, state);
   if (!state.debts.some((d) => d.groupId === groupId)) return labelled("You owe nothing there, so there is nothing to plan.");
 
-  const bank = resultOf(turn, "openbank");
-  if (bank === undefined) return call("openbank", { request: BALANCE_REQUEST });
+  const bank = resultOf(turn, "tesselbank");
+  if (bank === undefined) return call("tesselbank", { request: BALANCE_REQUEST });
   const balanceCents = /(\d+) cents/.exec(bank)?.[1];
-  if (noAnswer(bank) || !balanceCents) return labelled("OpenBank did not give a balance, so nothing was planned.");
+  if (noAnswer(bank) || !balanceCents) return labelled("Tessel Bank did not give a balance, so nothing was planned.");
   return call("splitflow_settlement_planner", {
     request: `Group id: ${groupId}. Bank balance: ${balanceCents} cents. Reserve: ${reserveCents(turn.request)} cents.`,
   });
@@ -210,12 +210,12 @@ function reserveCents(request: string): number {
 }
 
 function payPlan(turn: Turn, { plan }: State): DemoReply {
-  if (!plan) return labelled('There is no payment plan yet. Ask me "Plan my payment with OpenBank, keeping 30 euros in the bank" first.');
-  if (plan.expired) return labelled("That payment plan has expired, so nothing was sent to OpenBank. Ask me to plan it again.");
-  const bank = resultOf(turn, "openbank");
-  if (bank === undefined) return call("openbank", { request: plan.bankRequest });
-  if (noAnswer(bank)) return labelled("OpenBank was not asked or did not answer, so nothing was paid.");
-  return labelled(`OpenBank says: ${withoutLabel(bank)}`);
+  if (!plan) return labelled('There is no payment plan yet. Ask me "Plan my payment with Tessel Bank, keeping 30 euros in the bank" first.');
+  if (plan.expired) return labelled("That payment plan has expired, so nothing was sent to Tessel Bank. Ask me to plan it again.");
+  const bank = resultOf(turn, "tesselbank");
+  if (bank === undefined) return call("tesselbank", { request: plan.bankRequest });
+  if (noAnswer(bank)) return labelled("Tessel Bank was not asked or did not answer, so nothing was paid.");
+  return labelled(`Tessel Bank says: ${withoutLabel(bank)}`);
 }
 
 function importPayments(turn: Turn, state: State): DemoReply {
@@ -226,10 +226,10 @@ function importPayments(turn: Turn, state: State): DemoReply {
   if (chosen.length > 0) {
     return call("splitflow_expenses", { request: `Group id: ${chosenGroup(turn, state)}. Transaction ids: ${chosen.join(", ")}.` });
   }
-  const bank = resultOf(turn, "openbank");
-  if (bank === undefined) return call("openbank", { request: PAYMENTS_REQUEST });
-  if (noAnswer(bank)) return labelled("OpenBank did not list any card payments, so nothing was imported.");
-  return labelled(`OpenBank says:\n\n${withoutLabel(bank)}\n\nWhich ones should I import? Say "Import all of them", or "Import" and a name from the list.`);
+  const bank = resultOf(turn, "tesselbank");
+  if (bank === undefined) return call("tesselbank", { request: PAYMENTS_REQUEST });
+  if (noAnswer(bank)) return labelled("Tessel Bank did not list any card payments, so nothing was imported.");
+  return labelled(`Tessel Bank says:\n\n${withoutLabel(bank)}\n\nWhich ones should I import? Say "Import all of them", or "Import" and a name from the list.`);
 }
 
 /** The transaction ids in the request, or those it picks from the list shown last, by name or with "all". */
@@ -248,7 +248,7 @@ function settlementPlanner(turn: Turn): DemoReply {
   const planned = resultOf(turn, "website_plan_payment");
   if (planned !== undefined) {
     const plan = readReceipt(planned, Plan);
-    return say(plan.ok ? `${plan.value.summary} The plan expires in 5 minutes. Ask me to pay the planned payment to continue in OpenBank.` : plan.reason);
+    return say(plan.ok ? `${plan.value.summary} The plan expires in 5 minutes. Ask me to pay the planned payment to continue in Tessel Bank.` : plan.reason);
   }
   const [, groupId, balance, reserve] = /Group id: (\S+)\. Bank balance: (\d+) cents\. Reserve: (\d+) cents/.exec(turn.request) ?? [];
   if (!groupId) return say("The group id, the bank balance or the reserve is missing, so nothing was planned.");
@@ -273,19 +273,19 @@ function describeImport(id: string, content: string): string {
   return expense ? `Imported ${expense.description}, ${expense.amount}.` : `Imported ${id}.`;
 }
 
-// OpenBank's agents
+// Tessel Bank's agents
 
-function openbankAssistant(turn: Turn): DemoReply {
-  const paid = resultOf(turn, "openbank_payments");
+function bankAssistant(turn: Turn): DemoReply {
+  const paid = resultOf(turn, "tesselbank_payments");
   if (paid !== undefined) return labelled(paid);
   const intentId = /\bpi_[\w-]+/.exec(turn.request)?.[0];
-  if (intentId) return call("openbank_payments", { request: intentId });
+  if (intentId) return call("tesselbank_payments", { request: intentId });
 
   const request = turn.request.toLowerCase();
   if (/card payment|transaction/.test(request)) return listTransactions(turn);
   if (/balance/.test(request)) return readBalance(turn);
   if (/\bpay/.test(request)) return labelled("The payment intent id is missing. Plan the payment in SplitFlow first.");
-  return labelled(`OpenBank's demo reads the synthetic balance and card payments and pays SplitFlow payment intents. It has no loans or other products. ${OWN_KEY}`);
+  return labelled(`Tessel Bank's demo reads the synthetic balance and card payments and pays SplitFlow payment intents. It has no loans or other products. ${OWN_KEY}`);
 }
 
 function readBalance(turn: Turn): DemoReply {
@@ -306,7 +306,7 @@ function listTransactions(turn: Turn): DemoReply {
   return labelled(lines.length > 0 ? `Synthetic card payments:\n${lines.join("\n")}` : "The synthetic demo account has no card payments.");
 }
 
-function openbankPayments(turn: Turn): DemoReply {
+function bankPayments(turn: Turn): DemoReply {
   const paid = resultOf(turn, "website_authorize_transfer");
   if (paid !== undefined) {
     const transfer = readReceipt(paid, Transfer);

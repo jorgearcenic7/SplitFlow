@@ -12,7 +12,7 @@ export type ReconcileResult =
   | { status: "unknown"; message: string };
 
 /**
- * Asks OpenBank (S2S) whether a payment intent of this visitor was paid, and only then records the
+ * Asks Tessel Bank (S2S) whether a payment intent of this visitor was paid, and only then records the
  * payment against the debt, once per intent. The amount comes from the intent and must match the bank's.
  */
 export async function reconcileIntent(
@@ -41,7 +41,7 @@ export async function reconcileIntent(
   if (!result.ok) {
     return result.code === "NOT_PAID"
       ? { status: "unpaid" }
-      : { status: "unknown", message: "OpenBank could not be reached. Nothing was recorded; try again." };
+      : { status: "unknown", message: "Tessel Bank could not be reached. Nothing was recorded; try again." };
   }
   const { transfer } = result;
   if (
@@ -50,7 +50,7 @@ export async function reconcileIntent(
     transfer.fromMemberId !== intent.payerId ||
     transfer.toMemberId !== intent.payeeId
   ) {
-    return { status: "unknown", message: "OpenBank's transfer does not match this payment. Nothing was recorded." };
+    return { status: "unknown", message: "Tessel Bank's transfer does not match this payment. Nothing was recorded." };
   }
 
   await db.transaction(async (tx) => {
