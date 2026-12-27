@@ -2,39 +2,28 @@
 
 import { ChevronDown } from "lucide-react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useStore } from "@/lib/store";
-import { Avatar } from "./Avatar";
+import { Logo } from "./Logo";
 import { TopNav } from "./Nav";
 import { ResetDemoButton } from "./ResetDemoButton";
-import { demoLabel } from "./styles";
+import { primaryButton } from "./styles";
 
 const PERSONAS = [
-  { id: "mario", name: "Mario", label: "Mario (pays)" },
-  { id: "jorge", name: "Jorge", label: "Jorge (gets paid)" },
-  { id: "gonzalo", name: "Gonzalo", label: "Gonzalo" },
+  { id: "mario", label: "Mario (pays)" },
+  { id: "jorge", label: "Jorge (gets paid)" },
+  { id: "gonzalo", label: "Gonzalo" },
 ];
-
-function Logo() {
-  return (
-    <svg aria-hidden="true" viewBox="0 0 26 26" className="size-6.5">
-      <rect width="26" height="11" rx="5.5" className="fill-owed" />
-      <rect y="14" width="11" height="12" rx="5.5" className="fill-ink" />
-      <rect x="14" y="14" width="12" height="12" rx="6" className="fill-peach" />
-    </svg>
-  );
-}
 
 function PersonaPicker() {
   const { persona, setPersona } = useStore();
-  const current = PERSONAS.find((p) => p.id === persona) ?? PERSONAS[0]!;
   return (
     <label className="relative flex items-center">
       <span className="sr-only">Viewing as</span>
-      <Avatar member={current} className="pointer-events-none absolute left-1.5 size-8" />
       <select
         value={persona}
         onChange={(e) => setPersona(e.target.value)}
-        className="min-h-11 cursor-pointer appearance-none rounded-full bg-surface pr-9 pl-12 text-base font-medium sm:text-sm"
+        className="min-h-11 cursor-pointer appearance-none rounded-xl border border-line bg-surface pr-9 pl-4 text-base font-bold sm:text-[15px]"
       >
         {PERSONAS.map((p) => (
           <option key={p.id} value={p.id}>
@@ -48,20 +37,30 @@ function PersonaPicker() {
 }
 
 export function Header({ openbankOrigin }: { openbankOrigin: string }) {
+  const onLanding = usePathname() === "/";
   return (
-    <header className="flex flex-wrap items-center gap-x-5 gap-y-1 py-3 lg:py-5">
-      <Link href="/dashboard" className="flex min-h-11 items-center gap-2 text-xl font-bold tracking-tight">
-        <Logo />
-        SplitFlow
-      </Link>
-      <TopNav />
-      {/* Phones: the demo label and its reset take a second row, below the logo and the persona. */}
-      <div className="order-last flex w-full items-center justify-between gap-3 sm:order-none sm:ml-auto sm:w-auto">
-        <p className={demoLabel}>Synthetic demo data, only yours</p>
-        <ResetDemoButton openbankOrigin={openbankOrigin} />
-      </div>
-      <div className="ml-auto sm:ml-0">
-        <PersonaPicker />
+    <header className="border-b border-line bg-surface">
+      <div className="mx-auto flex max-w-[90rem] flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 sm:gap-x-6 lg:min-h-19 lg:px-8 lg:py-0">
+        <Link href="/" className="flex min-h-11 items-center">
+          <Logo />
+        </Link>
+        <TopNav />
+        {onLanding ? (
+          <Link href="/groups/rome" className={`${primaryButton} ml-auto`}>
+            Open the demo
+          </Link>
+        ) : (
+          <>
+            {/* Phones: the demo label and its reset take a second row, below the logo and the persona. */}
+            <div className="order-last flex w-full items-center justify-between gap-5 sm:order-none sm:ml-auto sm:w-auto">
+              <p className="text-sm text-muted">Synthetic demo data, only yours</p>
+              <ResetDemoButton openbankOrigin={openbankOrigin} />
+            </div>
+            <div className="ml-auto sm:ml-0">
+              <PersonaPicker />
+            </div>
+          </>
+        )}
       </div>
     </header>
   );

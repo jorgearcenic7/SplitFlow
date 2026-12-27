@@ -125,7 +125,7 @@ export function AddExpenseDialog({
       ref={dialog}
       onClose={onClose}
       aria-labelledby="add-expense-title"
-      className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas p-4 text-ink backdrop:bg-ink/50 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-2rem)] sm:w-md sm:rounded-3xl sm:p-6"
+      className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas p-4 text-ink backdrop:bg-ink/50 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-2rem)] sm:w-md sm:rounded-2xl sm:p-6"
     >
       <form onSubmit={submit} className="flex min-h-full flex-col gap-4">
         <div className="flex items-center justify-between">
@@ -145,7 +145,7 @@ export function AddExpenseDialog({
             inputMode="decimal"
             autoComplete="off"
             placeholder="0.00"
-            className="w-full rounded-2xl bg-transparent text-center text-6xl font-semibold tracking-tighter text-ink tabular-nums placeholder:text-muted/50"
+            className="w-full rounded-xl bg-transparent text-center text-6xl font-bold tracking-[-0.045em] text-ink placeholder:text-muted/50"
           />
         </label>
 
@@ -165,7 +165,7 @@ export function AddExpenseDialog({
             {group.members.map((m) => (
               <label
                 key={m.id}
-                className="flex min-h-13 grow cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-transparent bg-surface px-2 text-sm font-medium has-checked:border-ink has-focus-visible:outline-2 has-focus-visible:outline-owed"
+                className="flex min-h-13 grow cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface px-2 text-sm font-medium has-checked:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand"
               >
                 <input type="radio" name="payer" className="sr-only" checked={payerId === m.id} onChange={() => setPayerId(m.id)} />
                 <Avatar member={m} className="size-7" />
@@ -175,31 +175,31 @@ export function AddExpenseDialog({
           </div>
         </fieldset>
 
-        <div role="group" aria-label="How to split" className="flex rounded-full bg-sunken p-1">
+        <div role="group" aria-label="How to split" className="flex rounded-xl bg-sunken p-1">
           {MODES.map((m) => (
             <button
               key={m.id}
               type="button"
               onClick={() => setMode(m.id)}
               aria-pressed={mode === m.id}
-              className="min-h-11 flex-1 rounded-full text-sm font-medium aria-pressed:bg-surface aria-pressed:font-semibold"
+              className="min-h-11 flex-1 rounded-lg text-sm font-medium aria-pressed:bg-surface aria-pressed:font-semibold"
             >
               {m.label}
             </button>
           ))}
         </div>
 
-        <ul className="divide-y divide-line rounded-2xl bg-surface px-4">
+        <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-4">
           {group.members.map((m) => (
             <li key={m.id} className="flex min-h-15 items-center gap-3">
               {mode === "equal" ? (
                 <label className="flex min-h-15 grow cursor-pointer items-center gap-3 font-medium">
                   <Avatar member={m} />
                   <span className="grow">{m.name}</span>
-                  <span className="font-semibold tabular-nums">
+                  <span className="font-semibold">
                     {formatCents(shares?.find((s) => s.memberId === m.id)?.cents ?? 0)}
                   </span>
-                  <input type="checkbox" className="size-5 accent-owed" checked={included.has(m.id)} onChange={() => toggle(m.id)} />
+                  <input type="checkbox" className="size-5 accent-brand" checked={included.has(m.id)} onChange={() => toggle(m.id)} />
                 </label>
               ) : (
                 <>
@@ -211,7 +211,7 @@ export function AddExpenseDialog({
                     onChange={(e) => setValues({ ...values, [m.id]: e.target.value })}
                     inputMode="decimal"
                     placeholder={mode === "exact" ? "0.00" : "0 %"}
-                    className="min-h-11 w-28 rounded-xl bg-sunken px-3 text-right text-base tabular-nums placeholder:text-muted"
+                    className="min-h-11 w-28 rounded-xl bg-sunken px-3 text-right text-base placeholder:text-muted"
                   />
                 </>
               )}

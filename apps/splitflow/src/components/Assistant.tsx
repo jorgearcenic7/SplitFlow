@@ -1,6 +1,8 @@
 "use client";
 
+import { Landmark } from "lucide-react";
 import { memo, useEffect } from "react";
+import { Mark } from "./Logo";
 
 const SCRIPT_ID = "splitflow-assistant";
 
@@ -18,12 +20,21 @@ export const Assistant = memo(function Assistant() {
   return (
     <section
       id="assistant"
-      className="assistant flex min-h-[calc(100dvh-5.5rem)] scroll-mt-4 flex-col gap-3 rounded-3xl bg-surface p-4 lg:sticky lg:top-4 lg:h-[calc(100dvh-2rem)] lg:min-h-0 lg:overflow-y-auto"
+      className="assistant flex min-h-[calc(100dvh-5.5rem)] scroll-mt-4 flex-col gap-4 rounded-2xl border border-line bg-surface p-4 sm:p-6 lg:sticky lg:top-6 lg:h-[calc(100dvh-7.75rem)] lg:min-h-0 lg:overflow-y-auto"
       aria-labelledby="assistant-heading"
     >
-      <h2 id="assistant-heading" className="sr-only">
-        Ask SplitFlow
+      <h2 id="assistant-heading" className="text-xl font-bold">
+        Agent conversation
       </h2>
+      <p className="flex items-center gap-3 border-b border-line pb-4 font-bold">
+        <Mark className="size-7 text-brand" />
+        SplitFlow
+        <span className="h-0.5 grow bg-brand">
+          <span className="sr-only">talks to</span>
+        </span>
+        OpenBank
+        <Landmark aria-hidden="true" className="size-6 text-owed" />
+      </p>
       <div id="agent-app" className="flex shrink-0 grow flex-col gap-3">
         <div data-ns-slot="header"></div>
         <div data-ns-slot="chat"></div>

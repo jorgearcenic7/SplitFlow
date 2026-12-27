@@ -10,21 +10,23 @@ const LINKS = [
 ];
 
 function useCurrent() {
-  const onActivity = usePathname().startsWith("/agent-activity");
-  return (href: string) => ((href === "/agent-activity") === onActivity ? "page" : undefined);
+  const path = usePathname();
+  // A group belongs to "Groups"; the landing page belongs to neither link.
+  const section = path === "/" ? null : path.startsWith("/agent-activity") ? "/agent-activity" : "/dashboard";
+  return (href: string) => (href === section ? "page" : undefined);
 }
 
 /** The header's links, on screens wide enough for the assistant to sit next to the page. */
 export function TopNav() {
   const current = useCurrent();
   return (
-    <nav aria-label="Main" className="hidden gap-1 lg:flex">
+    <nav aria-label="Main" className="hidden gap-6 self-stretch pl-3 lg:flex">
       {LINKS.map(({ href, label }) => (
         <Link
           key={href}
           href={href}
           aria-current={current(href)}
-          className="flex min-h-11 items-center rounded-full px-4 text-[15px] font-medium text-muted hover:text-ink aria-[current=page]:bg-surface aria-[current=page]:text-ink"
+          className="flex items-center border-y-3 border-transparent font-semibold text-muted hover:text-ink aria-[current=page]:border-b-brand aria-[current=page]:text-brand"
         >
           {label}
         </Link>
@@ -37,7 +39,7 @@ export function TopNav() {
 export function BottomNav() {
   const current = useCurrent();
   const item =
-    "flex min-h-13 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted aria-[current=page]:font-semibold aria-[current=page]:text-ink";
+    "flex min-h-13 flex-1 flex-col items-center justify-center gap-1 text-xs font-medium text-muted aria-[current=page]:font-bold aria-[current=page]:text-brand";
   const [groups, activity] = LINKS.map(({ href, label, icon: Icon }) => (
     <Link key={href} href={href} aria-current={current(href)} className={item}>
       <Icon aria-hidden="true" className="size-5.5" />
