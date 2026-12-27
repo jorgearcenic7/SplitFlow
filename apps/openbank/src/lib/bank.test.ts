@@ -1,6 +1,7 @@
-import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { createLocalDb, type Db } from "@/db/client";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { Db } from "@/db/client";
 import { DEMO_PAYEE_MEMBER, DEMO_PAYER_MEMBER, ensureSession } from "@/db/seed";
+import { emptyTestDb } from "@/db/test-db";
 import { Bank, findCardTransaction, findTransferByIntent, type PaymentIntent } from "./bank";
 
 const intent: PaymentIntent = {
@@ -22,12 +23,8 @@ describe("Bank.transfer", () => {
   let DEMO_PAYER_ID: string;
   let DEMO_PAYEE_ID: string;
 
-  beforeAll(async () => {
-    db = await createLocalDb();
-  });
-
   beforeEach(async () => {
-    await db.execute("TRUNCATE bank.demo_sessions CASCADE");
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
     bank = new Bank(db, SESSION);
     DEMO_PAYER_ID = (await bank.getMemberAccount(DEMO_PAYER_MEMBER))!.id;
@@ -175,12 +172,8 @@ describe("Bank.transfer", () => {
 describe("card transactions", () => {
   let db: Db;
 
-  beforeAll(async () => {
-    db = await createLocalDb();
-  });
-
   beforeEach(async () => {
-    await db.execute("TRUNCATE bank.demo_sessions CASCADE");
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
     await ensureSession(db, OTHER_SESSION);
   });

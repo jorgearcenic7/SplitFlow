@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { createLocalDb, type Db } from "@/db/client";
+import type { Db } from "@/db/client";
 import { ensureSession } from "@/db/seed";
+import { emptyTestDb } from "@/db/test-db";
 import { importBankTransaction } from "./imports";
 import type { BankTransaction, TransactionLookup } from "./openbank";
 import { debtsOf } from "./settlement";
@@ -18,7 +19,7 @@ describe("importBankTransaction", () => {
   let db: Db;
 
   beforeEach(async () => {
-    db = await createLocalDb();
+    db = await emptyTestDb();
     await ensureSession(db, SESSION);
   });
 
