@@ -12,6 +12,7 @@ const intent: PaymentIntent = {
   reserveCents: 3000,
   currency: "EUR",
   expiresAt: new Date(Date.now() + 5 * 60 * 1000),
+  outdated: false,
 };
 
 const SESSION = "00000000-0000-4000-8000-000000000001";
@@ -112,6 +113,13 @@ describe("Bank.transfer", () => {
     expect(await bank.listEntries(DEMO_PAYER_ID)).toHaveLength(1);
   });
 
+  it("still replays a payment after recording it changed the group", async () => {
+    await bank.transfer(intent, "key-1");
+
+    expect(await bank.transfer({ ...intent, outdated: true }, "key-1")).toMatchObject({ ok: true, replayed: true });
+    expect(await bank.transfer({ ...intent, outdated: true }, "key-2")).toMatchObject({ ok: false, code: "INTENT_ALREADY_PAID" });
+  });
+
   it("refuses the same key for another intent", async () => {
     await bank.transfer(intent, "key-1");
 
@@ -149,6 +157,7 @@ describe("Bank.transfer", () => {
     ["a negative reserve", { reserveCents: -1 }, "INVALID_REQUEST"],
     ["another currency", { currency: "USD" }, "INVALID_REQUEST"],
     ["an expired intent", { expiresAt: new Date(Date.now() - 1) }, "INTENT_EXPIRED"],
+    ["an intent planned before the group changed", { outdated: true }, "INTENT_OUTDATED"],
     ["the same person twice", { payeeMemberId: "mario" }, "INVALID_REQUEST"],
     ["a payee with no account", { payeeMemberId: "gonzalo" }, "ACCOUNT_NOT_FOUND"],
   ] as const)("refuses %s and changes nothing", async (_name, change, code) => {

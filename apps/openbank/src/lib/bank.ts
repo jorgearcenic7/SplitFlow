@@ -33,6 +33,8 @@ export interface PaymentIntent {
   reserveCents: Cents;
   currency: string;
   expiresAt: Date;
+  /** The group changed after SplitFlow planned this payment. */
+  outdated: boolean;
 }
 
 export type TransferErrorCode =
@@ -42,6 +44,7 @@ export type TransferErrorCode =
   | "RESERVE_BREACH"
   | "IDEMPOTENCY_CONFLICT"
   | "INTENT_EXPIRED"
+  | "INTENT_OUTDATED"
   | "INTENT_ALREADY_PAID";
 
 export interface TransferProblem {
@@ -219,6 +222,10 @@ export class Bank {
     const [paid] = await db.select({ id: transfers.id }).from(transfers).where(eq(transfers.intentId, intent.id));
     if (paid) {
       return { ok: false, code: "INTENT_ALREADY_PAID", message: "This payment intent was already paid." };
+    }
+    // After the paid check: recording a payment changes the group too.
+    if (intent.outdated) {
+      return { ok: false, code: "INTENT_OUTDATED", message: "The group's expenses changed after this plan. Ask SplitFlow for a new plan." };
     }
     if (from.balanceCents < amountCents) {
       return { ok: false, code: "INSUFFICIENT_FUNDS", message: "The balance does not cover this amount." };

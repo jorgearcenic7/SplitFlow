@@ -62,7 +62,7 @@ export async function verifyIntent(id: string): Promise<IntentLookup> {
 function parseIntent(body: unknown, id: string): PaymentIntent | null {
   const intent = (body as { intent?: Record<string, unknown> } | null)?.intent;
   if (!intent || intent.id !== id) return null;
-  const { payer_id, payee_id, amount_cents, reserve_cents, currency, expires_at } = intent;
+  const { payer_id, payee_id, amount_cents, reserve_cents, currency, expires_at, outdated } = intent;
   const expiresAt = new Date(typeof expires_at === "string" ? expires_at : NaN);
   if (
     typeof payer_id !== "string" ||
@@ -82,5 +82,6 @@ function parseIntent(body: unknown, id: string): PaymentIntent | null {
     reserveCents: reserve_cents as number,
     currency,
     expiresAt,
+    outdated: outdated === true, // Missing only while SplitFlow runs an older deployment.
   };
 }

@@ -34,6 +34,9 @@ A plan is computed against a group version and a bank snapshot. It produces an i
 (amount, payer, payee, currency, expiry 5 minutes). One active intent per debt in P0. A snapshot never authorizes a
 payment: the bank re-checks the live balance and reserve when the user confirms.
 
+If the group changes after the plan (an expense, an import or another payment), the intent is outdated. SplitFlow
+reports it when the bank verifies the intent, and the bank refuses to pay it.
+
 ## Payment states
 
 ```text

@@ -1,7 +1,7 @@
 import type { Cents, MemberId } from "@splitflow/domain";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
-import { paymentIntents } from "@/db/schema";
+import { groups, paymentIntents } from "@/db/schema";
 import { findGroup } from "./group-repository";
 import { planPayment, type PlanResult } from "./settlement";
 
@@ -52,7 +52,12 @@ export async function createPaymentIntent(
   };
 }
 
-export async function getPaymentIntent(db: Db, id: string): Promise<PaymentIntent | null> {
-  const [intent] = await db.select().from(paymentIntents).where(eq(paymentIntents.id, id));
-  return intent ?? null;
+/** The intent, and whether its group changed since the plan was made, so its amount may no longer be owed. */
+export async function getPaymentIntent(db: Db, id: string): Promise<(PaymentIntent & { outdated: boolean }) | null> {
+  const [found] = await db
+    .select({ intent: paymentIntents, currentVersion: groups.version })
+    .from(paymentIntents)
+    .innerJoin(groups, eq(groups.id, paymentIntents.groupId))
+    .where(eq(paymentIntents.id, id));
+  return found ? { ...found.intent, outdated: found.currentVersion !== found.intent.groupVersion } : null;
 }

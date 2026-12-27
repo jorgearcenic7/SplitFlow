@@ -37,6 +37,7 @@ export async function GET(request: Request, { params }: RouteContext<"/api/v1/in
         currency: intent.currency,
         created_at: intent.createdAt.toISOString(),
         expires_at: intent.expiresAt.toISOString(),
+        outdated: intent.outdated,
       },
     },
     { headers: { "Cache-Control": "no-store" } },
