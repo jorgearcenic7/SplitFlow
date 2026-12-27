@@ -117,8 +117,8 @@ Field names must match the official template at the pinned revision.
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
 | OpenBank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
 | OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
-| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents, `bank_tx_ref` | Bridge read, SplitFlow page |
-| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref, amount_cents → suggested match | OpenReceipts window |
+| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents | Bridge read, SplitFlow page |
+| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref → suggested match | OpenReceipts window |
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404
 not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unavailable.

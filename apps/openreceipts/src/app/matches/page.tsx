@@ -19,7 +19,7 @@ export default async function MatchesPage() {
       <header className="flex flex-col gap-2">
         <h1 className="text-3xl font-bold">Suggested matches</h1>
         <p className="text-slate-600">
-          Receipts linked to a bank movement by reference and amount. A suggestion is not a reconciliation: it changes
+          Receipts linked to a bank movement by amount and date. A suggestion is not a reconciliation: it changes
           no balance and marks nothing as paid. Only you see your demo matches.
         </p>
       </header>

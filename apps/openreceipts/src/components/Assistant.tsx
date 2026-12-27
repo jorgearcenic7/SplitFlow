@@ -24,8 +24,8 @@ export const Assistant = memo(function Assistant() {
         Read a receipt line by line and match it with a bank payment. You confirm every match before it is saved.
       </p>
       <p className="assistant-note mt-1 text-sm text-slate-500">
-        Your messages and this page&apos;s data go to the AI provider you choose in the settings below, straight from
-        your browser. All receipts here are synthetic demo data.
+        With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
+        choose below. Without one, SplitFlow&apos;s scripted demo answers and stores nothing. All receipts here are synthetic demo data.
       </p>
       <p id="assistant-status" role="status" className="mt-2 text-sm text-slate-500">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the page
