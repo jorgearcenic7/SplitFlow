@@ -73,7 +73,8 @@ action to a specialist that sees only the request text and gets no private conte
 Imports: OpenBank's front agent lists card payments through the bridge (read); the expenses agent imports the ones the
 visitor picks, by id only. SplitFlow's server reads payer, description and amount from OpenBank (S2S).
 
-Action effects: reads are `read`; anything that writes or moves money is `irreversible`.
+Action effects: reads are `read`; anything that saves data or moves money is `irreversible`. `write` only shows a draft on
+the page, which the visitor reviews before anything is saved.
 
 `/agent-activity` shows each visitor's timeline: tool calls and consent reported by `public/site.js` from the
 runtime's trace (names and outcomes only), plus what the server sees itself: the saved intent, OpenBank's S2S
