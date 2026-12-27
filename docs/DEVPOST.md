@@ -41,7 +41,7 @@ In the demo, Mario owes Jorge €120 for a trip to Rome. Mario has €80 in the 
 
 1. Mario asks SplitFlow's assistant to plan the payment.
 2. The page asks before contacting Tessel Bank and shows the request it will send.
-3. Tessel Bank's agent reads the balance through Tessel Bank's own bridge.
+3. SplitFlow's agent asks how much Mario can pay and still keep €30. Tessel Bank answers €50, and never reveals the balance.
 4. SplitFlow's server calculates the payment: €50 now and €70 later. It saves a payment intent that expires in five
    minutes.
 5. Tessel Bank opens its own window. Its server checks the intent with SplitFlow's server, and Mario confirms there.
@@ -75,8 +75,10 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
 - **The visitor's key stays with the visitor.** It goes from the browser to the AI provider they choose, never to our
   servers.
 - **A payment request carries only an intent ID.** Tessel Bank reads the amount, payee and reserve from SplitFlow's server,
-  so text in a chat cannot replace them. The model does pass on the balance and reserve when planning, so the visitor
-  sees the plan and confirms the final amount at the bank.
+  so text in a chat cannot replace them. The planning tool takes only a group ID, and the visitor confirms
+  the final amount at the bank.
+- **The bank keeps the balance private.** It answers only how much can be paid. Neither SplitFlow nor its model sees the
+  balance, and the bank rounds it down to a whole €10 first, so the answer does not give the exact figure away.
 - **The chat cannot move money.** On a request from SplitFlow, only a confirmation in Tessel Bank's window can.
 - **Imports take only IDs.** The payer and amount come from Tessel Bank's server, not from the model.
 - **Partners see only the request text**, after the visitor agrees.
@@ -88,14 +90,15 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
 
 - **Trusting a payment between two sites.** We did not want either site to believe a chat message, so the servers check
   the intent before the payment and the transfer after it.
-- **Keeping the model away from amounts.** Our tools take IDs wherever they can. For the plan, the model passes on the
-  balance and the reserve, the page asks before saving it, and Tessel Bank checks the real balance again before paying.
+- **Keeping the model away from amounts.** Our tools take IDs wherever they can. For the plan, the page takes the
+  amount from the bank's own answer, asks before saving it, and Tessel Bank checks the real balance again before paying.
 - **Giving each visitor their own demo.** Every visitor gets a private copy of the data on both sites and can reset it.
 
 ### Accomplishments that we're proud of
 
 - Two independent agentic sites complete a payment together, with consent before contact and confirmation at the bank.
-- The reserve is enforced twice: when SplitFlow plans the payment and when Tessel Bank makes it.
+- The two agents agree on a payment without the bank revealing the balance.
+- The reserve is enforced twice: when Tessel Bank says what can be paid and when Tessel Bank makes it.
 - Automated tests cover repeated payments, simultaneous confirmations and duplicate imports.
 
 ### What we learned
@@ -127,4 +130,4 @@ moved into code and into the bank's own window, the more freedom we could give t
 | Technological implementation | Two live agentic sites on separate origins; a bridge read; a payment confirmed at the bank and verified between servers |
 | Design | A complete flow with an activity log, a persona switcher, a private copy per visitor and one-click reset |
 | Potential impact | Shared trips and homes are common, and any bank that publishes its agent could follow the same pattern |
-| Quality of the idea | The agent works with the bank's agent to settle a debt while keeping the visitor's reserve |
+| Quality of the idea | Two agents settle a debt together and keep the visitor's reserve, without the bank revealing the balance |

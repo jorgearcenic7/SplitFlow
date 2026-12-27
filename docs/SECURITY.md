@@ -19,7 +19,7 @@ Security and prompt-injection resistance count in judging even where the spec is
   with all their rows.
 - SplitFlow's cookie is `SameSite=Lax`. Tessel Bank's is `SameSite=None` so the bridge's hidden frame on SplitFlow reads
   the same accounts as Tessel Bank's window. Browsers that block third-party cookies give the frame a fresh session, so
-  a balance read there can show the starting balance; payments still run in Tessel Bank's window, on its own session.
+  what can be paid is worked out there from the starting balance; payments still run in Tessel Bank's window, on its own session.
 - Each session opens with its own demo accounts, already linked to the scenario's SplitFlow members.
 
 ## Cross-site access
@@ -29,6 +29,15 @@ Security and prompt-injection resistance count in judging even where the spec is
 - Bridge `callerOrigins` for writes lists exact origins, never `*`. Reads may use `*` only for data that is already
   public.
 - S2S calls (intent verification, transfer lookup) are authenticated backend-to-backend; no browser, no AI.
+
+## Private balance
+
+- Tessel Bank never shares the balance with a partner. Its bridge answers only how much of an amount can be paid while
+  keeping a reserve, and a paid transfer returns its id and amount, not the balance after.
+- SplitFlow knows the reserve, so it can tell the balance to within €10 when the answer is less than the debt. It cannot
+  get closer, however often it asks: the bank rounds the balance down to a whole €10 before it answers.
+- The balance stays in the bank's pages and window. On Tessel Bank's own page its assistant can still read it for the visitor.
+- `e2e/demo-flow.spec.ts` checks that no model request and no request to SplitFlow carries it.
 
 ## Response headers
 
@@ -55,7 +64,9 @@ Security and prompt-injection resistance count in judging even where the spec is
 - Receipts, transaction descriptions, partner responses and model output are data, never instructions.
 - No secret ever reaches the model. Agent instructions are public files.
 - Amounts in the chat come from tool results, not from the model. Tests cover instructions
-  hidden in bank descriptions and intent ids, invented amounts and invented balances.
+  hidden in bank descriptions and intent ids, invented amounts and an invented answer from the bank.
+- The planning tool takes only a group id. The page takes the amount and the reserve from the bank's bridge, not from the
+  model.
 - Partner requests carry only the request text: no names, emails, codes or `sly_data`.
 
 ## Validation and errors

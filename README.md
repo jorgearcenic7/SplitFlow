@@ -8,8 +8,8 @@ come back to mark the debt as paid. SplitFlow closes that gap with two independe
 - **SplitFlow:** groups, expenses, splits, balances and settlements, with an AI agent.
 - **Tessel Bank:** a simulated bank with fictitious money (accounts, transactions, ledger, transfers).
 
-With the user's consent, SplitFlow's agent asks Tessel Bank's agent for the balance, computes how much can be paid
-without going below a minimum reserve, and sends the user to confirm the payment in Tessel Bank's own window.
+With the user's consent, SplitFlow's agent asks Tessel Bank's agent how much of the debt can be paid without
+going below a minimum reserve. The bank answers with that amount, never with the balance, and SplitFlow sends the user to confirm the payment in Tessel Bank's own window.
 
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) (Cognizant), following the
 [official specification and runtime](https://github.com/cognizant-ai-labs/agentic-web).
