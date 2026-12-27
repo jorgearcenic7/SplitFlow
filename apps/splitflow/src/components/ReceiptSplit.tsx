@@ -3,13 +3,12 @@
 import { formatCents, type MemberId } from "@splitflow/domain";
 import { useState } from "react";
 import { askAssistant } from "@/components/Assistant";
+import { card, field, primaryButton, secondaryButton } from "@/components/styles";
 import { memberName, type Group, type NewExpense } from "@/lib/groups";
 import { draftShares, draftToExpense, type ReceiptDraft } from "@/lib/receipts";
 import { useStore } from "@/lib/store";
 
 const DEMO_RECEIPT = "rcp_rome-trattoria";
-const button = "rounded-md bg-emerald-700 px-3 py-1 text-sm font-medium text-white hover:bg-emerald-800 disabled:opacity-60";
-const outline = "rounded-md border border-emerald-700 px-3 py-1 text-sm font-medium text-emerald-800 hover:bg-emerald-50";
 
 /**
  * Split an OpenReceipts receipt by item. The assistant (or the visitor) only says who shared
@@ -31,7 +30,7 @@ export function ReceiptSplit({ group, onAdd }: { group: Group; onAdd: (expense: 
   };
 
   return (
-    <section className="rounded-xl border border-slate-200 bg-white p-5 shadow-sm" aria-labelledby="receipt-split-heading">
+    <section className={card} aria-labelledby="receipt-split-heading">
       <h2 id="receipt-split-heading" className="text-lg font-semibold">
         Split a receipt by item
       </h2>
@@ -45,9 +44,9 @@ export function ReceiptSplit({ group, onAdd }: { group: Group; onAdd: (expense: 
         <div className="mt-3 flex flex-wrap items-end gap-2">
           <label className="flex flex-col gap-1 text-sm">
             Receipt id
-            <input value={receiptId} onChange={(e) => setReceiptId(e.target.value)} className="rounded-md border border-slate-300 px-3 py-1" />
+            <input value={receiptId} onChange={(e) => setReceiptId(e.target.value)} className={field} />
           </label>
-          <button type="button" onClick={load} disabled={busy} className={outline}>
+          <button type="button" onClick={load} disabled={busy} className={secondaryButton}>
             {busy ? "Loading…" : "Split it myself"}
           </button>
           <button
@@ -55,7 +54,7 @@ export function ReceiptSplit({ group, onAdd }: { group: Group; onAdd: (expense: 
             onClick={() =>
               askAssistant(`Split OpenReceipts receipt ${receiptId.trim()} by item in the group ${group.name} (id ${group.id}). I paid it.`)
             }
-            className={button}
+            className={primaryButton}
           >
             Ask the assistant
           </button>
@@ -112,7 +111,7 @@ function DraftReview({
     <div className="mt-3 flex flex-col gap-3">
       <p className="font-medium">
         {draft.merchant} · {formatCents(draft.totalCents)} · paid by{" "}
-        <select value={draft.payerId} onChange={(e) => onChange({ ...draft, payerId: e.target.value })} className="rounded-md border border-slate-300 px-1">
+        <select value={draft.payerId} onChange={(e) => onChange({ ...draft, payerId: e.target.value })} className={field}>
           {group.members.map((m) => (
             <option key={m.id} value={m.id}>
               {m.name}
@@ -174,10 +173,10 @@ function DraftReview({
         </p>
       )}
       <div className="flex gap-2">
-        <button type="button" onClick={add} disabled={!shares || saving} className={button}>
+        <button type="button" onClick={add} disabled={!shares || saving} className={primaryButton}>
           {saving ? "Saving…" : `Add expense paid by ${memberName(group, draft.payerId)}`}
         </button>
-        <button type="button" onClick={() => onChange(null)} className={outline}>
+        <button type="button" onClick={() => onChange(null)} className={secondaryButton}>
           Discard
         </button>
       </div>
