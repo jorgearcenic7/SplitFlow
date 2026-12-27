@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const REPO = "https://github.com/cognizant-ai-labs/agentic-web.git";
-const COMMIT = "588a6b150af31d513a3a8df1be2349d51eabeb58";
+const COMMIT = "3655714f0182f834c561b78ba012a9c604b569c1";
 const DIR = fileURLToPath(new URL("../.agentic-web", import.meta.url));
 
 const git = (...args) => execFileSync("git", ["-C", DIR, ...args], { stdio: "inherit" });
