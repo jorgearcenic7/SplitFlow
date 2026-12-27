@@ -7,7 +7,8 @@ press **Reset demo** (top right in SplitFlow, or on OpenBank's page) before reco
 
 - SplitFlow: https://splitflow-tau.vercel.app/dashboard, viewing as **Mario (pays)**.
 - OpenBank: https://openbank-two.vercel.app, in the same browser (Chrome, not incognito).
-- An AI provider key ready for the assistant's settings. It goes from the browser to the provider only.
+- An AI provider key ready for the assistant's settings. It goes from the browser to the provider only. Without one the
+  same flow runs on scripted replies, which the page labels; record the video with a real model.
 
 Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo €240, Mario €120, so Mario owes Jorge
 €120. Mario has €80 in OpenBank and wants to keep €30, so he pays €50 now and €70 later.

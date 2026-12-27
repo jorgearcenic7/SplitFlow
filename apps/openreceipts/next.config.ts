@@ -1,4 +1,5 @@
 import type { NextConfig } from "next";
+import { securityHeaders } from "../../tools/security-headers";
 
 // Public agent files that other sites and the conformance check read cross-origin.
 // Business endpoints under /api stay same-origin.
@@ -19,6 +20,7 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
   async headers() {
     return [
+      ...securityHeaders(),
       ...PUBLIC_AGENT_FILES.map((source) => ({
         source,
         headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],

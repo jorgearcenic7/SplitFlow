@@ -14,8 +14,10 @@
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r typecheck",
     "test": "pnpm -r test",
+    "e2e": "pnpm --filter @splitflow/e2e e2e",
     "check": "pnpm lint && pnpm typecheck && pnpm test",
-    "agents:fetch": "node tools/agentic-web.mjs"
+    "agents:fetch": "node tools/agentic-web.mjs",
+    "agents:check": "pnpm -r agents:check"
   },
   "devDependencies": {
     "eslint": "^10.17.0",

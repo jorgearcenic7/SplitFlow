@@ -15,6 +15,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Pages and the visitor-facing API. Not static files, and not the S2S API, which has no visitor.
-  matcher: ["/((?!_next/|api/v1/internal/|api/health|.*\\.).*)"],
+  // Pages and the visitor-facing API. Not static files, and not the S2S API or the
+  // scripted demo model, which have no visitor.
+  matcher: ["/((?!_next/|api/v1/internal/|api/demo-model/|api/health|.*\\.).*)"],
 };
