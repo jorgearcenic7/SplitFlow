@@ -6,19 +6,19 @@ Status: proposed, pending confirmation by the three team members (see [ROADMAP.m
 
 ```text
 Browser (SplitFlow page)
- ├─ official runtime ── runs SplitFlow network, and OpenBank network after consent
- ├─ OpenBank bridge  ── hidden iframe for reads, OpenBank window for payments
+ ├─ official runtime ── runs SplitFlow network, and Tessel Bank network after consent
+ ├─ Tessel Bank bridge  ── hidden iframe for reads, Tessel Bank window for payments
  └─ model router     ── visitor key (BYOK) straight to its provider, or the scripted demo without one
 
 Vercel (Node.js)
  ├─ SplitFlow API ── sessions, expenses, plans, intents, reconciliation
- └─ OpenBank API  ── bank session, intent check, ledger, transfers
+ └─ Tessel Bank API  ── bank session, intent check, ledger, transfers
       ↕ S2S (authenticated, no browser, no AI)
 
 Neon PostgreSQL ── schemas `splitflow` and `bank`, separate DB users
 ```
 
-SplitFlow and OpenBank are deployed on **separate origins**, so the runtime shows the consent card between them.
+SplitFlow and Tessel Bank are deployed on **separate origins**, so the runtime shows the consent card between them.
 
 ## Stack
 
@@ -44,12 +44,12 @@ apps/
     public/agents/           # agent-manifest.json, splitflow.network.json, site-actions.js, runtime/
   openbank/
     src/app/
-    public/agents/           # agent-manifest.json, openbank.network.json, bridge/
+    public/agents/           # agent-manifest.json, tesselbank.network.json, bridge/
 packages/
   domain/                    # cents, splits, balances, settlement plan (pure, tested)
 agents/
   splitflow.hocon
-  openbank.hocon
+  tesselbank.hocon
 ```
 
 Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two apps actually share them. OpenReceipts
@@ -59,21 +59,21 @@ Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two app
 
 | Agent | Tools | AI contributes | Final word |
 | --- | --- | --- | --- |
-| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, `website_get_group`, settlement planner, expenses agent, OpenBank network | Intent, delegation, explanation | Schemas and runtime |
-| Expenses (`splitflow_expenses`) | `website_import_expense` | Pass on group id and the chosen transaction ids | OpenBank (S2S) for payer and amount, unique import key |
+| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, `website_get_group`, settlement planner, expenses agent, Tessel Bank network | Intent, delegation, explanation | Schemas and runtime |
+| Expenses (`splitflow_expenses`) | `website_import_expense` | Pass on group id and the chosen transaction ids | Tessel Bank (S2S) for payer and amount, unique import key |
 | Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
-| OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |
-| OpenBank payments (`openbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
+| Tessel Bank front agent (`tesselbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |
+| Tessel Bank payments (`tesselbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
 
 Each site's network has a front agent and specialists (spec §6): the front agent talks to the visitor and delegates the `irreversible`
 action to a specialist that sees only the request text and gets no private context (`sly_data` is denied by default).
-Imports: OpenBank's front agent lists card payments through the bridge (read); the expenses agent imports the ones the
-visitor picks, by id only. SplitFlow's server reads payer, description and amount from OpenBank (S2S).
+Imports: Tessel Bank's front agent lists card payments through the bridge (read); the expenses agent imports the ones the
+visitor picks, by id only. SplitFlow's server reads payer, description and amount from Tessel Bank (S2S).
 
 Action effects: reads are `read`; anything that writes or moves money is `irreversible`.
 
 `/agent-activity` shows each visitor's timeline: tool calls and consent reported by `public/site.js` from the
-runtime's trace (names and outcomes only), plus what the server sees itself: the saved intent, OpenBank's S2S
+runtime's trace (names and outcomes only), plus what the server sees itself: the saved intent, Tessel Bank's S2S
 intent check and reconciliation. No chat text, model output or keys are stored.
 
 Runtime limits per visitor message: 4 partner calls (1 per network), 24 agent calls, 90 seconds, nesting depth 5.
@@ -107,14 +107,14 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /imports` | bank_tx_id, group_id → imported / duplicate | UI, confirmed action |
 | SplitFlow | `POST /settlement-plans` | group_id, reserve_cents, snapshot_id → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |
-| SplitFlow | `GET /internal/intents/:id` | → immutable intent | OpenBank, S2S |
+| SplitFlow | `GET /internal/intents/:id` | → immutable intent | Tessel Bank, S2S |
 | SplitFlow | `GET /agent-activity` | → the visitor's events | Group page's agent log, `/agent-activity` |
 | SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
-| OpenBank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
-| OpenBank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
-| OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
-| OpenBank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
-| OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
+| Tessel Bank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
+| Tessel Bank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
+| Tessel Bank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
+| Tessel Bank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
+| Tessel Bank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404
 not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unavailable.
@@ -145,5 +145,5 @@ Cross-schema references use external IDs, not foreign keys. Rules in [DOMAIN.md]
 
 ## Plan B
 
-If the bridge write does not work as expected: the chat links to OpenBank's confirmation page and reconciliation
+If the bridge write does not work as expected: the chat links to Tessel Bank's confirmation page and reconciliation
 works the same; the bridge read stays.

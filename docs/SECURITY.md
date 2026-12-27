@@ -17,9 +17,9 @@ Security and prompt-injection resistance count in judging even where the spec is
 - Each visitor gets their own demo session: a random ID in an `HttpOnly`, `Secure` cookie per site that expires after
   a day (`splitflow_demo`, `openbank_demo`, set by each app's `src/proxy.ts`). Sessions older than a day are deleted
   with all their rows.
-- SplitFlow's cookie is `SameSite=Lax`. OpenBank's is `SameSite=None` so the bridge's hidden frame on SplitFlow reads
-  the same accounts as OpenBank's window. Browsers that block third-party cookies give the frame a fresh session, so
-  a balance read there can show the starting balance; payments still run in OpenBank's window, on its own session.
+- SplitFlow's cookie is `SameSite=Lax`. Tessel Bank's is `SameSite=None` so the bridge's hidden frame on SplitFlow reads
+  the same accounts as Tessel Bank's window. Browsers that block third-party cookies give the frame a fresh session, so
+  a balance read there can show the starting balance; payments still run in Tessel Bank's window, on its own session.
 - Each session opens with its own demo accounts, already linked to the scenario's SplitFlow members.
 
 ## Cross-site access
@@ -43,10 +43,10 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 ## Writes and money
 
-- Every money-moving action is `irreversible` and is confirmed in OpenBank's window, never in the chat.
-- OpenBank's cookie travels on cross-site requests, so its writes check the exact `Origin`: transfers accept only
-  OpenBank itself, and the demo reset only OpenBank and SplitFlow. Another site's form or script gets 403.
-- A transfer takes only an intent id and an idempotency key. OpenBank reads the amount, reserve and people from
+- Every money-moving action is `irreversible` and is confirmed in Tessel Bank's window, never in the chat.
+- Tessel Bank's cookie travels on cross-site requests, so its writes check the exact `Origin`: transfers accept only
+  Tessel Bank itself, and the demo reset only Tessel Bank and SplitFlow. Another site's form or script gets 403.
+- A transfer takes only an intent id and an idempotency key. Tessel Bank reads the amount, reserve and people from
   SplitFlow's backend, and ignores anything else in the request.
 - Idempotency keys on every transfer; never retry a write with an unknown outcome. See [DOMAIN.md](DOMAIN.md).
 

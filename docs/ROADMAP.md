@@ -24,10 +24,10 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 - [x] Monorepo scaffold: pnpm workspaces, `apps/splitflow`, `apps/openbank`, `packages/domain`, CI (#3).
 - [x] `packages/domain`: splits, balances, settlement plan, with tests (#5).
 - [x] Official runtime copied into both apps; agent networks with a planner and a payments agent (#7, #10, #17).
-- [x] Consent and bridge read from SplitFlow to OpenBank on separate origins (#7).
+- [x] Consent and bridge read from SplitFlow to Tessel Bank on separate origins (#7).
 - [x] Database schemas and seed for the Rome scenario (#11), one private copy per visitor (#14) and reset (#15).
 - [x] SplitFlow API: groups, expenses, settlement plans (#11), reconcile (#16), imports (#21).
-- [x] OpenBank API: snapshots, transfers with ledger and idempotency, intent verification (#11), transactions (#21).
+- [x] Tessel Bank API: snapshots, transfers with ledger and idempotency, intent verification (#11), transactions (#21).
 - [x] Bank confirmation window (#6) and reconciliation (#16).
 - [x] Screens: dashboard and group (#5), assistant with AI settings (#7), agent activity (#20), bank accounts (#6).
 - [x] Persona switcher and synthetic-data labels (#5).
@@ -53,7 +53,7 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 
 - [ ] Record the English video ([script](DEMO_SCRIPT.md)) and take screenshots.
 - [ ] Review and paste the [Devpost texts](DEVPOST.md).
-- [ ] List OpenBank in the official repo's directory of agentic websites.
+- [ ] List Tessel Bank in the official repo's directory of agentic websites.
 
 ## Team
 
@@ -65,11 +65,15 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 - [x] AI assistants may commit, push and open PRs on personal branches; only humans merge to `main`.
 - [ ] Merge strategy (merge commit or squash): pending.
 - [ ] Track owners: pending.
-- [ ] Final name and domains: live at `splitflow-tau.vercel.app` and `openbank-two.vercel.app`; final choice pending.
+- [ ] Final name and domains: live at `splitflow-tau.vercel.app` and `openbank-two.vercel.app`; moving the bank to
+      `tessel-bank.vercel.app` is pending.
 - [x] Public demo without a key: scripted replies behind `base_url`, at no cost, instead of a paid model (#27).
 - [x] Interface redesign, light theme only (2026-12-27). Adds `geist` (OFL 1.1) and `lucide-react` (ISC) to the stack.
 - [x] SplitFlow identity (2026-12-27): split-coin logo, violet and gold palette, a landing page at `/` and an agent log
       on each group. Replaces `geist` with Schibsted Grotesk (OFL 1.1), served from our own origin.
+- [x] The simulated bank is called Tessel Bank (2026-12-27): its first name, OpenBank, belongs to a real bank, and the
+      rules ban third-party trademarks in the video. `apps/openbank` and `OPENBANK_ORIGIN` keep the old name because the
+      Vercel projects depend on them.
 - [ ] Press Submit on Devpost and rename "Open Agentic Web Project" to SplitFlow: pending.
 - [x] Pinned revision of the official repo: `3655714` (2026-12-25, #33), set in `tools/agentic-web.mjs`.
 - [ ] Stack confirmed by all three: pending.

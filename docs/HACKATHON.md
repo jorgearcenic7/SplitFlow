@@ -33,7 +33,7 @@ must serve `agent-manifest.json`; a missing manifest is the most common disquali
 Notes:
 
 - The check calls our actions with made-up values, irreversible ones included: point it at demo data.
-- It never contacts partners, so the OpenBank integration is judged in Stage Two.
+- It never contacts partners, so the Tessel Bank integration is judged in Stage Two.
 - A custom chat needs `data-agent-check="input"` (and the send button mark) so the check finds it.
 - A local-only router (Ollama) does not pass: the page must work with a visitor key through a reachable router.
 
@@ -49,7 +49,7 @@ Four equally weighted criteria; tie-break in this order:
 
 ## Deliverables
 
-- Public URL of SplitFlow (manifest, network, runtime, interface). OpenBank is listed in the manifest.
+- Public URL of SplitFlow (manifest, network, runtime, interface). Tessel Bank is listed in the manifest.
 - English description that addresses each criterion and stresses security and prompt-injection resistance.
 - YouTube video under 2 minutes, in English (or subtitled), showing the real site in a browser, narrated by us. No
   unlicensed brands or music.
@@ -69,7 +69,7 @@ Four equally weighted criteria; tie-break in this order:
 - **Synthetic data:** fine if labelled. A guided demo mode helps.
 - **Video:** real site, under 2 minutes; slides, zooms, sped-up segments (labelled) and voice-over are allowed.
 - **After submitting:** bugs can still be fixed (we submit a URL, not a repo). Keep the site live until 2027-01-18.
-- **Impact:** listing OpenBank on the official repo's partner page counts as community contribution.
+- **Impact:** listing Tessel Bank on the official repo's partner page counts as community contribution.
 - **Originality:** unique use cases score higher than copies of the examples.
 
 ## Devpost status

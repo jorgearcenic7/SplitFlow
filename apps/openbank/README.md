@@ -1,4 +1,4 @@
-# OpenBank
+# Tessel Bank
 
 Simulated bank for the SplitFlow demo. **All accounts, people and money are synthetic.**
 Amounts are integer cents, stored in Postgres.
@@ -10,7 +10,7 @@ Amounts are integer cents, stored in Postgres.
 | `GET /demo/snapshots/rome` | Demo payer's balance with `snapshot_id` and `expires_at`. A snapshot never authorizes a payment. |
 | `GET /accounts/:id` | Account balance and ledger entries. |
 | `GET /payment-intents/:id` | Same-origin only. A SplitFlow payment intent verified with SplitFlow (S2S) and checked against the balance and reserve: what the confirmation window shows. Changes nothing. |
-| `POST /transfers` | Same-origin only, `Idempotency-Key` header required. Body: `intent_id` only. OpenBank fetches the intent from SplitFlow's `GET /api/v1/internal/intents/:id` with the shared `S2S_SECRET`, then pays it in one transaction: transfer plus two ledger entries that sum to zero, with the payer row locked. Refuses an unknown (404) or expired (422) intent, a broken reserve (422) and an intent already paid (409). Same key and intent replay the first transfer; same key with another intent is 409. |
+| `POST /transfers` | Same-origin only, `Idempotency-Key` header required. Body: `intent_id` only. Tessel Bank fetches the intent from SplitFlow's `GET /api/v1/internal/intents/:id` with the shared `S2S_SECRET`, then pays it in one transaction: transfer plus two ledger entries that sum to zero, with the payer row locked. Refuses an unknown (404) or expired (422) intent, a broken reserve (422) and an intent already paid (409). Same key and intent replay the first transfer; same key with another intent is 409. |
 
 Errors use `{ error: { code, message, request_id } }`.
 
@@ -31,19 +31,19 @@ sets. It is created on the visitor's first request and deleted after a day. Clea
 
 ## Agent network
 
-OpenBank publishes the `openbank` network (`public/agent-manifest.json`), which other agent sites
-call at `<origin>/openbank`. Its bridge (`public/bridge/bridge-actions.js`) shares two actions, only
+Tessel Bank publishes the `tesselbank` network (`public/agent-manifest.json`), which other agent sites
+call at `<origin>/tesselbank`. Its bridge (`public/bridge/bridge-actions.js`) shares two actions, only
 with the origins in `CALLERS`:
 
 | Action | Effect | Where it runs |
 | --- | --- | --- |
-| `get_demo_balance` | read | Hidden frame on OpenBank's origin |
-| `list_transactions` | read | Hidden frame on OpenBank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
-| `authorize_transfer` | irreversible | OpenBank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
+| `get_demo_balance` | read | Hidden frame on Tessel Bank's origin |
+| `list_transactions` | read | Hidden frame on Tessel Bank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
+| `authorize_transfer` | irreversible | Tessel Bank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
 
-Source of truth: `agents/openbank.hocon`. `public/runtime/` is the official runtime copied unchanged
+Source of truth: `agents/tesselbank.hocon`. `public/runtime/` is the official runtime copied unchanged
 from `cognizant-ai-labs/agentic-web` at the commit pinned in `tools/agentic-web.mjs`. Never edit the
-generated files (`openbank.network.json`, `agent-mcp.json`, `.well-known/`,
+generated files (`tesselbank.network.json`, `agent-mcp.json`, `.well-known/`,
 `bridge/action-bridge.html`, `bridge/agent-manifest.json`); change the `.hocon` or the manifest and rebuild:
 
 ```bash
@@ -54,12 +54,12 @@ pnpm --filter @splitflow/openbank agents:check      # verify they are up to date
 
 ## Try it locally
 
-Open OpenBank as `127.0.0.1` and SplitFlow as `localhost`, so they are different origins and the runtime
+Open Tessel Bank as `127.0.0.1` and SplitFlow as `localhost`, so they are different origins and the runtime
 shows its consent card between them:
 
 ```bash
 pnpm dev:openbank    # then open http://127.0.0.1:3001
-node .agentic-web/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:3001/openbank --origin http://localhost:3000
+node .agentic-web/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:3001/tesselbank --origin http://localhost:3000
 ```
 
 Deployed builds set `CALLERS` in `public/bridge/bridge-actions.js` from `SPLITFLOW_ORIGIN`: see

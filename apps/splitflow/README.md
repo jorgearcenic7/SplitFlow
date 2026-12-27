@@ -10,7 +10,7 @@ stored in Postgres. The persona and the current plan live in the page.
 | `GET /groups` | Groups with members and expenses. |
 | `POST /groups/:id/expenses` | Same-origin only. `description`, `payer_id`, `amount_cents`, `shares` (`member_id`, `cents`). Refuses with 422 unless the payer and shares are members and the shares add up to the amount. |
 | `POST /settlement-plans` | Same-origin only. `group_id`, `payer_id`, `bank_balance_cents`, `reserve_cents`. Computes the payment with `payableNow` and saves an immutable payment intent that expires in 5 minutes. Moves no money. |
-| `GET /internal/intents/:id` | S2S only (`Authorization: Bearer $S2S_SECRET`): the intent OpenBank verifies before it pays. |
+| `GET /internal/intents/:id` | S2S only (`Authorization: Bearer $S2S_SECRET`): the intent Tessel Bank verifies before it pays. |
 
 Errors use `{ error: { code, message, request_id } }`.
 
@@ -39,13 +39,13 @@ Without a key it runs on the scripted demo model (`src/lib/demo-model.ts`), whic
 | --- | --- | --- |
 | `website_get_my_debts` | read | What the current persona owes or is owed per group, and the saved payment plan with whether it expired. |
 | `website_get_group` | read | One group's expenses, shares, payments and positions, so the assistant can explain a debt. |
-| `website_import_expense` | irreversible | Expenses agent. Calls `POST /imports` with a group id and an OpenBank `tx_…` id. SplitFlow's server reads payer and amount from OpenBank (S2S) and splits equally; a second import of the same transaction returns `duplicate`. |
+| `website_import_expense` | irreversible | Expenses agent. Calls `POST /imports` with a group id and a Tessel Bank `tx_…` id. SplitFlow's server reads payer and amount from Tessel Bank (S2S) and splits equally; a second import of the same transaction returns `duplicate`. |
 | `website_plan_payment` | irreversible | Calls `POST /settlement-plans`, which computes the payment with `payableNow` and saves it as a payment intent. Moves no money, but writes, so the page asks first. |
-| `openbank` (partner) | via OpenBank | Asks OpenBank's network for the balance or the card payments to import, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in OpenBank's own window. |
+| `tesselbank` (partner) | via Tessel Bank | Asks Tessel Bank's network for the balance or the card payments to import, then sends the plan's `bankRequest` ("Pay SplitFlow payment intent pi_…"). The visitor allows each call on a consent card, and confirms the payment in Tessel Bank's own window. |
 
-The assistant never passes an amount to the bank: it sends only the intent id, and OpenBank reads the amount,
+The assistant never passes an amount to the bank: it sends only the intent id, and Tessel Bank reads the amount,
 reserve and payee from SplitFlow's backend before it shows the window and again before it pays. A visitor message may call each partner once, so planning and
-paying are two messages: **Pay with OpenBank** asks for the plan, and **Send to OpenBank** pays it.
+paying are two messages: **Pay with Tessel Bank** asks for the plan, and **Send to Tessel Bank** pays it.
 
 Source of truth: `agents/splitflow.hocon`. `public/runtime/` is the official runtime, unchanged. Never edit
 the generated files (`splitflow.network.json`, `agent-mcp.json`, `.well-known/`, `bridge/`):
@@ -58,7 +58,7 @@ pnpm --filter @splitflow/splitflow agents:check
 
 ## Try it locally
 
-SplitFlow must be `localhost` and OpenBank `127.0.0.1`, so they are different origins:
+SplitFlow must be `localhost` and Tessel Bank `127.0.0.1`, so they are different origins:
 
 ```bash
 pnpm build && pnpm --filter @splitflow/openbank start   # http://127.0.0.1:3001

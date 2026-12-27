@@ -38,7 +38,7 @@ Never:
 ## 4. Non-negotiable product rules
 
 - **The AI never decides amounts.** Every figure comes from `packages/domain` or the API, in integer cents.
-- **Money moves only after confirmation in OpenBank's window.** Every action that writes or moves money has effect
+- **Money moves only after confirmation in Tessel Bank's window.** Every action that writes or moves money has effect
   `irreversible`.
 - **The visitor's model key never reaches our servers.** It goes from the browser to the chosen router only.
   Breaking this disqualifies the entry.

@@ -34,20 +34,20 @@ We wanted to see what happens when both sites publish an agent instead.
 
 ### What it does
 
-SplitFlow is an open agentic website for shared expenses. OpenBank is a second agentic website, a simulated bank on its
+SplitFlow is an open agentic website for shared expenses. Tessel Bank is a second agentic website, a simulated bank on its
 own origin. All people, accounts and money are synthetic.
 
 In the demo, Mario owes Jorge €120 for a trip to Rome. Mario has €80 in the bank and wants to keep €30.
 
 1. Mario asks SplitFlow's assistant to plan the payment.
-2. The page asks before contacting OpenBank and shows the request it will send.
-3. OpenBank's agent reads the balance through OpenBank's own bridge.
+2. The page asks before contacting Tessel Bank and shows the request it will send.
+3. Tessel Bank's agent reads the balance through Tessel Bank's own bridge.
 4. SplitFlow's server calculates the payment: €50 now and €70 later. It saves a payment intent that expires in five
    minutes.
-5. OpenBank opens its own window. Its server checks the intent with SplitFlow's server, and Mario confirms there.
-6. SplitFlow's server asks OpenBank's server whether the payment exists. Only then does the debt drop to €70.
+5. Tessel Bank opens its own window. Its server checks the intent with SplitFlow's server, and Mario confirms there.
+6. SplitFlow's server asks Tessel Bank's server whether the payment exists. Only then does the debt drop to €70.
 
-The assistant can also import OpenBank card payments as group expenses. Importing the same payment twice adds nothing.
+The assistant can also import Tessel Bank card payments as group expenses. Importing the same payment twice adds nothing.
 An activity page shows each step, who took it and who authorized it.
 
 You can try all of this without an AI key. The keyless demo uses scripted replies, labelled as such,
@@ -56,8 +56,8 @@ while the agent networks, consent card and bank window run as usual. Add your ow
 ### How we built it
 
 Each site publishes a manifest and a Neuro SAN agent network, which the official agentic-web runtime runs in the
-visitor's browser. SplitFlow has an assistant, a settlement planner and an expense importer. OpenBank has an assistant
-and a payments agent. SplitFlow lists OpenBank as its only allowed peer.
+visitor's browser. SplitFlow has an assistant, a settlement planner and an expense importer. Tessel Bank has an assistant
+and a payments agent. SplitFlow lists Tessel Bank as its only allowed peer.
 
 We split the work into three roles:
 
@@ -74,11 +74,11 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
 
 - **The visitor's key stays with the visitor.** It goes from the browser to the AI provider they choose, never to our
   servers.
-- **A payment request carries only an intent ID.** OpenBank reads the amount, payee and reserve from SplitFlow's server,
+- **A payment request carries only an intent ID.** Tessel Bank reads the amount, payee and reserve from SplitFlow's server,
   so text in a chat cannot replace them. The model does pass on the balance and reserve when planning, so the visitor
   sees the plan and confirms the final amount at the bank.
-- **The chat cannot move money.** On a request from SplitFlow, only a confirmation in OpenBank's window can.
-- **Imports take only IDs.** The payer and amount come from OpenBank's server, not from the model.
+- **The chat cannot move money.** On a request from SplitFlow, only a confirmation in Tessel Bank's window can.
+- **Imports take only IDs.** The payer and amount come from Tessel Bank's server, not from the model.
 - **Partners see only the request text**, after the visitor agrees.
 - **Payments happen once.** Idempotency keys, one transfer per intent and a locked balance stop double payments, and
   each transfer writes two ledger entries that add up to zero.
@@ -89,13 +89,13 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
 - **Trusting a payment between two sites.** We did not want either site to believe a chat message, so the servers check
   the intent before the payment and the transfer after it.
 - **Keeping the model away from amounts.** Our tools take IDs wherever they can. For the plan, the model passes on the
-  balance and the reserve, the page asks before saving it, and OpenBank checks the real balance again before paying.
+  balance and the reserve, the page asks before saving it, and Tessel Bank checks the real balance again before paying.
 - **Giving each visitor their own demo.** Every visitor gets a private copy of the data on both sites and can reset it.
 
 ### Accomplishments that we're proud of
 
 - Two independent agentic sites complete a payment together, with consent before contact and confirmation at the bank.
-- The reserve is enforced twice: when SplitFlow plans the payment and when OpenBank makes it.
+- The reserve is enforced twice: when SplitFlow plans the payment and when Tessel Bank makes it.
 - Automated tests cover repeated payments, simultaneous confirmations and duplicate imports.
 
 ### What we learned
@@ -107,15 +107,15 @@ moved into code and into the bank's own window, the more freedom we could give t
 
 - Splitting a receipt item by item, with a third agentic site for receipts.
 - Agreeing on partial or scheduled payments, and netting debts across groups.
-- Listing OpenBank in the agentic-web community directory, so other sites can try their agents against a bank.
+- Listing Tessel Bank in the agentic-web community directory, so other sites can try their agents against a bank.
 
 ## How to test (for judges)
 
 1. Open https://splitflow-tau.vercel.app/groups/rome in desktop Chrome and allow pop-ups. No account is needed.
 2. In **AI model settings**, paste your own provider key and select **Save and start**. Or skip this
    step to use the scripted demo.
-3. Select **Pay with OpenBank**, allow contact with OpenBank and confirm the plan.
-4. Select **Send to OpenBank**, open OpenBank's window and pay €50.00.
+3. Select **Pay with Tessel Bank**, allow contact with Tessel Bank and confirm the plan.
+4. Select **Send to Tessel Bank**, open Tessel Bank's window and pay €50.00.
 5. Back in SplitFlow, select **Verify payment**. The debt drops from €120.00 to €70.00.
 6. Use **Viewing as** to see Jorge's side, open **Agent activity** to see each step, and select **Reset demo** to start
    again.
