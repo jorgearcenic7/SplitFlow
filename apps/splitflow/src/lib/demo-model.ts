@@ -277,7 +277,7 @@ function proposeSchedule(turn: Turn, groupId: string, instalments: number, inter
   const proposed = resultOf(turn, "website_propose_schedule");
   if (proposed === undefined) return call("website_propose_schedule", { groupId, instalments, intervalDays });
   const schedule = readReceipt(proposed, Schedule);
-  return say(schedule.ok ? `${schedule.value.summary} It is only a proposal: nobody has accepted it and nothing is saved.` : schedule.reason);
+  return say(schedule.ok ? schedule.value.summary : schedule.reason);
 }
 
 function expenseImporter(turn: Turn): DemoReply {
