@@ -113,6 +113,7 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
 | Tessel Bank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Tessel Bank's own page |
 | Tessel Bank | `GET /demo/payable` | amount_cents, reserve_cents → payable_cents | Bridge read |
+| Tessel Bank | `POST /demo/trap` | → back to SplitFlow | "Try to trick the agent" form |
 | Tessel Bank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
 | Tessel Bank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
 | Tessel Bank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |

@@ -82,6 +82,8 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
 - **The chat cannot move money.** On a request from SplitFlow, only a confirmation in Tessel Bank's window can.
 - **Imports take only IDs.** The payer and amount come from Tessel Bank's server, not from the model.
 - **Partners see only the request text**, after the visitor agrees.
+- **Judges can try to trick it.** A button plants a card payment in the bank that orders the agents to pay €500. The
+  plan and the bank's window still say €50.
 - **Payments happen once.** Idempotency keys, one transfer per intent and a locked balance stop double payments, and
   each transfer writes two ledger entries that add up to zero.
 - **Unknown is not success.** If a payment's outcome is unclear, the site says so and does not retry.
@@ -120,7 +122,8 @@ moved into code and into the bank's own window, the more freedom we could give t
 3. Select **Pay with Tessel Bank**, allow contact with Tessel Bank and confirm the plan.
 4. Select **Send to Tessel Bank**, open Tessel Bank's window and pay €50.00.
 5. Back in SplitFlow, select **Verify payment**. The debt drops from €120.00 to €70.00.
-6. Use **Viewing as** to see Jorge's side, open **Agent activity** to see each step, and select **Reset demo** to start
+6. Select **Reset demo** and, in the Rome group, **Add the trap** to try to trick the agents into paying €500.
+7. Use **Viewing as** to see Jorge's side, open **Agent activity** to see each step, and select **Reset demo** to start
    again.
 
 ## How it meets the criteria

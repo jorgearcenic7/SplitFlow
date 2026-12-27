@@ -54,7 +54,7 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 - Every money-moving action is `irreversible` and is confirmed in Tessel Bank's window, never in the chat.
 - Tessel Bank's cookie travels on cross-site requests, so its writes check the exact `Origin`: transfers accept only
-  Tessel Bank itself, and the demo reset only Tessel Bank and SplitFlow. Another site's form or script gets 403.
+  Tessel Bank itself, and the demo reset and trap only Tessel Bank and SplitFlow. Another site's form or script gets 403.
 - A transfer takes only an intent id and an idempotency key. Tessel Bank reads the amount, reserve and people from
   SplitFlow's backend, and ignores anything else in the request.
 - Idempotency keys on every transfer; never retry a write with an unknown outcome. See [DOMAIN.md](DOMAIN.md).
@@ -66,7 +66,10 @@ Security and prompt-injection resistance count in judging even where the spec is
 - Amounts in the chat come from tool results, not from the model. Tests cover instructions
   hidden in bank descriptions and intent ids, invented amounts and an invented answer from the bank.
 - The planning tool takes only a group id. The page takes the amount and the reserve from the bank's bridge, not from the
-  model.
+  model. When the visitor writes the reserve as the page's button does ("keeping 30 euros"), an answer for another
+  reserve is ignored.
+- **Try to trick the agent**, on the Rome group's page, plants a card payment in the bank that orders a €500 payment.
+  A model may believe it, but the plan can only be €50 or nothing, and the visitor still confirms in the bank's window.
 - Partner requests carry only the request text: no names, emails, codes or `sly_data`.
 
 ## Validation and errors
