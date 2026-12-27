@@ -23,7 +23,7 @@ const OPENBANK_ORIGIN = process.env.OPENBANK_ORIGIN ?? "http://127.0.0.1:3001";
 export default function RootLayout({ children }: { children: ReactNode }) {
   // Both start after React does (store.tsx, Assistant.tsx), so fetch them while the page loads.
   preload("/api/v1/groups", { as: "fetch", crossOrigin: "anonymous" });
-  ["/site.js", "/site-actions.js", ...RUNTIME_MODULES.map((file) => `/runtime/${file}`)].forEach((href) => preloadModule(href, { as: "script" }));
+  ["/site.js", "/confirm-dialog.js", "/site-actions.js", ...RUNTIME_MODULES.map((file) => `/runtime/${file}`)].forEach((href) => preloadModule(href, { as: "script" }));
 
   return (
     <html lang="en" className={schibsted.variable}>
