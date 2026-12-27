@@ -9,6 +9,7 @@
     "dev": "pnpm --parallel --filter \"./apps/*\" dev",
     "dev:splitflow": "pnpm --filter @splitflow/splitflow dev",
     "dev:openbank": "pnpm --filter @splitflow/openbank dev",
+    "dev:openreceipts": "pnpm --filter @splitflow/openreceipts dev",
     "build": "pnpm -r build",
     "lint": "eslint . --max-warnings 0",
     "typecheck": "pnpm -r typecheck",

@@ -6,7 +6,7 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 - The visitor's model key stays in the browser and goes only to the router they chose. It never reaches our servers,
   URLs, manifests, networks, prompts, action arguments, traces or partner requests. **Breaking this disqualifies.**
-- Without a key, both sites use SplitFlow's scripted demo model (`llm_router.base_url`, marked `mock: true`). The
+- Without a key, every site uses SplitFlow's scripted demo model (`llm_router.base_url`, marked `mock: true`). The
   runtime switches any saved key to `byok_router`, so a key never goes to the demo. The endpoint also refuses requests
   with an `Authorization` header, reads no cookies and stores nothing. `src/lib/visitor-key.test.ts` covers this.
 - Our own keys (S2S secrets, database) live only in server environment variables, with usage limits.
@@ -32,7 +32,7 @@ Security and prompt-injection resistance count in judging even where the spec is
 
 ## Response headers
 
-`tools/security-headers.ts` sets them on both sites, through each `next.config.ts`:
+`tools/security-headers.ts` sets them on every site, through each `next.config.ts`:
 
 - The Content-Security-Policy loads scripts, styles and workers from the site itself only. `connect-src` allows any
   HTTPS site and local servers, because the visitor picks the model provider. Inline scripts stay allowed: Next.js

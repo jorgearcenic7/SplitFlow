@@ -5,7 +5,7 @@
       "name": "splitflow",
       "front_man": "splitflow_assistant",
       "hocon": "./splitflow.network.json",
-      "description": "See what you owe in your groups, import your OpenBank card payments as expenses and pay through OpenBank, confirmed in OpenBank's own window.",
+      "description": "See what you owe in your groups, import your OpenBank card payments, split OpenReceipts receipts by item and pay through OpenBank, confirmed in OpenBank's own window.",
       "tags": [
         "agentified-website",
         "shared-expenses",
@@ -16,6 +16,7 @@
         "Import my OpenBank card payments into the Trip to Rome.",
         "Plan my payment for the Trip to Rome with OpenBank, keeping 30 euros in the bank.",
         "Pay the planned payment with OpenBank.",
+        "Split receipt rcp_rome-trattoria in the Trip to Rome. I paid; Jorge and Gonzalo shared the wine.",
         "Can you lend me money?"
       ]
     }
@@ -26,12 +27,13 @@
     "byok_router": "https://api.otari.ai/api/v1"
   },
   "allowed_peers": [
-    "http://127.0.0.1:3001"
+    "http://127.0.0.1:3001",
+    "http://127.0.0.1:3002"
   ],
   "peer_policy": {
     "mode": "closed",
     "deny_origins": [],
-    "note": "SplitFlow calls the partner sites in allowed_peers (OpenBank) only after the visitor agrees on a consent card."
+    "note": "SplitFlow calls the partner sites in allowed_peers (OpenBank and OpenReceipts) only after the visitor agrees on a consent card."
   },
   "agent_mcp": {
     "protocol": "nsdeploy-agent-mcp/v1",
@@ -76,7 +78,8 @@
     "agentTools": [
       "get_my_debts",
       "plan_payment",
-      "import_expense"
+      "import_expense",
+      "propose_receipt_split"
     ]
   }
 }

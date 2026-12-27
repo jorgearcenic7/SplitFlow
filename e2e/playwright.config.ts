@@ -3,6 +3,7 @@ import { defineConfig } from "@playwright/test";
 /** The local origins the committed agent files name. Two hosts, so the sites are cross-site as in production. */
 export const SPLITFLOW = "http://localhost:3000";
 export const OPENBANK = "http://127.0.0.1:3001";
+export const OPENRECEIPTS = "http://127.0.0.1:3002";
 
 const site = (app: string, url: string) => ({
   command: "pnpm start",
@@ -22,5 +23,5 @@ export default defineConfig({
     // The Chrome already on the machine, the same one check_site.mjs uses: nothing to download.
     channel: "chrome",
   },
-  webServer: [site("splitflow", SPLITFLOW), site("openbank", OPENBANK)],
+  webServer: [site("splitflow", SPLITFLOW), site("openbank", OPENBANK), site("openreceipts", OPENRECEIPTS)],
 });

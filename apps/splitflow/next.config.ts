@@ -12,6 +12,8 @@ const PUBLIC_AGENT_FILES = [
 
 // The bank SplitFlow talks to: its bridge runs in a hidden frame and "Reset demo" posts to it.
 const OPENBANK_ORIGIN = process.env.OPENBANK_ORIGIN ?? "http://127.0.0.1:3001";
+// The receipts site: its bridge runs in a hidden frame too. The page reads receipts from it, which connect-src allows.
+const OPENRECEIPTS_ORIGIN = process.env.OPENRECEIPTS_ORIGIN ?? "http://127.0.0.1:3002";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@splitflow/domain"],
@@ -22,7 +24,7 @@ const nextConfig: NextConfig = {
   experimental: { agentUpgrade: false },
   async headers() {
     return [
-      ...securityHeaders({ frames: [OPENBANK_ORIGIN], forms: [OPENBANK_ORIGIN] }),
+      ...securityHeaders({ frames: [OPENBANK_ORIGIN, OPENRECEIPTS_ORIGIN], forms: [OPENBANK_ORIGIN] }),
       ...PUBLIC_AGENT_FILES.map((source) => ({
         source,
         headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
