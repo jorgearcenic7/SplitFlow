@@ -25,9 +25,9 @@ const AGENTS: Record<string, (request: string, results: string[]) => Answer> = {
     if (debts === undefined) return { tool: "website_get_my_debts", args: {} };
     if (request.startsWith("Pay the planned payment")) {
       if (reply !== undefined) return { text: reply };
-      return { tool: "openbank", args: { request: find(debts, /Pay SplitFlow payment intent pi_[\w-]+\./) } };
+      return { tool: "tesselbank", args: { request: find(debts, /Pay SplitFlow payment intent pi_[\w-]+\./) } };
     }
-    if (reply === undefined) return { tool: "openbank", args: { request: "What is the demo account balance in cents?" } };
+    if (reply === undefined) return { tool: "tesselbank", args: { request: "What is the demo account balance in cents?" } };
     const balance = /balance is (\d+) cents/.exec(reply)?.[1];
     if (plan !== undefined || balance === undefined) return { text: plan ?? reply };
     const group = find(request, /(?<=\(id )\w+/);
@@ -45,11 +45,11 @@ const AGENTS: Record<string, (request: string, results: string[]) => Answer> = {
       },
     };
   },
-  // OpenBank's assistant, which SplitFlow's page runs after the visitor allows it
+  // Tessel Bank's assistant, which SplitFlow's page runs after the visitor allows it
   website_get_demo_balance: (request, [result]) => {
     const intentId = /pi_[\w-]+/.exec(request)?.[0];
     if (result === undefined) {
-      return intentId ? { tool: "openbank_payments", args: { request: intentId } } : { tool: "website_get_demo_balance", args: {} };
+      return intentId ? { tool: "tesselbank_payments", args: { request: intentId } } : { tool: "website_get_demo_balance", args: {} };
     }
     return { text: intentId ? result : `The demo balance is ${find(result, /(?<="balanceCents":)\d+/)} cents.` };
   },
