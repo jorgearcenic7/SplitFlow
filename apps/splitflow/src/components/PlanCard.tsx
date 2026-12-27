@@ -1,10 +1,8 @@
 import { formatCents } from "@splitflow/domain";
 import { ArrowUpRight } from "lucide-react";
-import type { PaymentPlan } from "@/lib/settlement";
+import { planValidUntil, type PaymentPlan } from "@/lib/settlement";
 import { SplitCoin } from "./SplitCoin";
 import { card, primaryButton, secondaryButton } from "./styles";
-
-const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
 
 /** The saved plan: how the amount to pay now was worked out, and what is left for later. */
 export function PlanCard({
@@ -33,7 +31,7 @@ export function PlanCard({
       <div className="w-full grow">
         <div className="mb-1 flex items-baseline justify-between gap-3">
           <h2 className="text-xl font-bold">Payment plan</h2>
-          <p className="text-sm text-muted">Valid until {time.format(new Date(plan.expiresAt))}</p>
+          <p className="text-sm text-muted">Valid until {planValidUntil(plan)}</p>
         </div>
         <dl className="divide-y divide-line">
           {rows.map(({ label, cents, result }) => (

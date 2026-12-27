@@ -76,6 +76,22 @@ test("cancelling in Tessel Bank's window pays nothing", async ({ page, context }
   await expect(debt(page)).toContainText("€120.00");
 });
 
+test("taking two minutes in Tessel Bank's window does not end the turn", async ({ page, context }) => {
+  await scriptModel(context);
+  await page.clock.install();
+  await page.goto("/groups/rome");
+  await connectAssistant(page);
+  await planPayment(page);
+
+  const bankWindow = await openBankWindow(page);
+  const pay = bankWindow.getByRole("button", { name: "Pay €50.00" });
+  await expect(pay).toBeVisible();
+  await page.clock.fastForward("02:00");
+  await pay.click();
+  await expect(replies(page)).toHaveCount(2);
+  await expect(replies(page).last()).toContainText("transferId");
+});
+
 test("without a key, the scripted demo pays the plan and no AI provider is called", async ({ page, context }) => {
   const sent = recordRequests(context);
   await page.goto("/groups/rome");

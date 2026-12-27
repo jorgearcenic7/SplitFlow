@@ -33,7 +33,6 @@ const TOOLS: Record<string, { network: string; step: string; effect?: Effect; au
   tesselbank: { network: "Tessel Bank", step: "Asked Tessel Bank's assistant", authorizedBy: "You, on the consent card" },
   website_list_transactions: { network: "Tessel Bank", step: "Read the card payments", effect: "read", authorizedBy: "Not needed: read only" },
   website_get_demo_balance: { network: "Tessel Bank", step: "Read the bank balance", effect: "read", authorizedBy: "Not needed: read only" },
-  tesselbank_payments: { network: "Tessel Bank", step: "Asked Tessel Bank's payments agent", authorizedBy: "Not needed: no data changes" },
   website_authorize_transfer: { network: "Tessel Bank", step: "Sent the payment to Tessel Bank's window", effect: "irreversible", authorizedBy: "You, in Tessel Bank's window" },
 };
 

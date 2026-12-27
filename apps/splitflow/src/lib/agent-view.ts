@@ -1,6 +1,6 @@
 import { formatCents, suggestTransfers, type MemberId } from "@splitflow/domain";
 import { groupBalances, groupTotal, memberName, memberPaid, memberShare, type Group } from "./groups";
-import { debtsOf, type Debt, type PaymentPlan } from "./settlement";
+import { debtsOf, planValidUntil, type Debt, type PaymentPlan } from "./settlement";
 
 // What the agent reads. Every figure is worked out here and formatted as the page shows it, so the
 // model only has to copy it.
@@ -10,9 +10,11 @@ export interface AgentState {
   /** The visitor's position in each group, such as "owes €120.00". */
   groups: { id: string; name: string; you: string }[];
   debts: Debt[];
-  /** The model has no clock, so the page says whether the plan can still be paid. */
-  plan: (PaymentPlan & { expired: boolean }) | null;
+  plan: AgentPlan | null;
 }
+
+/** The model has no clock or time zone, so the page says until when, in local time, the plan can be paid. */
+export type AgentPlan = Omit<PaymentPlan, "expiresAt"> & { validUntil: string; expired: boolean };
 
 export type GroupReport =
   | {
@@ -32,8 +34,12 @@ export function agentState(groups: readonly Group[], member: MemberId, plan: Pay
     member,
     groups: groups.map((group) => ({ id: group.id, name: group.name, you: position(group, member) })),
     debts: debtsOf(groups, member),
-    plan: plan && { ...plan, expired: Date.parse(plan.expiresAt) <= now },
+    plan: plan && agentPlan(plan, now),
   };
+}
+
+export function agentPlan({ expiresAt, ...plan }: PaymentPlan, now = Date.now()): AgentPlan {
+  return { ...plan, validUntil: planValidUntil({ expiresAt }), expired: Date.parse(expiresAt) <= now };
 }
 
 /** A group's expenses, shares and payments, and how they lead to who owes whom. */

@@ -18,6 +18,11 @@ describe("what the agent reads", () => {
     expect(at("2026-12-27T12:05:00Z")).toBe(true);
   });
 
+  it("gives the plan's expiry in local time only", () => {
+    const plan = { expiresAt: new Date(2026, 11, 27, 16, 31).toISOString() } as PaymentPlan;
+    expect(agentState(DEMO_GROUPS, "mario", plan, 0).plan).toEqual({ validUntil: "16:31", expired: false });
+  });
+
   it("explains a debt with figures the model only has to copy", () => {
     const rome = { ...DEMO_GROUPS[0]!, payments: [{ fromId: "mario", toId: "jorge", cents: 5000 }] };
     expect(groupReport([rome], "mario", "rome")).toMatchObject({
