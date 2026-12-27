@@ -66,7 +66,7 @@ receipt-to-bank-movement matches (see its [README](../apps/openreceipts/README.m
 | OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |
 | OpenBank payments (`openbank_payments`) | `website_authorize_transfer` | Pass on the intent id | Bank window and ledger |
 | OpenReceipts front agent (`openreceipts_assistant`, P1) | `website_get_demo_receipt`, matcher | Read line descriptions | Receipt data in cents |
-| OpenReceipts matcher (`openreceipts_matcher`, P1) | `website_propose_match` | Pass on receipt id, reference, amount | Code decides confidence; OpenReceipts window |
+| OpenReceipts matcher (`openreceipts_matcher`, P1) | `website_propose_match` | Pass on receipt id and card payment id | OpenBank (S2S) for the payment; code decides confidence; OpenReceipts window |
 
 Each site's network has a front agent and specialists (spec §6): the front agent talks to the visitor and delegates the `irreversible`
 action to a specialist that sees only the request text and gets no private context (`sly_data` is denied by default).
@@ -117,8 +117,8 @@ Field names must match the official template at the pinned revision.
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
 | OpenBank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
 | OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
-| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents, `bank_tx_ref` | Bridge read, SplitFlow page |
-| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref, amount_cents → suggested match | OpenReceipts window |
+| OpenReceipts | `GET /demo/receipts/:id` | → receipt lines in cents | Bridge read, SplitFlow page |
+| OpenReceipts | `POST /matches` | receipt_id, bank_tx_ref → suggested match | OpenReceipts window |
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404
 not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unavailable.
