@@ -48,6 +48,7 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 | #29 | Security headers and stricter API checks on both sites | P0 |
 | #30 | Fewer database transactions on SplitFlow | P0 |
 | #31 | End-to-end test of the demo without a key | P0 |
+| #33 | Official runtime updated to its latest version | P0 |
 | #18, #19 | OpenReceipts and per-item split | P1, on hold until P0 is confirmed in production |
 
 ## Left before submitting
@@ -69,5 +70,5 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 - [ ] Final name and domains: live at `splitflow-tau.vercel.app` and `openbank-two.vercel.app`; final choice pending.
 - [x] Public demo without a key: scripted replies behind `base_url`, at no cost, instead of a paid model (#27, open).
 - [ ] Press Submit on Devpost and rename "Open Agentic Web Project" to SplitFlow: pending.
-- [x] Pinned revision of the official repo: `588a6b1` (2026-12-19), set in `tools/agentic-web.mjs`.
+- [x] Pinned revision of the official repo: `3655714` (2026-12-25, #33), set in `tools/agentic-web.mjs`.
 - [ ] Stack confirmed by all three: pending.
