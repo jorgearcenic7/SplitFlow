@@ -59,7 +59,7 @@ Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two app
 
 | Agent | Tools | AI contributes | Final word |
 | --- | --- | --- | --- |
-| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, settlement planner, expenses agent, OpenBank network | Intent, delegation, explanation | Schemas and runtime |
+| SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, `website_get_group`, settlement planner, expenses agent, OpenBank network | Intent, delegation, explanation | Schemas and runtime |
 | Expenses (`splitflow_expenses`) | `website_import_expense` | Pass on group id and the chosen transaction ids | OpenBank (S2S) for payer and amount, unique import key |
 | Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
 | OpenBank front agent (`openbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, payments agent | Map the request to bank actions | Bank API |

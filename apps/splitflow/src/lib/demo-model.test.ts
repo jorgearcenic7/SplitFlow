@@ -61,9 +61,10 @@ describe("SplitFlow's assistant", () => {
   });
 
   it("sends the saved plan's bank request unchanged, and never pays without a plan", () => {
-    const plan = { summary: "Pay Jorge €50.00 now.", bankRequest: "Pay SplitFlow payment intent pi_1." };
+    const plan = { summary: "Pay Jorge €50.00 now.", bankRequest: "Pay SplitFlow payment intent pi_1.", expired: false };
     const pay = "Pay the planned payment with OpenBank.";
     expect(ask(FRONT, pay, { website_get_my_debts: state(plan) })).toEqual({ calls: [{ name: "openbank", args: { request: plan.bankRequest } }] });
+    expect(ask(FRONT, pay, { website_get_my_debts: state({ ...plan, expired: true }) })).toMatchObject({ text: expect.stringContaining("expired") });
     expect(ask(FRONT, pay, { website_get_my_debts: state() })).toMatchObject({ text: expect.stringContaining("no payment plan yet") });
   });
 

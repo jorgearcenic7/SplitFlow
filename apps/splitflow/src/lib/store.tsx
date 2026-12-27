@@ -3,8 +3,9 @@
 import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
+import { agentState, groupReport, type AgentState, type GroupReport } from "./agent-view";
 import type { Group, NewExpense } from "./groups";
-import { debtsOf, type PaymentPlan, type PlanResult } from "./settlement";
+import type { PaymentPlan, PlanResult } from "./settlement";
 
 interface Store {
   /** null while the groups load. */
@@ -31,12 +32,8 @@ type ImportOutcome =
 
 /** What public/site-actions.js and public/confirm-dialog.js read: the same rules the page uses, for the agent. */
 interface AgentPage {
-  getState: () => Promise<{
-    member: MemberId;
-    groups: { id: string; name: string }[];
-    debts: ReturnType<typeof debtsOf>;
-    plan: PaymentPlan | null;
-  }>;
+  getState: () => Promise<AgentState>;
+  getGroup: (args: { groupId: string }) => Promise<GroupReport>;
   planPayment: (args: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents }) => Promise<PlanResult>;
   importExpense: (args: { groupId: string; transactionId: string }) => Promise<ImportOutcome>;
   reviewAction: (item: ReviewedAction) => Promise<ActionReview | null>;
@@ -124,17 +121,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // Asked before the page has its groups, fetch them: "no groups yet" must not read as "no debts".
     const loadedGroups = async () => latest.current.groups ?? (await api<{ groups: Group[] }>("groups")).groups;
+
     window.splitflowPage = {
       getState: async () => {
         const groups = await loadedGroups();
-        const { persona, plan } = latest.current;
-        return {
-          member: persona,
-          groups: groups.map((g) => ({ id: g.id, name: g.name })),
-          debts: debtsOf(groups, persona),
-          plan,
-        };
+        return agentState(groups, latest.current.persona, latest.current.plan);
       },
+      getGroup: async ({ groupId }) => groupReport(await loadedGroups(), latest.current.persona, groupId),
       reviewAction: async (item) => reviewAction(item, await loadedGroups(), latest.current.persona),
       planPayment: async ({ groupId, bankBalanceCents, reserveCents }) => {
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {

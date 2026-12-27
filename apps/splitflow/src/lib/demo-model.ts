@@ -62,7 +62,13 @@ export function demoReply({ messages, tools }: DemoRequest): DemoReply {
 const Debts = z.object({
   groups: z.array(z.object({ id: z.string(), name: z.string() })),
   debts: z.array(z.object({ groupId: z.string(), groupName: z.string(), payToName: z.string(), debt: z.string() })),
-  plan: z.object({ summary: z.string(), bankRequest: z.string() }).nullable(),
+  plan: z.object({ summary: z.string(), bankRequest: z.string(), expired: z.boolean() }).nullable(),
+});
+const GroupReport = z.object({
+  name: z.string(),
+  total: z.string(),
+  members: z.array(z.object({ name: z.string(), isVisitor: z.boolean(), paid: z.string(), share: z.string(), position: z.string() })),
+  expenses: z.array(z.object({ description: z.string(), amount: z.string(), paidBy: z.string() })),
 });
 const Balance = z.object({ balance: z.string(), balanceCents: z.int(), snapshotId: z.string() });
 const Transactions = z.object({
@@ -135,6 +141,7 @@ function splitflowAssistant(turn: Turn): DemoReply {
   if (/\bimport/.test(request)) return importPayments(turn, state.value);
   if (/\bplanned payment|send .*to openbank/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
+  if (/\b(why|explain|who paid|expenses?)\b/.test(request)) return explainGroup(turn, state.value);
   if (/\b(owe|debts?|balances?|groups?)\b/.test(request)) return labelled(describeDebts(state.value));
   return labelled(`This demo follows a script. Try "What do I owe?", "Plan my payment with OpenBank, keeping 30 euros in the bank" or "Import my OpenBank card payments". ${OWN_KEY}`);
 }
@@ -145,6 +152,21 @@ function describeDebts({ debts }: State): string {
   if (debts.length === 0) return "You owe nothing in your groups. This is synthetic demo data.";
   const lines = debts.map((d) => `- **${d.groupName}**: you owe ${d.payToName} ${d.debt}`);
   return `${lines.join("\n")}\n\nThis is synthetic demo data. I can plan a payment through OpenBank that keeps a minimum balance.`;
+}
+
+function explainGroup(turn: Turn, state: State): DemoReply {
+  const read = resultOf(turn, "website_get_group");
+  if (read === undefined) return call("website_get_group", { groupId: chosenGroup(turn, state) });
+  const group = readReceipt(read, GroupReport);
+  if (!group.ok) return labelled(group.reason);
+  const { name, total, members, expenses } = group.value;
+  const lines = [
+    `**${name}** spent ${total}:`,
+    ...expenses.map((e) => `- ${e.description}: ${e.amount}, paid by ${e.paidBy}`),
+    "\nWhere each member stands:",
+    ...members.map((m) => `- ${m.isVisitor ? `${m.name} (you)` : m.name}: paid ${m.paid}, share ${m.share}, ${m.position}`),
+  ];
+  return labelled(`${lines.join("\n")}\n\nThis is synthetic demo data.`);
 }
 
 /** The group the visitor named, or else the first one where they owe something. */
@@ -189,6 +211,7 @@ function reserveCents(request: string): number {
 
 function payPlan(turn: Turn, { plan }: State): DemoReply {
   if (!plan) return labelled('There is no payment plan yet. Ask me "Plan my payment with OpenBank, keeping 30 euros in the bank" first.');
+  if (plan.expired) return labelled("That payment plan has expired, so nothing was sent to OpenBank. Ask me to plan it again.");
   const bank = resultOf(turn, "openbank");
   if (bank === undefined) return call("openbank", { request: plan.bankRequest });
   if (noAnswer(bank)) return labelled("OpenBank was not asked or did not answer, so nothing was paid.");
