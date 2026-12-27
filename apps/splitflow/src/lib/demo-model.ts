@@ -72,6 +72,7 @@ const Transactions = z.object({
   transactions: z.array(z.object({ id: z.string(), date: z.string(), description: z.string(), amount: z.string(), amountCents: z.int() })),
 });
 const Plan = z.object({ summary: z.string() });
+const Schedule = z.object({ summary: z.string() });
 const Import = z.object({
   status: z.enum(["imported", "duplicate"]),
   expense: z.object({ description: z.string(), amount: z.string() }).optional(),
@@ -150,6 +151,7 @@ function splitflowAssistant(turn: Turn): DemoReply {
   if (!state.ok) return labelled(state.reason);
 
   if (/\breceipt\b/.test(request)) return splitReceipt(turn, state.value);
+  if (/\binstalments?\b/.test(request)) return spreadDebt(turn, state.value);
   if (/\bimport/.test(request)) return importPayments(turn, state.value);
   if (/\bplanned payment|send .*to openbank/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
@@ -239,7 +241,20 @@ function chosenTransactions({ request, earlier }: Turn): string[] {
     .flatMap((line) => line.match(TRANSACTION_ID) ?? []);
 }
 
+/** Instalments of what is left: the number the visitor typed (2 by default), monthly unless they say weekly. */
+function spreadDebt(turn: Turn, state: State): DemoReply {
+  const proposed = resultOf(turn, "splitflow_settlement_planner");
+  if (proposed !== undefined) return labelled(proposed);
+  const instalments = Number(/(\d+)\s+(?:\w+\s+)?instalments/i.exec(turn.request)?.[1] ?? 2);
+  const intervalDays = /\bweekly\b/i.test(turn.request) ? 7 : 30;
+  return call("splitflow_settlement_planner", {
+    request: `Group id: ${chosenGroup(turn, state)}. Instalments: ${instalments}. Interval: ${intervalDays} days.`,
+  });
+}
+
 function settlementPlanner(turn: Turn): DemoReply {
+  const spread = /Group id: (\S+)\. Instalments: (\d+)\. Interval: (\d+) days/.exec(turn.request);
+  if (spread) return proposeSchedule(turn, spread[1]!, Number(spread[2]), Number(spread[3]));
   const planned = resultOf(turn, "website_plan_payment");
   if (planned !== undefined) {
     const plan = readReceipt(planned, Plan);
@@ -256,6 +271,13 @@ function splitReceipt(turn: Turn, state: State): DemoReply {
   const receiptId = RECEIPT_ID.exec(turn.request)?.[0];
   if (!receiptId) return labelled("Name the OpenReceipts receipt to split, such as rcp_rome-trattoria.");
   return call("splitflow_expenses", { request: `Group id: ${chosenGroup(turn, state)}. Receipt id: ${receiptId}. Payer id: ${state.member}.` });
+}
+
+function proposeSchedule(turn: Turn, groupId: string, instalments: number, intervalDays: number): DemoReply {
+  const proposed = resultOf(turn, "website_propose_schedule");
+  if (proposed === undefined) return call("website_propose_schedule", { groupId, instalments, intervalDays });
+  const schedule = readReceipt(proposed, Schedule);
+  return say(schedule.ok ? `${schedule.value.summary} It is only a proposal: nobody has accepted it and nothing is saved.` : schedule.reason);
 }
 
 function expenseImporter(turn: Turn): DemoReply {

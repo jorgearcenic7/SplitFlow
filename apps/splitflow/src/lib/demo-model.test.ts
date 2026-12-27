@@ -92,6 +92,16 @@ describe("SplitFlow's assistant", () => {
     expect(ask(tools, asked, { website_propose_receipt_split: shown })).toMatchObject({ text: expect.stringContaining("- Mario: €32.50") });
   });
 
+  it("proposes instalments for what is left, with the page's own amounts", () => {
+    const request = "Propose paying what is left in Trip to Rome (id rome) in 3 monthly instalments.";
+    const asked = "Group id: rome. Instalments: 3. Interval: 30 days.";
+    expect(ask(FRONT, request, { website_get_my_debts: state() })).toEqual({ calls: [{ name: "splitflow_settlement_planner", args: { request: asked } }] });
+    const tools = ["website_plan_payment", "website_propose_schedule"];
+    expect(ask(tools, asked)).toEqual({ calls: [{ name: "website_propose_schedule", args: { groupId: "rome", instalments: 3, intervalDays: 30 } }] });
+    const proposed = receipt({ ok: true, summary: "3 instalments of €40.00 to Jorge." });
+    expect(ask(tools, asked, { website_propose_schedule: proposed })).toMatchObject({ text: expect.stringContaining("3 instalments of €40.00") });
+  });
+
   it("refuses loans", () => {
     expect(ask(FRONT, "Can you lend me money?")).toMatchObject({ text: expect.stringContaining("cannot lend money") });
   });
