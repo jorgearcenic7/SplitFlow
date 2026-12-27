@@ -1,16 +1,13 @@
 import { z } from "zod";
 import { addExpense } from "@/lib/group-repository";
-import { apiError, isSameOrigin } from "@/lib/http";
+import { apiError, centsField, isSameOrigin } from "@/lib/http";
 import { visitorDemo } from "@/lib/visitor";
 
-// Far above any real expense, and low enough that a group's totals stay exact integers.
-const MAX_CENTS = 10_000_000;
-const cents = z.int().min(0).max(MAX_CENTS);
 const Body = z.object({
   description: z.string().trim().min(1).max(120),
   payer_id: z.string().min(1).max(40),
-  amount_cents: cents,
-  shares: z.array(z.object({ member_id: z.string().min(1).max(40), cents })).min(1).max(50),
+  amount_cents: centsField,
+  shares: z.array(z.object({ member_id: z.string().min(1).max(40), cents: centsField })).min(1).max(50),
 });
 
 /** Adds an expense to a group. The page calls it; the shares must add up to the amount. */

@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from "node:crypto";
+import { z } from "zod";
 
 export type ApiErrorCode = "INVALID_REQUEST" | "UNAUTHORIZED" | "FORBIDDEN" | "NOT_FOUND" | "DUPLICATE" | "RULE_BROKEN" | "UNAVAILABLE";
 
@@ -11,6 +12,9 @@ const STATUS: Record<ApiErrorCode, number> = {
   RULE_BROKEN: 422,
   UNAVAILABLE: 503,
 };
+
+/** An amount in a request. The limit is far above any real expense, and low enough that totals stay exact integers. */
+export const centsField = z.int().min(0).max(10_000_000);
 
 /** The API's single error shape: { error: { code, message, request_id } }. */
 export function apiError(code: ApiErrorCode, message: string): Response {

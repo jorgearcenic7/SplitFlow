@@ -1,16 +1,14 @@
 import { z } from "zod";
 import { recordActivity } from "@/lib/activity";
-import { apiError, isSameOrigin } from "@/lib/http";
+import { apiError, centsField, isSameOrigin } from "@/lib/http";
 import { createPaymentIntent } from "@/lib/intents";
 import { visitorDemo } from "@/lib/visitor";
 
-const MAX_CENTS = 10_000_000;
-const cents = z.int().min(0).max(MAX_CENTS);
 const Body = z.object({
   group_id: z.string().min(1).max(40),
   payer_id: z.string().min(1).max(40),
-  bank_balance_cents: cents,
-  reserve_cents: cents,
+  bank_balance_cents: centsField,
+  reserve_cents: centsField,
 });
 
 /**
