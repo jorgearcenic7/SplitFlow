@@ -19,11 +19,15 @@ const Event = z.discriminatedUnion("kind", [
 ]);
 const Body = z.object({ events: z.array(Event).min(1).max(20) });
 
-/** The visitor's own log, oldest first, for the group page. */
+/** The visitor's own log, oldest first, for the group and activity pages. */
 export async function GET() {
   const { db, sessionId } = await visitorDemo();
   const events = await listActivity(db, sessionId);
-  return Response.json({ events: events.map(({ seq, actor, step, outcome }) => ({ seq, actor, step, outcome })) });
+  return Response.json({
+    events: events.map(({ seq, actor, step, tool, effect, authorizedBy, outcome, ref, createdAt }) => ({
+      seq, actor, step, tool, effect, authorizedBy, outcome, ref, createdAt,
+    })),
+  });
 }
 
 /** The page reports, at the end of each turn, what the agent runtime did in this visitor's browser (public/site.js). */
@@ -36,9 +40,9 @@ export async function POST(request: Request) {
     return apiError("INVALID_REQUEST", "Expected events: up to 20 tool calls or consent decisions.");
   }
   const { db, sessionId } = await visitorDemo();
-  for (const report of body.data.events) {
-    const event = report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed);
-    if (event) await recordReported(db, sessionId, event);
-  }
+  const events = body.data.events.map((report) =>
+    report.kind === "tool" ? toolEvent(report.tool, report.outcome) : consentEvent(report.peer_host, report.allowed),
+  );
+  await recordReported(db, sessionId, events.filter((event) => event !== null));
   return new Response(null, { status: 204 });
 }

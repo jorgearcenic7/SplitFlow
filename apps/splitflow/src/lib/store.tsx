@@ -2,6 +2,8 @@
 
 import { formatCents, type Cents, type MemberId } from "@splitflow/domain";
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useActivityLog, type ActivityLog } from "./activity-log";
+import { api } from "./api";
 import { reviewAction, type ActionReview, type ReviewedAction } from "./action-review";
 import { agentState, groupReport, type AgentState, type GroupReport } from "./agent-view";
 import type { Group, NewExpense } from "./groups";
@@ -15,6 +17,8 @@ interface Store {
   reload: () => void;
   persona: MemberId;
   plan: PaymentPlan | null;
+  /** What the agents, our code, the bank and the visitor did. */
+  activity: ActivityLog;
   setPersona: (id: MemberId) => void;
   /** Saves the expense through the API. Throws with a readable message when it is refused. */
   addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
@@ -47,19 +51,8 @@ declare global {
 
 const StoreContext = createContext<Store | null>(null);
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`/api/v1/${path}`, {
-    ...init,
-    headers: { "Content-Type": "application/json", ...init?.headers },
-  }).catch(() => {
-    throw new Error("SplitFlow could not be reached. Check your connection and try again.");
-  });
-  const body = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(body?.error?.message ?? `SplitFlow answered ${response.status}.`);
-  }
-  return body as T;
-}
+/** A state update that puts a group's new version in place of the old one. */
+const withGroup = (updated: Group) => (groups: Group[] | null) => groups?.map((g) => (g.id === updated.id ? updated : g)) ?? null;
 
 /** Demo state: groups come from the SplitFlow API; the persona and plan live in the page. */
 export function StoreProvider({ children }: { children: ReactNode }) {
@@ -67,6 +60,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [persona, setPersonaState] = useState<MemberId>("mario");
   const [plan, setPlan] = useState<PaymentPlan | null>(null);
+  const activity = useActivityLog(groups, plan);
 
   const load = useCallback(() => {
     api<{ groups: Group[] }>("groups")
@@ -94,7 +88,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
         shares: expense.shares.map((s) => ({ member_id: s.memberId, cents: s.cents })),
       }),
     });
-    setGroups((current) => current?.map((g) => (g.id === groupId ? group : g)) ?? null);
+    setGroups(withGroup(group));
     setPlan(null);
   };
 
@@ -105,8 +99,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       { method: "POST" },
     );
     if (result.status === "paid") {
-      const { group } = result;
-      setGroups((current) => current?.map((g) => (g.id === group.id ? group : g)) ?? null);
+      setGroups(withGroup(result.group));
       setPlan(null);
     }
     return result.status;
@@ -154,9 +147,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
             method: "POST",
             body: JSON.stringify({ group_id: groupId, bank_tx_id: transactionId }),
           });
-          const updateGroups = (current: Group[] | null) => current?.map((g) => (g.id === group.id ? group : g)) ?? null;
-          latest.current = { ...latest.current, groups: updateGroups(latest.current.groups) };
-          setGroups(updateGroups);
+          latest.current = { ...latest.current, groups: withGroup(group)(latest.current.groups) };
+          setGroups(withGroup(group));
           if (status === "duplicate") {
             return { ok: true, status, groupId };
           }
@@ -181,7 +173,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, setPersona, addExpense, reconcilePlan }}>
+    <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, activity, setPersona, addExpense, reconcilePlan }}>
       {children}
     </StoreContext.Provider>
   );

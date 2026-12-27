@@ -1,0 +1,38 @@
+/**
+ * What the official runtime imports to start, from public/runtime/. Pages preload these, because the browser
+ * otherwise finds them one import level at a time. A SplitFlow unit test (runtime-modules.test.ts) checks the list against the runtime.
+ */
+export const RUNTIME_MODULES = [
+  "action-transport.js",
+  "actions.js",
+  "byok.js",
+  "cruse-render.js",
+  "cruse.js",
+  "discovered-actions.js",
+  "engine.js",
+  "enter-key.js",
+  "execution-stream.js",
+  "form-actions.js",
+  "generated/graph.gen.mjs",
+  "generated/validation.gen.mjs",
+  "hocon.js",
+  "in-use-line.js",
+  "index.js",
+  "kernel.js",
+  "llm.js",
+  "mcp.js",
+  "model.js",
+  "openrouter-connect.js",
+  "otari-connect.js",
+  "provider-error.js",
+  "provider-http-error.js",
+  "remote.js",
+  "runner.js",
+  "sandbox.js",
+  "trace.js",
+  "trusted-types.js",
+  "turn-control.js",
+  "turn-status.js",
+  "ui.js",
+  "web-crypto.js",
+];

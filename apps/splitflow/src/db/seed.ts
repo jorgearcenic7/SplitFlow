@@ -5,30 +5,40 @@ import type { Db } from "./client";
 import { demoSessions, expenseShares, expenses, groupMembers, groups } from "./schema";
 
 /**
- * Copies the synthetic demo groups into a visitor's session the first time it is used, and drops
- * sessions older than a day. An existing session is left alone.
+ * Copies the synthetic demo groups into a visitor's session the first time it is used, and leaves an
+ * existing session alone. Returns whether it created the session.
  */
-export async function ensureSession(db: Db, sessionId: string): Promise<void> {
+export async function ensureSession(db: Db, sessionId: string): Promise<boolean> {
   // Almost every request finds its session, so check with one query before opening a transaction.
   const [existing] = await db.select({ id: demoSessions.id }).from(demoSessions).where(eq(demoSessions.id, sessionId));
-  if (existing) return;
+  if (existing) return false;
 
-  await db.transaction(async (tx) => {
+  // The first visit waits for this, so each table gets one insert.
+  const demoGroups = DEMO_GROUPS.map((group) => ({ ...group, rowId: `grp_${crypto.randomUUID()}` }));
+  const demoExpenses = demoGroups.flatMap(({ rowId, expenses }) =>
+    expenses.map((e) => ({ ...e, id: `exp_${crypto.randomUUID()}`, groupId: rowId })),
+  );
+  return db.transaction(async (tx) => {
     const created = await tx.insert(demoSessions).values({ id: sessionId }).onConflictDoNothing().returning({ id: demoSessions.id });
-    if (created.length === 0) return;
+    if (created.length === 0) return false;
 
-    await tx.delete(demoSessions).where(lt(demoSessions.createdAt, new Date(Date.now() - SESSION_TTL_MS)));
-    for (const group of DEMO_GROUPS) {
-      const groupId = `grp_${crypto.randomUUID()}`;
-      await tx.insert(groups).values({ id: groupId, sessionId, slug: group.id, name: group.name });
-      await tx.insert(groupMembers).values(group.members.map((m, position) => ({ groupId, memberId: m.id, name: m.name, position })));
-      for (const e of group.expenses) {
-        const expenseId = `exp_${crypto.randomUUID()}`;
-        await tx.insert(expenses).values({ id: expenseId, groupId, description: e.description, payerId: e.payerId, amountCents: e.amountCents });
-        await tx.insert(expenseShares).values(e.shares.map((s) => ({ expenseId, memberId: s.memberId, cents: s.cents })));
-      }
-    }
+    await tx.insert(groups).values(demoGroups.map((g) => ({ id: g.rowId, sessionId, slug: g.id, name: g.name })));
+    await tx.insert(groupMembers).values(
+      demoGroups.flatMap((g) => g.members.map((m, position) => ({ groupId: g.rowId, memberId: m.id, name: m.name, position }))),
+    );
+    await tx.insert(expenses).values(
+      demoExpenses.map(({ id, groupId, description, payerId, amountCents }) => ({ id, groupId, description, payerId, amountCents })),
+    );
+    await tx.insert(expenseShares).values(
+      demoExpenses.flatMap((e) => e.shares.map((s) => ({ expenseId: e.id, memberId: s.memberId, cents: s.cents }))),
+    );
+    return true;
   });
+}
+
+/** Drops the sessions older than a day, whose cookies have expired too. */
+export async function deleteExpiredSessions(db: Db): Promise<void> {
+  await db.delete(demoSessions).where(lt(demoSessions.createdAt, new Date(Date.now() - SESSION_TTL_MS)));
 }
 
 /** Deletes a visitor's session and everything in it. */

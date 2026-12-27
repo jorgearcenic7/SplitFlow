@@ -108,7 +108,7 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /settlement-plans` | group_id, reserve_cents, snapshot_id → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |
 | SplitFlow | `GET /internal/intents/:id` | → immutable intent | OpenBank, S2S |
-| SplitFlow | `GET /agent-activity` | → the visitor's events: actor, step, outcome | Group page's agent log |
+| SplitFlow | `GET /agent-activity` | → the visitor's events | Group page's agent log, `/agent-activity` |
 | SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
 | OpenBank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
 | OpenBank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
@@ -118,6 +118,14 @@ Field names must match the official template at the pinned revision.
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404
 not yours, 409 version or idempotency, 422 rule broken, 429 rate limit, 503 unavailable.
+
+## Loading
+
+- `/`, `/dashboard`, `/agent-activity` and each demo group's page are static. Their data comes from the API into one
+  store (`src/lib/store.tsx`), so moving between pages asks the server for nothing.
+- The layout preloads `GET /groups` and the runtime's modules (`tools/runtime-modules.ts`). Browsers keep the runtime
+  for 10 minutes, so after upgrading it a returning visitor may run the old one for that long.
+- A group is read in one query, and a new session is seeded with one insert per table.
 
 ## Data model
 

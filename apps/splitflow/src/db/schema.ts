@@ -1,3 +1,4 @@
+import { relations } from "drizzle-orm";
 import { bigint, integer, pgSchema, primaryKey, text, timestamp, unique } from "drizzle-orm/pg-core";
 
 /** SplitFlow's own schema. Bank data is referenced by external id only, never by foreign key. */
@@ -144,3 +145,27 @@ export const bankImports = splitflow.table(
   },
   (t) => [primaryKey({ columns: [t.sessionId, t.provider, t.externalTxId] })],
 );
+
+// What a group is read with, in one query (src/lib/group-repository.ts).
+export const groupRelations = relations(groups, ({ many }) => ({
+  members: many(groupMembers),
+  expenses: many(expenses),
+  settlements: many(settlements),
+}));
+export const groupMemberRelations = relations(groupMembers, ({ one }) => ({
+  group: one(groups, { fields: [groupMembers.groupId], references: [groups.id] }),
+}));
+export const expenseRelations = relations(expenses, ({ one, many }) => ({
+  group: one(groups, { fields: [expenses.groupId], references: [groups.id] }),
+  shares: many(expenseShares),
+  bankImport: one(bankImports),
+}));
+export const expenseShareRelations = relations(expenseShares, ({ one }) => ({
+  expense: one(expenses, { fields: [expenseShares.expenseId], references: [expenses.id] }),
+}));
+export const settlementRelations = relations(settlements, ({ one }) => ({
+  group: one(groups, { fields: [settlements.groupId], references: [groups.id] }),
+}));
+export const bankImportRelations = relations(bankImports, ({ one }) => ({
+  expense: one(expenses, { fields: [bankImports.expenseId], references: [expenses.id] }),
+}));

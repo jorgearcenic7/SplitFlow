@@ -14,19 +14,18 @@ const DEMO_CARD_PAYMENTS = [
 ];
 
 /**
- * Opens the synthetic demo accounts in a visitor's session the first time it is used, and drops
- * sessions older than a day. An existing session, and its balances, are left alone.
+ * Opens the synthetic demo accounts in a visitor's session the first time it is used, and leaves an
+ * existing session and its balances alone. Returns whether it created the session.
  */
-export async function ensureSession(db: Db, sessionId: string): Promise<void> {
+export async function ensureSession(db: Db, sessionId: string): Promise<boolean> {
   // Almost every request finds its session, so check with one query before opening a transaction.
   const [existing] = await db.select({ id: demoSessions.id }).from(demoSessions).where(eq(demoSessions.id, sessionId));
-  if (existing) return;
+  if (existing) return false;
 
-  await db.transaction(async (tx) => {
+  return db.transaction(async (tx) => {
     const created = await tx.insert(demoSessions).values({ id: sessionId }).onConflictDoNothing().returning({ id: demoSessions.id });
-    if (created.length === 0) return;
+    if (created.length === 0) return false;
 
-    await tx.delete(demoSessions).where(lt(demoSessions.createdAt, new Date(Date.now() - SESSION_TTL_MS)));
     const payerAccountId = `acc_${crypto.randomUUID()}`;
     await tx.insert(accounts).values([
       { id: payerAccountId, sessionId, holder: "Mario (demo)", splitflowMemberId: DEMO_PAYER_MEMBER, balanceCents: 8000 },
@@ -35,7 +34,13 @@ export async function ensureSession(db: Db, sessionId: string): Promise<void> {
     await tx.insert(cardTransactions).values(
       DEMO_CARD_PAYMENTS.map((p) => ({ ...p, id: `tx_${crypto.randomUUID()}`, accountId: payerAccountId, bookedAt: new Date(p.bookedAt) })),
     );
+    return true;
   });
+}
+
+/** Drops the sessions older than a day, whose cookies have expired too. */
+export async function deleteExpiredSessions(db: Db): Promise<void> {
+  await db.delete(demoSessions).where(lt(demoSessions.createdAt, new Date(Date.now() - SESSION_TTL_MS)));
 }
 
 /** Deletes a visitor's session and everything in it. */

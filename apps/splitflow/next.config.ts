@@ -1,14 +1,6 @@
 import type { NextConfig } from "next";
+import { agentFileHeaders } from "../../tools/agent-file-headers";
 import { securityHeaders } from "../../tools/security-headers";
-
-// Public agent files that other sites and the conformance check read cross-origin.
-const PUBLIC_AGENT_FILES = [
-  "/agent-manifest.json",
-  "/splitflow.network.json",
-  "/links.json",
-  "/agent-mcp.json",
-  "/.well-known/:file*",
-];
 
 // The bank SplitFlow talks to: its bridge runs in a hidden frame and "Reset demo" posts to it.
 const OPENBANK_ORIGIN = process.env.OPENBANK_ORIGIN ?? "http://127.0.0.1:3001";
@@ -21,22 +13,7 @@ const nextConfig: NextConfig = {
   agentRules: false,
   experimental: { agentUpgrade: false },
   async headers() {
-    return [
-      ...securityHeaders({ frames: [OPENBANK_ORIGIN], forms: [OPENBANK_ORIGIN] }),
-      ...PUBLIC_AGENT_FILES.map((source) => ({
-        source,
-        headers: [{ key: "Access-Control-Allow-Origin", value: "*" }],
-      })),
-      {
-        source: "/runtime/sandbox-worker.js",
-        headers: [
-          {
-            key: "Content-Security-Policy",
-            value: "default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'",
-          },
-        ],
-      },
-    ];
+    return [...securityHeaders({ frames: [OPENBANK_ORIGIN], forms: [OPENBANK_ORIGIN] }), ...agentFileHeaders("/splitflow.network.json")];
   },
 };
 

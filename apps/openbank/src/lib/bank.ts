@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, getTableColumns, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, getTableColumns, inArray, type SQL } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Cents } from "@splitflow/domain";
 import type { Db } from "@/db/client";
@@ -77,7 +77,7 @@ export class Bank {
 
   /** The account linked to a SplitFlow member in this session. */
   async getMemberAccount(memberId: string): Promise<Account | undefined> {
-    const [account] = await this.db.select().from(accounts).where(this.memberIs(memberId));
+    const [account] = await this.db.select().from(accounts).where(and(eq(accounts.sessionId, this.sessionId), eq(accounts.splitflowMemberId, memberId)));
     return account;
   }
 
@@ -127,7 +127,7 @@ export class Bank {
           : { ok: false, code: "IDEMPOTENCY_CONFLICT", message: "This idempotency key was used for another transfer." };
       }
 
-      // Locking the payer serializes its transfers, so two confirmations cannot both spend the balance.
+      // Locking the accounts serializes their transfers, so two confirmations cannot both spend the balance.
       const quote = await this.check(tx, intent, true);
       if (!quote.ok) {
         return quote;
@@ -204,9 +204,15 @@ export class Bank {
       return { ok: false, code: "INVALID_REQUEST", message: "The payer and the payee must be different people." };
     }
 
-    const payer = db.select().from(accounts).where(this.memberIs(intent.payerMemberId));
-    const [from] = lock ? await payer.for("update") : await payer;
-    const [to] = await db.select().from(accounts).where(this.memberIs(intent.payeeMemberId));
+    // Both accounts are locked, in a fixed order: a payment changes both balances.
+    const parties = db
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.sessionId, this.sessionId), inArray(accounts.splitflowMemberId, [intent.payerMemberId, intent.payeeMemberId])))
+      .orderBy(asc(accounts.id));
+    const found = lock ? await parties.for("update") : await parties;
+    const from = found.find((account) => account.splitflowMemberId === intent.payerMemberId);
+    const to = found.find((account) => account.splitflowMemberId === intent.payeeMemberId);
     if (!from || !to) {
       return { ok: false, code: "ACCOUNT_NOT_FOUND", message: "The payer or the payee has no OpenBank account." };
     }
@@ -222,10 +228,6 @@ export class Bank {
       return { ok: false, code: "RESERVE_BREACH", message: "This transfer would leave less than the reserve." };
     }
     return { ok: true, from, to, balanceAfterCents };
-  }
-
-  private memberIs(memberId: string) {
-    return and(eq(accounts.sessionId, this.sessionId), eq(accounts.splitflowMemberId, memberId));
   }
 }
 
