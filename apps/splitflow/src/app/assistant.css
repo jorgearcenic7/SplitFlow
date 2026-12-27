@@ -22,7 +22,8 @@
 #agent-app .ns-title { display: none; }
 #agent-app .ns-devtoggle { min-height: 36px; margin-left: auto; border: 0; border-radius: 10px; padding: 0 12px; font-size: 13px; }
 #agent-app .ns-llmbadge { order: -1; margin: 0; padding: 4px 8px; border: 1px solid var(--color-line); border-radius: 6px; font-size: 13px; font-weight: 600; }
-#agent-app .ns-llmbadge.mock { background: none; color: var(--color-muted); }
+/* The model picker already says this. A real model's name and any error still show here. */
+#agent-app .ns-llmbadge:is(.mock, .pending) { display: none; }
 
 /* The panel shows the agents above the chat and the settings below it. */
 #agent-app [data-ns-slot] { flex-shrink: 0; }
@@ -53,10 +54,71 @@
 #agent-app .ns-msg:not(.ns-consent, .ns-turn-status, .ns-private-note, .ns-linker, .ns-steering-message)::after { position: absolute; top: 0; left: 0; box-sizing: border-box; width: 36px; height: 36px; border: 1px solid var(--color-line); border-radius: 50%; background: var(--color-surface) url("/icons/mark.svg") center / 22px no-repeat; content: ""; }
 #agent-app .ns-msg.user:not(.ns-steering-message)::before { color: var(--color-brand); content: "You"; }
 #agent-app .ns-msg.user:not(.ns-steering-message)::after { border: 0; background: var(--color-brand) url("/icons/person.svg") center / 18px no-repeat; }
-#agent-app .ns-inputbar { flex-wrap: nowrap; padding: 0; border: 0; }
-#agent-app .ns-inputbar input { flex: 1 1 0; min-height: 48px; padding: 0 16px; border: 1px solid #8d86a5; border-radius: 10px; background: var(--color-surface); font-size: 16px; }
-#agent-app .ns-inputbar button { min-height: 48px; padding: 0 16px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
-#agent-app #ns-newchat { border: 0 !important; background: var(--color-sunken) !important; color: var(--color-ink) !important; font-weight: 500; }
+/* Suggested questions, until the visitor asks something. */
+#agent-app .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#agent-app .ns-msgs:has(.ns-msg.user) .suggestions { display: none; }
+:is(#agent-app .suggestions button, .model-retry) { min-height: 44px; padding: 0 14px; border: 1px solid #8d86a5; border-radius: 10px; background: var(--color-surface); font-size: 15px; font-weight: 600; cursor: pointer; }
+:is(.suggestions button, .model-retry):hover { background: var(--color-sunken); }
+#agent-app .suggestions button { padding: 0 10px; font-size: 14px; }
+.model-retry { display: block; margin-top: 10px; }
+
+/* The message box: the text on top, the model and the buttons under it. */
+#agent-app .ns-inputbar { flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px; border: 1px solid #8d86a5; border-radius: 14px; background: var(--color-surface); }
+#agent-app .ns-inputbar:has(#ns-input:focus-visible) { outline: 2px solid var(--color-brand); outline-offset: 2px; }
+#agent-app .ns-inputbar input { flex: 1 0 100%; min-height: 44px; padding: 0 8px; border: 0; outline: 0; background: none; font-size: 16px; }
+#agent-app .ns-inputbar button { min-height: 44px; padding: 0 12px; border-radius: 10px; font-size: 15px; white-space: nowrap; }
+#agent-app #ns-newchat { order: 1; margin-left: auto; border: 0 !important; background: none !important; color: var(--color-ink) !important; font-weight: 500; }
+#agent-app #ns-newchat:hover { background: var(--color-sunken) !important; }
+#agent-app #ns-send { order: 2; }
+/* An arrow while it says "Send". During a turn it says "Update", which needs its word. */
+#agent-app #ns-send:not(.ns-send-steering) { width: 44px; padding: 0; background: var(--color-night) url("/icons/send.svg") center / 20px no-repeat; font-size: 0; }
+#agent-app .model-pill { display: flex; align-items: center; gap: 8px; min-width: 0; background: var(--color-sunken); color: var(--color-ink); font-weight: 600; }
+#agent-app .model-pill > span { overflow: hidden; text-overflow: ellipsis; }
+#agent-app .model-pill::after { flex: none; width: 7px; height: 7px; margin-top: -4px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 45deg; content: ""; }
+#agent-app .model-pill:hover { background: var(--color-line); }
+#agent-app .model-pill[aria-expanded="true"] { background: var(--color-brand); color: #fff; }
+#agent-app .model-pill[aria-expanded="true"]::after { margin-top: 4px; rotate: 225deg; }
+#agent-app .model-pill:disabled { opacity: 0.6; }
+
+/* The model picker, from public/model-picker.js: a sheet on phones and tablets, a panel above the message box on desktop. */
+.model-picker { inset: auto 0 0; width: 100%; max-width: 100%; max-height: 88dvh; margin: 0; padding: 16px 12px calc(16px + env(safe-area-inset-bottom)); border: 0; border-radius: 14px 14px 0 0; background: var(--color-surface); color: var(--color-ink); overflow-y: auto; }
+.model-picker::backdrop { background: rgb(23 11 54 / 0.5); }
+.model-picker header { display: flex; align-items: center; justify-content: space-between; padding: 0 0 6px 12px; }
+.model-picker h3 { font-size: 20px; font-weight: 700; }
+.model-picker button { cursor: pointer; }
+.model-close { width: 44px; height: 44px; border-radius: 10px; font-size: 26px; line-height: 1; }
+.model-close::before { content: "×" / ""; }
+.model-provider { display: flex; align-items: center; gap: 7px; padding: 0 12px 10px; font-size: 14px; color: var(--color-muted); }
+.model-provider::before { width: 8px; height: 8px; border-radius: 50%; background: var(--color-owed); content: ""; }
+.model-option { display: grid; grid-template-columns: minmax(0, 1fr) auto 20px; column-gap: 12px; align-items: center; width: 100%; padding: 10px 12px; border-radius: 10px; text-align: left; }
+.model-option small { grid-column: 1; font-size: 14px; color: var(--color-muted); }
+.model-option :is(strong, small) { overflow-wrap: anywhere; }
+.model-option[aria-current] { background: color-mix(in srgb, var(--color-brand) 10%, white); }
+.model-option[aria-current]::after { grid-area: 1 / 3 / 3; justify-self: center; width: 8px; height: 15px; margin-top: -4px; border: solid var(--color-brand); border-width: 0 3px 3px 0; rotate: 45deg; content: ""; }
+.model-cost { grid-area: 1 / 2 / 3; font-size: 13px; text-align: right; color: var(--color-muted); }
+/* Three coins, as many in gold as the model costs. */
+.model-coins { display: flex; gap: 3px; justify-content: flex-end; margin-bottom: 3px; }
+.model-coins i { width: 11px; height: 11px; border: 1.5px solid #a49cba; border-radius: 50%; }
+.model-coins i.on { border-color: #a87e00; background: var(--color-gold); }
+.model-link { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 44px; padding: 8px 12px; border-radius: 10px; font-size: 15px; font-weight: 600; text-align: left; overflow-wrap: anywhere; }
+.model-link::after { flex: none; width: 8px; height: 8px; margin: 0 4px 0 12px; border: solid currentColor; border-width: 2px 2px 0 0; rotate: 45deg; content: ""; }
+.model-back::after { content: none; }
+:is(.model-option:not([aria-current]), .model-link, .model-close):hover { background: var(--color-sunken); }
+.model-picker hr { margin: 6px 12px; border-color: var(--color-line); }
+.model-connect { margin: 12px 0; padding: 18px; border-radius: 14px; background: var(--color-night); color: #fff; }
+.model-connect strong { font-size: 18px; }
+.model-connect p { margin: 4px 0 14px; font-size: 15px; color: var(--color-night-muted); }
+.model-connect button { width: 100%; min-height: 48px; border-radius: 10px; background: var(--color-gold); color: var(--color-ink); font-size: 15px; font-weight: 700; }
+.model-connect :focus-visible { outline-color: #fff; }
+.model-note { padding: 6px 12px; font-size: 14px; color: var(--color-muted); }
+.model-search { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid #8d86a5; border-radius: 10px; font-size: 16px; }
+.model-results { height: 40dvh; margin: 8px 0; overflow-y: auto; }
+
+@media (min-width: 64rem) {
+  .model-picker { inset: auto; padding: 10px 8px; border: 1px solid var(--color-line); border-radius: 14px; box-shadow: 0 16px 40px rgb(23 11 54 / 0.2); }
+  .model-picker::backdrop { background: none; }
+  .model-results { height: min(320px, 40dvh); }
+}
 
 /* Consent card. The runtime's message rule hides the card's own background, and its Decline label then has
    too little contrast. */

@@ -5,10 +5,29 @@
 import { confirmActions } from "./confirm-dialog.js";
 
 const GREETING = "I can show what you owe in your groups, import your Tessel Bank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to Tessel Bank for you to confirm there.";
+const SUGGESTIONS = [
+  ["What do I owe?", "What do I owe?"],
+  ["Plan my payment", "Plan my payment for the Trip to Rome with Tessel Bank, keeping 30 euros in the bank."],
+];
 
 function greet() {
   const first = document.querySelector("#ns-msgs .ns-msg.bot");
-  if (first) first.textContent = GREETING;
+  if (!first) return;
+  first.textContent = GREETING;
+  const questions = document.createElement("div");
+  questions.className = "suggestions";
+  for (const [label, request] of SUGGESTIONS) {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: label });
+    button.onclick = () => ask(request);
+    questions.append(button);
+  }
+  first.append(questions);
+}
+
+/** Sends a message as if the visitor typed it. */
+function ask(request) {
+  document.querySelector("#ns-input").value = request;
+  document.querySelector("#ns-send").click();
 }
 
 function needsKey(engine) {
@@ -72,6 +91,8 @@ async function start() {
   const status = document.querySelector("#assistant-status");
   const siteBase = new URL("./", import.meta.url).href;
   try {
+    // First, because it sets the model a new OpenRouter key starts with.
+    const { addModelPicker } = await import("./model-picker.js");
     const { boot } = await import("./runtime/index.js");
     const { engine } = await boot("#agent-app", {
       originUrl: siteBase,
@@ -89,13 +110,14 @@ async function start() {
     };
     const runtimeDialog = engine.onActionConfirm;
     engine.onActionConfirm = (items) => confirmActions(items, runtimeDialog);
+    addModelPicker(engine);
     if (engine.mockLLM) {
-      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings.";
+      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, select Scripted demo in the message box.";
       greet();
     } else if (needsKey(engine)) {
-      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings above; it goes straight from your browser to your provider.";
+      status.textContent = "The assistant needs an AI model. Select Choose a model to connect one. Your key goes straight from your browser to your provider.";
     } else {
-      status.textContent = "Assistant connected to this page.";
+      status.textContent = "The model writes the replies. Amounts always come from SplitFlow's code.";
       greet();
     }
     document.querySelector("#agent-app").dataset.ready = "true";
