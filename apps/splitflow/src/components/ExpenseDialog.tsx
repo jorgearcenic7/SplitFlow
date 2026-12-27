@@ -9,10 +9,10 @@ import {
   type MemberId,
   type Share,
 } from "@splitflow/domain";
-import { X } from "lucide-react";
+import { Trash2, X } from "lucide-react";
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { field, iconButton, primaryButton } from "@/components/styles";
-import type { Group, NewExpense } from "@/lib/groups";
+import { field, iconButton, primaryButton, secondaryButton } from "@/components/styles";
+import type { Group, GroupExpense, NewExpense } from "@/lib/groups";
 import { Avatar } from "./Avatar";
 
 type SplitMode = "equal" | "exact" | "percent";
@@ -68,24 +68,51 @@ const parseAmount = (text: string) => {
   }
 };
 
-export function AddExpenseDialog({
+/** Cents as the visitor would type them: 1250 is "12.50". */
+const typed = (cents: number) => (cents / 100).toFixed(2);
+
+const today = () => new Date().toLocaleDateString("sv-SE");
+
+/** How the form starts: empty for a new expense, or with an expense's own details. */
+function initialSplit(group: Group, expense?: GroupExpense) {
+  if (!expense) return { mode: "equal" as const, included: new Set(group.members.map((m) => m.id)), values: {} };
+  const sharing = expense.shares.filter((s) => s.cents > 0);
+  const included = new Set(sharing.map((s) => s.memberId));
+  const equal = buildShares("equal", expense.amountCents, group, included, {});
+  const isEqual = sharing.every((s) => equal.some((e) => e.memberId === s.memberId && e.cents === s.cents));
+  return {
+    mode: isEqual ? ("equal" as const) : ("exact" as const),
+    included,
+    values: isEqual ? {} : Object.fromEntries(expense.shares.map((s) => [s.memberId, typed(s.cents)])),
+  };
+}
+
+/** Adds an expense, or edits and deletes the one given. */
+export function ExpenseDialog({
   group,
-  onAdd,
+  expense,
+  onSave,
+  onDelete,
   onClose,
 }: {
   group: Group;
-  onAdd: (expense: NewExpense) => Promise<void>;
+  expense?: GroupExpense;
+  onSave: (expense: NewExpense) => Promise<void>;
+  onDelete?: () => Promise<void>;
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => dialog.current?.showModal(), []);
 
-  const [description, setDescription] = useState("");
-  const [amount, setAmount] = useState("");
-  const [payerId, setPayerId] = useState(group.members[0]?.id ?? "");
-  const [mode, setMode] = useState<SplitMode>("equal");
-  const [included, setIncluded] = useState(() => new Set(group.members.map((m) => m.id)));
-  const [values, setValues] = useState<Record<MemberId, string>>({});
+  const [description, setDescription] = useState(expense?.description ?? "");
+  const [date, setDate] = useState(() => expense?.date ?? today());
+  const [amount, setAmount] = useState(expense ? typed(expense.amountCents) : "");
+  const [payerId, setPayerId] = useState(expense?.payerId ?? group.members[0]?.id ?? "");
+  const [initial] = useState(() => initialSplit(group, expense));
+  const [mode, setMode] = useState<SplitMode>(initial.mode);
+  const [included, setIncluded] = useState<Set<MemberId>>(initial.included);
+  const [values, setValues] = useState<Record<MemberId, string>>(initial.values);
+  const imported = expense?.bankTxId !== undefined;
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 
@@ -98,39 +125,48 @@ export function AddExpenseDialog({
       return next;
     });
 
-  const submit = async (event: FormEvent) => {
-    event.preventDefault();
+  /** Runs a change and closes, or stays open and says why it failed. */
+  const run = async (change: () => Promise<void>) => {
     if (saving) return;
     setSaving(true);
     setError(null);
     try {
+      await change();
+      dialog.current?.close();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Could not save the expense");
+      setSaving(false);
+    }
+  };
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    void run(async () => {
       if (!description.trim()) throw new Error("Add a description");
       const amountCents = parseCents(amount);
       if (amountCents === 0) throw new Error("The amount must be greater than zero");
-      await onAdd({
+      if (!date) throw new Error("Choose a date");
+      await onSave({
         description: description.trim(),
+        date,
         payerId,
         amountCents,
         shares: buildShares(mode, amountCents, group, included, values),
       });
-      dialog.current?.close();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Could not add the expense");
-      setSaving(false);
-    }
+    });
   };
 
   return (
     <dialog
       ref={dialog}
       onClose={onClose}
-      aria-labelledby="add-expense-title"
+      aria-labelledby="expense-title"
       className="m-0 h-dvh max-h-none w-full max-w-none bg-canvas p-4 text-ink backdrop:bg-ink/50 sm:m-auto sm:h-fit sm:max-h-[calc(100dvh-2rem)] sm:w-md sm:rounded-2xl sm:p-6"
     >
       <form onSubmit={submit} className="flex min-h-full flex-col gap-4">
         <div className="flex items-center justify-between">
-          <h2 id="add-expense-title" className="text-lg font-semibold">
-            Add an expense
+          <h2 id="expense-title" className="text-lg font-semibold">
+            {expense ? "Edit expense" : "Add an expense"}
           </h2>
           <button type="button" onClick={() => dialog.current?.close()} aria-label="Close" className={iconButton}>
             <X aria-hidden="true" className="size-5" />
@@ -145,6 +181,7 @@ export function AddExpenseDialog({
             inputMode="decimal"
             autoComplete="off"
             placeholder="0.00"
+            readOnly={imported}
             className="w-full rounded-xl bg-transparent text-center text-6xl font-bold tracking-[-0.045em] text-ink placeholder:text-muted/50"
           />
         </label>
@@ -159,8 +196,13 @@ export function AddExpenseDialog({
           />
         </label>
 
-        <fieldset>
-          <legend className="mb-1.5 text-[13px] text-muted">Paid by</legend>
+        <label className="flex flex-col gap-1.5 text-[13px] text-muted">
+          Date
+          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} text-ink`} />
+        </label>
+
+        <fieldset disabled={imported}>
+          <legend className="mb-1.5 text-[13px] text-muted">{imported ? "Paid by (the payer and amount come from Tessel Bank)" : "Paid by"}</legend>
           <div className="flex flex-wrap gap-2">
             {group.members.map((m) => (
               <label
@@ -224,9 +266,22 @@ export function AddExpenseDialog({
             {error}
           </p>
         )}
-        <button type="submit" disabled={saving} className={`${primaryButton} mt-auto min-h-14`}>
-          {saving ? "Saving…" : "Add expense"}
-        </button>
+        <div className="mt-auto flex gap-2.5">
+          {onDelete && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={() => window.confirm("Delete this expense? The group's balances will change.") && void run(onDelete)}
+              className={`${secondaryButton} min-h-14 text-owe`}
+            >
+              <Trash2 aria-hidden="true" className="size-4.5" />
+              Delete
+            </button>
+          )}
+          <button type="submit" disabled={saving} className={`${primaryButton} min-h-14 grow`}>
+            {saving ? "Saving…" : expense ? "Save changes" : "Add expense"}
+          </button>
+        </div>
       </form>
     </dialog>
   );
