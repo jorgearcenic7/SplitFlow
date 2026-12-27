@@ -137,7 +137,7 @@ function splitflowAssistant(turn: Turn): DemoReply {
   const state = readReceipt(read, Debts);
   if (!state.ok) return labelled(state.reason);
 
-  if (/\bimport/.test(request)) return importPayments(turn, state.value);
+  if (/\bimport|card payments/.test(request)) return importPayments(turn, state.value);
   if (/\bplanned payment|send .*to tessel bank|exactly this request/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
   if (/\b(why|explain|who paid|expenses?)\b/.test(request)) return explainGroup(turn, state.value);

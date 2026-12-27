@@ -76,7 +76,7 @@ export function tourStep({ group, persona, plan, planExpired, windowOffered, sce
   const debt = debtsOf([group], TOUR_PERSONA)[0];
   const paidCents = group.payments.filter((p) => p.fromId === TOUR_PERSONA).reduce((sum, p) => sum + p.cents, 0);
   if (paidCents > 0) {
-    return { number: TOUR_LENGTH, title: `${formatCents(paidCents)} paid, ${formatCents(debt?.debtCents ?? 0)} left`, text: "Two sites, two agents and one payment that you approved. To see it again, press Reset demo at the top." };
+    return { number: TOUR_LENGTH, title: `${formatCents(paidCents)} paid, ${formatCents(debt?.debtCents ?? 0)} left`, text: "Two sites, two agents and one payment that you approved. Press Reset demo at the top to see it again, or to try to trick the agent." };
   }
   if (!debt) return null;
   if (planExpired) {
