@@ -50,7 +50,7 @@ In the demo, Mario owes Jorge €120 for a trip to Rome. Mario has €80 in the 
 The assistant can also import Tessel Bank card payments as group expenses. Importing the same payment twice adds nothing.
 An activity page shows each step, who took it and who authorized it.
 
-You can try all of this without an AI key. The keyless demo uses scripted replies, labelled as such,
+**Take the guided tour** on the home page walks you through it, one button at a time. You can try all of this without an AI key. The keyless demo uses scripted replies, labelled as such,
 while the agent networks, consent card and bank window run as usual. Add your own key to use a real model.
 
 ### How we built it

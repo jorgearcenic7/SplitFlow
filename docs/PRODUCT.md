@@ -33,6 +33,8 @@ wants to keep EUR 30.
    the intent with SplitFlow (S2S), checks balance and reserve, and posts transfer plus two ledger entries atomically.
 7. **Verify and close:** SplitFlow asks the bank about the intent (S2S) and only then marks the debt reconciled.
 
+A guided tour (`/groups/rome?tour=1`) leads judges through these steps one button at a time. They can skip it at any time.
+
 A labelled persona switcher (Mario pays / Jorge receives) lets judges see both sides.
 
 ## Scope
