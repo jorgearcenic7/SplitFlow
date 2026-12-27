@@ -1,36 +1,50 @@
-/* Assistant layout, from the agentify-website skill's assistant.css with Tessel Bank's colors. */
+/* The runtime's chat, restyled. public/runtime/ is the official copy and is never edited, so everything here
+   goes through its CSS variables and class names. */
 
-/* The runtime reads these variables for its chat, settings and agent panels.
-   The chat background below also uses --ns-bg. White text sits on --ns-primary (the
-   visitor's messages, Send, and the chat form and settings buttons) and on --ns-accent
-   (Send while a turn is steered), so give both at least 4.5:1 contrast with white.
-   --ns-accent also underlines the chat header. */
+/* White text sits on --ns-primary (the visitor's messages, Send, and the chat form and settings buttons) and on
+   --ns-accent (Send while a turn is steered), so both need at least 4.5:1 contrast with white.
+   The manifest's theme.primary sets --ns-primary on the element itself, so it wins over the value here. */
 #agent-app {
-  --ns-font: system-ui, sans-serif;
-  --ns-bg: #ffffff;
-  --ns-fg: #1f2328;
-  --ns-primary: #0f766e;
-  --ns-accent: #115e59;
-  --ns-border: #d0d7de;
-  --ns-panelbg: #ffffff;
-  --ns-msgbg: #f6f8fa;
-  --ns-muted: #59636e;
-  margin-top: 16px;
+  --ns-font: var(--font-sans);
+  --ns-bg: var(--color-surface);
+  --ns-fg: var(--color-ink);
+  --ns-primary: var(--color-glaze);
+  --ns-accent: var(--color-pine);
+  --ns-border: var(--color-line);
+  --ns-panelbg: var(--color-surface);
+  --ns-msgbg: var(--color-mint);
+  --ns-muted: var(--color-muted);
+  --ns-radius: 0;
 }
+#agent-app :is(button, input:not([type="radio"], [type="checkbox"]), select, textarea, .ns-msg, .ns-llmbadge, .ns-key-help, .ns-widget, .ns-w-choice, .ns-consent) { border-radius: 0; }
 
-.assistant-panels {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 240px;
-  gap: 16px;
-  margin-top: 16px;
-}
+/* Header: the model badge and Developer. The section has its own heading, so the assistant's name stays out. */
+#agent-app .ns-title { display: none; }
+#agent-app .ns-header { padding: 0; border: 0; }
+#agent-app .ns-devtoggle { min-height: 36px; margin-left: auto; border: 0; padding: 0 12px; font-size: 13px; }
+#agent-app .ns-llmbadge { order: -1; margin: 0; padding: 4px 8px; border: 1px solid var(--color-line); font-size: 13px; font-weight: 600; }
+#agent-app .ns-llmbadge.mock { background: none; color: var(--color-muted); }
 
-/* Set the height once the runtime has mounted the chat, so a failed load leaves no
-   empty box. */
-#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 560px; }
-/* The runtime gives the chat no background of its own. Keep --ns-msgbg different from
-   --ns-bg, or bot replies lose their bubble. */
-#agent-app .ns-chat { background: var(--ns-bg); }
+/* This network has one agent, so its panel only matters for the developer view. */
+#agent-app .ns-agents { padding: 0; border: 0; overflow: visible; }
+#agent-app .ns-agents :is(h3, .ns-status, #ns-anodes) { display: none; }
+
+/* Set the height once the runtime has mounted the chat, so a failed load leaves no empty box. */
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 440px; }
+#agent-app .ns-chat { border: 0; border-radius: 0; background: var(--ns-bg); }
+#agent-app .ns-msgs { padding: 8px 0 16px; }
+#agent-app .ns-msg:not(.ns-turn-status) { padding: 12px 16px; font-size: 16px; }
+#agent-app .ns-inputbar { padding: 0; border: 0; gap: 4px; }
+#agent-app .ns-inputbar input { flex: 1 1 10rem; min-height: 48px; padding: 0 16px; border: 1px solid #6f857e; background: var(--color-surface); font-size: 16px; }
+#agent-app .ns-inputbar button { min-height: 48px; padding: 0 20px; font-size: 15px; white-space: nowrap; }
+#agent-app #ns-newchat { border: 0 !important; background: var(--color-ground) !important; color: var(--color-ink) !important; }
+
+/* AI model settings. */
+#agent-app .ns-settings { border: 0; font-size: 14px; }
+#agent-app .ns-settings > summary { padding: 12px 0; font-weight: 600; }
+#agent-app .ns-settings-body { padding: 4px 0; }
+#agent-app .ns-settings-body :is(input:not([type="checkbox"]), select) { min-height: 44px; font-size: 16px; }
+#agent-app .ns-settings-body button { min-height: 44px; padding: 0 16px; font-weight: 600; }
 
 /* Site-wide form rules often stretch the runtime's own controls. Undo them here. */
 #agent-app input[type="checkbox"],
@@ -61,16 +75,19 @@
 /* Long links in a reply would run out of the bubble on a phone. */
 #agent-app .ns-msg { overflow-wrap: break-word; }
 
-/* The runtime adds its confirmation dialogs to <body>, outside #agent-app.
-   Site h2 rules reach the heading, and the two buttons touch. A right margin keeps
-   wrapped buttons lined up on the left. */
-body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
-body > dialog button { margin-right: 8px; }
+/* The runtime adds its confirmation dialogs to <body>, outside #agent-app, and sets their look inline. */
+body > dialog { margin: auto; border: 0 !important; border-radius: 0 !important; background: var(--color-ground); color: var(--color-ink); font-family: var(--font-sans) !important; }
+body > dialog::backdrop { background: rgb(7 51 44 / 0.6); }
+body > dialog h2 { margin: 0 0 12px; font-size: 24px; font-stretch: 112%; font-weight: 650; }
+body > dialog h2:focus { outline: none; }
+body > dialog button { min-height: 48px; margin: 12px 4px 0 0; padding: 0 20px; background: var(--color-surface); font-weight: 650; }
+body > dialog button:first-of-type { background: var(--color-glaze); color: #fff; }
+
+/* The payment confirmation, from public/confirm-dialog.js. */
+.payment-review { width: min(36rem, calc(100% - 2rem)); padding: 24px; }
+.payment-review > p { margin-bottom: 16px; color: var(--color-muted); }
 
 @media (max-width: 760px) {
-  .assistant-panels { grid-template-columns: 1fr; }
   /* Leave part of the page in view, so a phone can scroll past the chat. */
-  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(560px, 75dvh); }
-  /* iOS zooms the page when a field under 16px gets the focus. */
-  #agent-app :is(input, select, textarea) { font-size: 16px; }
+  #agent-app.ns-composed-app [data-ns-slot="chat"] { height: min(440px, 75dvh); }
 }

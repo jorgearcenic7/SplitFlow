@@ -16,27 +16,25 @@ export const Assistant = memo(function Assistant() {
   }, []);
 
   return (
-    <section id="assistant" className="assistant rounded-xl bg-white p-6 shadow-sm" aria-labelledby="assistant-heading">
-      <h2 id="assistant-heading" className="text-lg font-semibold">
-        Ask Tessel Bank
-      </h2>
-      <p className="text-slate-600">
-        Check the demo balance and pay the demo payee. You confirm every payment before it is made.
-      </p>
-      <p className="assistant-note mt-1 text-sm text-slate-500">
-        With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
-        choose below. Without one, SplitFlow&apos;s scripted demo answers and stores nothing. All money here is synthetic demo data.
-      </p>
-      <p id="assistant-status" role="status" className="mt-2 text-sm text-slate-500">
-        Connecting the assistant… If this message stays, the assistant could not load. You can still use the page
-        directly.
-      </p>
-      <div id="agent-app">
+    <section id="assistant" className="mt-1 grid gap-1 md:grid-cols-[18rem_minmax(0,1fr)]" aria-labelledby="assistant-heading">
+      <div className="flex flex-col gap-3 bg-surface p-5 sm:p-7">
+        <h2 id="assistant-heading" className="display text-2xl">
+          Ask Tessel Bank
+        </h2>
+        <p>Check the demo balance and pay the demo payee. You confirm every payment before it is made.</p>
+        <p id="assistant-status" role="status" className="text-sm text-muted">
+          Connecting the assistant… If this message stays, the assistant could not load. You can still use the page
+          directly.
+        </p>
+        <p className="assistant-note text-sm text-muted">
+          With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
+          choose. Without one, SplitFlow&apos;s scripted demo answers and stores nothing.
+        </p>
+      </div>
+      <div id="agent-app" className="min-w-0 bg-surface p-5 sm:p-7">
         <div data-ns-slot="header"></div>
-        <div className="assistant-panels">
-          <div data-ns-slot="chat"></div>
-          <div data-ns-slot="agents"></div>
-        </div>
+        <div data-ns-slot="chat"></div>
+        <div data-ns-slot="agents"></div>
         <div data-ns-slot="settings"></div>
       </div>
     </section>
