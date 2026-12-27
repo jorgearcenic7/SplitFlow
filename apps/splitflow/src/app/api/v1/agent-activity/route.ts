@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { consentEvent, recordReported, toolEvent } from "@/lib/activity";
+import { consentEvent, listActivity, recordReported, toolEvent } from "@/lib/activity";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { visitorDemo } from "@/lib/visitor";
 
@@ -18,6 +18,13 @@ const Event = z.discriminatedUnion("kind", [
   }),
 ]);
 const Body = z.object({ events: z.array(Event).min(1).max(20) });
+
+/** The visitor's own log, oldest first, for the group page. */
+export async function GET() {
+  const { db, sessionId } = await visitorDemo();
+  const events = await listActivity(db, sessionId);
+  return Response.json({ events: events.map(({ seq, actor, step, outcome }) => ({ seq, actor, step, outcome })) });
+}
 
 /** The page reports, at the end of each turn, what the agent runtime did in this visitor's browser (public/site.js). */
 export async function POST(request: Request) {

@@ -44,7 +44,9 @@ function flushReports() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ events }),
       keepalive: true,
-    }).catch(() => {});
+    })
+      .then(() => dispatchEvent(new Event("splitflow:activity"))) // The group page's log reads it again.
+      .catch(() => {});
   }
 }
 
