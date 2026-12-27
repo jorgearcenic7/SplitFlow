@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | Local development | Ollama, `http://localhost:11434/v1`, key `ollama` (dummy) | Bind to loopback only; never expose or proxy it |
 | Visitors and judges | Their own key, any OpenAI-compatible endpoint (Otari, OpenAI, Anthropic) | Key goes browser → router only |
-| Public default | Our limited key server-side, or fallback demo mode | Pending decision; no free Otari credit left |
+| Public default (no key) | Scripted demo at SplitFlow's `/api/demo-model/v1`, used by both sites | No AI and no cost; the UI labels its replies as scripted |
 
 Pick a local model that reliably returns structured `tool_calls` (for example a Qwen 3.5 size that fits your RAM or
 VRAM). Prose describing a call is a failure.

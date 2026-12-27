@@ -44,6 +44,7 @@ variables above in:
 - `apps/openreceipts/public/bridge/bridge-actions.js` (`CALLERS`: who may call OpenReceipts' bridge)
 - `apps/splitflow/agents/splitflow.hocon` (`tools`, `link_labels`: the partner SplitFlow calls)
 - `apps/splitflow/public/agent-manifest.json` (`allowed_peers`)
+- both sites' `public/agent-manifest.json` (`llm_router.base_url`: SplitFlow's scripted demo model)
 
 SplitFlow's build then fetches agentic-web and rebuilds `splitflow.network.json` with `agents:build`, so the
 generated file is never edited by hand. Nothing is committed back.
