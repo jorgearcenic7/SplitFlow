@@ -24,12 +24,12 @@ Set these in **every** project (Production), as origins: `https`, no path, no tr
 They are public URLs, not secrets. Use the production domain, not a per-deployment preview URL.
 
 OpenBank also uses `SPLITFLOW_ORIGIN` to verify payment intents with SplitFlow's backend, and SplitFlow uses
-`OPENBANK_ORIGIN` to ask OpenBank's backend which transfer paid an intent. Secrets, server only:
+`OPENBANK_ORIGIN` to ask OpenBank's backend which transfer paid an intent; OpenReceipts uses `OPENBANK_ORIGIN` to read the card payment a match names. Secrets, server only:
 
 | Name | Project | What |
 | --- | --- | --- |
 | `DATABASE_URL` | all three | Neon Postgres connection string (the Vercel Neon integration sets it). Each app uses its own schema (`splitflow`, `bank`, `receipts`). |
-| `S2S_SECRET` | both, same value | Bearer token for the S2S calls: OpenBank → SplitFlow `/api/v1/internal/intents/:id`, SplitFlow → OpenBank `/api/v1/internal/transfers/by-intent/:id`. Generate with `openssl rand -hex 32`. |
+| `S2S_SECRET` | all three, same value | Bearer token for the S2S calls: OpenBank → SplitFlow `/api/v1/internal/intents/:id`, SplitFlow → OpenBank `/api/v1/internal/transfers/by-intent/:id`, OpenReceipts → OpenBank `/api/v1/internal/transactions/:id`. Generate with `openssl rand -hex 32`. |
 
 On Vercel the apps refuse to start without them. `build:vercel` applies pending migrations (`db:migrate`) before it
 builds, so a build fails loudly if the database is unreachable. Each app keeps its own migrations table.
