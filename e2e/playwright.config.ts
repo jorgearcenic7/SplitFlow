@@ -15,6 +15,8 @@ export default defineConfig({
   testDir: ".",
   // Each test is a new visitor with their own copy of the demo, so they can run at once.
   fullyParallel: true,
+  // They mostly wait for the page, so more of them than cores still finish sooner.
+  workers: 4,
   forbidOnly: !!process.env.CI,
   reporter: "list",
   use: {
