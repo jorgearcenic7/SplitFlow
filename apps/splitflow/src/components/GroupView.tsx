@@ -1,173 +1,146 @@
 "use client";
 
-import { formatCents, suggestTransfers } from "@splitflow/domain";
-import Link from "next/link";
-import { useState } from "react";
+import { formatCents } from "@splitflow/domain";
+import { Check, Plus } from "lucide-react";
 import { notFound } from "next/navigation";
-import { AddExpenseForm } from "@/components/AddExpenseForm";
+import { useState } from "react";
+import { AddExpenseDialog } from "@/components/AddExpenseDialog";
 import { askAssistant } from "@/components/Assistant";
+import { AvatarStack } from "@/components/Avatar";
+import { BalancesCard } from "@/components/BalancesCard";
+import { ExpensesCard } from "@/components/ExpensesCard";
+import { GroupCover } from "@/components/GroupCover";
 import { LoadState } from "@/components/LoadState";
-import { Balance, BalanceSummary } from "@/components/Money";
+import { balanceLabel, BigAmount } from "@/components/Money";
+import { PlanCard } from "@/components/PlanCard";
 import { card, primaryButton, secondaryButton } from "@/components/styles";
-import { groupBalances, groupTotal, memberName } from "@/lib/groups";
+import { groupBalances, groupTotal, memberName, type Group } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 const DEMO_RESERVE_EUROS = 30;
 
-interface PaymentCheck {
-  busy: boolean;
-  message?: string;
+interface Message {
+  text: string;
   failed?: boolean;
 }
 
 export function GroupView({ groupId }: { groupId: string }) {
   const { groups, loadError, reload, persona, plan, addExpense, reconcilePlan } = useStore();
-  const [check, setCheck] = useState<PaymentCheck>({ busy: false });
+  const [checking, setChecking] = useState(false);
+  const [message, setMessage] = useState<Message | null>(null);
+  const [adding, setAdding] = useState(false);
   if (!groups) return <LoadState error={loadError} onRetry={reload} />;
   const group = groups.find((g) => g.id === groupId);
   if (!group) notFound();
 
   const verifyPayment = async () => {
-    setCheck({ busy: true });
+    setChecking(true);
     try {
       const status = await reconcilePlan();
-      setCheck({
-        busy: false,
-        message: status === "paid" ? "OpenBank confirmed the payment. Balances are updated." : "OpenBank has no payment for this plan yet. Confirm it in OpenBank's window, then check again.",
+      setMessage({
+        text: status === "paid" ? "OpenBank confirmed the payment. Balances are updated." : "OpenBank has no payment for this plan yet. Confirm it in OpenBank's window, then check again.",
       });
     } catch (error) {
-      setCheck({ busy: false, message: (error as Error).message, failed: true });
+      setMessage({ text: (error as Error).message, failed: true });
+    } finally {
+      setChecking(false);
     }
   };
 
-  const balances = groupBalances(group);
-  const transfers = suggestTransfers(balances);
-  const isMember = balances.has(persona);
+  const mine = groupBalances(group).get(persona) ?? 0;
+  const groupPlan = plan?.groupId === group.id ? plan : null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <div className="flex justify-between gap-3 text-sm">
-          <Link href="/dashboard" className="py-2 text-emerald-700 hover:underline">
-            ← All groups
-          </Link>
-          <Link href="/agent-activity" className="py-2 text-emerald-700 hover:underline">
-            Agent activity →
-          </Link>
+    <div className="flex flex-col gap-5">
+      <section className="overflow-hidden rounded-3xl bg-surface">
+        <GroupCover groupId={group.id} className="h-28" />
+        <div className="flex flex-wrap items-end justify-between gap-5 p-5 sm:p-6">
+          <div className="flex flex-col gap-4">
+            <div className="flex flex-wrap items-center gap-x-3.5 gap-y-2">
+              <h1 className="text-2xl font-semibold tracking-tight">{group.name}</h1>
+              <AvatarStack members={group.members} />
+              <p className="text-sm text-muted">{formatCents(groupTotal(group))} spent</p>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-muted">{balanceLabel(mine)}</p>
+              <BigAmount cents={Math.abs(mine)} />
+            </div>
+          </div>
+          <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
+            {mine < 0 && (
+              <button
+                type="button"
+                onClick={() =>
+                  askAssistant(
+                    `Plan my payment for the group ${group.name} (id ${group.id}) with OpenBank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
+                  )
+                }
+                className={`${primaryButton} grow`}
+              >
+                Pay with OpenBank
+              </button>
+            )}
+            <button type="button" onClick={() => setAdding(true)} className={`${secondaryButton} grow`}>
+              <Plus aria-hidden="true" className="size-4.5" />
+              Add expense
+            </button>
+          </div>
         </div>
-        <h1 className="mt-1 text-2xl font-bold">{group.name}</h1>
-        <p className="text-slate-600">
-          {formatCents(groupTotal(group))} spent
-          {isMember && (
-            <>
-              {" · "}
-              <BalanceSummary cents={balances.get(persona) ?? 0} />
-            </>
-          )}
-        </p>
-      </div>
-
-      <div className="grid gap-6 md:grid-cols-2">
-        <section className={card}>
-          <h2 className="mb-3 text-lg font-semibold">Balances</h2>
-          <ul className="flex flex-col gap-2">
-            {group.members.map((m) => (
-              <li key={m.id} className="flex justify-between">
-                <span>{m.name}</span>
-                <Balance cents={balances.get(m.id) ?? 0} />
-              </li>
-            ))}
-          </ul>
-        </section>
-
-        <section className={card}>
-          <h2 className="mb-3 text-lg font-semibold">Settle up</h2>
-          {transfers.length === 0 ? (
-            <p className="text-slate-500">Everyone is settled up.</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {transfers.map((t) => (
-                <li key={`${t.fromId}-${t.toId}`} className="flex flex-wrap items-center justify-between gap-2">
-                  <span>
-                    {memberName(group, t.fromId)} pays {memberName(group, t.toId)}{" "}
-                    <span className="font-semibold tabular-nums">{formatCents(t.cents)}</span>
-                  </span>
-                  {t.fromId === persona && (
-                    <button
-                      type="button"
-                      onClick={() =>
-                        askAssistant(
-                          `Plan my payment for the group ${group.name} (id ${group.id}) with OpenBank, keeping ${DEMO_RESERVE_EUROS} euros in the bank.`,
-                        )
-                      }
-                      className={primaryButton}
-                    >
-                      Pay with OpenBank
-                    </button>
-                  )}
-                </li>
-              ))}
-            </ul>
-          )}
-          {plan?.groupId === group.id && (
-            <div className="mt-4 rounded-lg bg-emerald-50 p-3 text-sm">
-              <p className="font-medium text-emerald-900">Payment plan</p>
-              <p className="text-emerald-900">{plan.summary}</p>
-              <div className="mt-2 flex flex-wrap gap-2">
-                <button type="button" onClick={() => askAssistant("Pay the planned payment with OpenBank.")} className={primaryButton}>
-                  Send to OpenBank
-                </button>
-                <button
-                  type="button"
-                  onClick={verifyPayment}
-                  disabled={check.busy}
-                  className={secondaryButton}
-                >
-                  {check.busy ? "Checking…" : "Verify payment"}
-                </button>
-              </div>
-            </div>
-          )}
-          {check.message && (
-            <p role={check.failed ? "alert" : "status"} className={`mt-3 text-sm ${check.failed ? "text-rose-700" : "text-slate-600"}`}>
-              {check.message}
-            </p>
-          )}
-          {group.payments.length > 0 && (
-            <div className="mt-4">
-              <h3 className="text-sm font-semibold text-slate-700">Paid through OpenBank</h3>
-              <ul className="mt-1 flex flex-col gap-1 text-sm">
-                {group.payments.map((p, index) => (
-                  <li key={index}>
-                    {memberName(group, p.fromId)} paid {memberName(group, p.toId)}{" "}
-                    <span className="font-semibold tabular-nums">{formatCents(p.cents)}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </section>
-      </div>
-
-      <section className={card}>
-        <h2 className="mb-3 text-lg font-semibold">Expenses</h2>
-        <ul className="divide-y divide-slate-100">
-          {group.expenses.map((e) => (
-            <li key={e.id} className="flex justify-between gap-3 py-2">
-              <div className="min-w-0 break-words">
-                <p className="font-medium">{e.description}</p>
-                <p className="text-sm text-slate-500">
-                  Paid by {memberName(group, e.payerId)} · split between {e.shares.filter((s) => s.cents > 0).length}
-                  {e.bankTxId && " · imported from OpenBank"}
-                </p>
-              </div>
-              <span className="font-semibold tabular-nums">{formatCents(e.amountCents)}</span>
-            </li>
-          ))}
-        </ul>
       </section>
 
-      <AddExpenseForm group={group} onAdd={(expense) => addExpense(group.id, expense)} />
+      {message && (
+        <p role={message.failed ? "alert" : "status"} className={`${card} ${message.failed ? "text-owe" : ""}`}>
+          {message.text}
+        </p>
+      )}
+
+      <div className={`grid gap-5 ${groupPlan ? "@2xl:grid-cols-2" : ""}`}>
+        {groupPlan && (
+          <PlanCard
+            plan={groupPlan}
+            checking={checking}
+            onSend={() => askAssistant("Pay the planned payment with OpenBank.")}
+            onVerify={verifyPayment}
+          />
+        )}
+        <BalancesCard group={group} persona={persona} />
+      </div>
+
+      <PaymentsCard group={group} />
+      <ExpensesCard group={group} persona={persona} />
+
+      {adding && (
+        <AddExpenseDialog
+          group={group}
+          onAdd={async (expense) => {
+            await addExpense(group.id, expense);
+            setMessage({ text: `Added “${expense.description}”. Balances are updated.` });
+          }}
+          onClose={() => setAdding(false)}
+        />
+      )}
     </div>
+  );
+}
+
+function PaymentsCard({ group }: { group: Group }) {
+  if (group.payments.length === 0) return null;
+  return (
+    <section className={card}>
+      <h2 className="mb-3 text-lg font-semibold">Paid through OpenBank</h2>
+      <ul className="flex flex-col gap-3">
+        {group.payments.map((p, index) => (
+          <li key={index} className="flex items-center gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-owed-soft">
+              <Check aria-hidden="true" className="size-5.5 text-owed" />
+            </span>
+            <span>
+              {memberName(group, p.fromId)} paid {memberName(group, p.toId)}{" "}
+              <span className="font-semibold tabular-nums">{formatCents(p.cents)}</span>
+            </span>
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
