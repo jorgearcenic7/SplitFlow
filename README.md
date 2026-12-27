@@ -14,7 +14,7 @@ without going below a minimum reserve, and sends the user to confirm the payment
 Built for the [Open Agentic Web Challenge](https://cognizant-agenticweb.devpost.com/) (Cognizant), following the
 [official specification and runtime](https://github.com/cognizant-ai-labs/agentic-web).
 
-> **Status:** P0 in progress. See [docs/ROADMAP.md](docs/ROADMAP.md).
+> **Status:** P0 merged, final checks in progress. See [docs/ROADMAP.md](docs/ROADMAP.md).
 
 ## Three roles, always separate
 
@@ -74,6 +74,7 @@ Local AI and conformance setup: [docs/AI_SETUP.md](docs/AI_SETUP.md). Deploying 
 | [docs/SECURITY.md](docs/SECURITY.md) | Keys, sessions, bridge, prompt injection, failure handling |
 | [docs/TESTING.md](docs/TESTING.md) | Unit, integration, E2E and conformance tests |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | Plan, P0 backlog, team, decisions and status |
+| [docs/DEVPOST.md](docs/DEVPOST.md) | Draft submission texts and checklist |
 | [docs/AI_SETUP.md](docs/AI_SETUP.md) | Local model (Ollama), BYOK and official tooling |
 | [CONTRIBUTING.md](CONTRIBUTING.md) | Branches, Conventional Commits, pull requests |
 | [AGENTS.md](AGENTS.md) | Rules for AI coding assistants |
