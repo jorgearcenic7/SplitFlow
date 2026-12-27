@@ -13,7 +13,7 @@ export const dynamic = "force-dynamic";
 export default async function HomePage() {
   const bank = await getBank();
   const accounts = await bank.listStatements();
-  const payerFirst = accounts.toSorted((a, b) => Number(isPayer(b)) - Number(isPayer(a)));
+  const payerFirst = [...accounts].sort((a, b) => Number(isPayer(b)) - Number(isPayer(a)));
 
   return (
     <>

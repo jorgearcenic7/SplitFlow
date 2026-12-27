@@ -25,7 +25,7 @@ export function statementLines(account: AccountStatement, all: AccountStatement[
   const cardPayments = account.cardPayments.map((payment) => ({
     id: payment.id,
     title: payment.description,
-    detail: "Card payment",
+    detail: "card payment",
     amountCents: -payment.amountCents,
     date: payment.bookedAt,
   }));
