@@ -12,6 +12,8 @@ import { runAgent } from "../../public/runtime/runner.js";
 // @ts-expect-error The official runtime is plain JavaScript without types.
 import { TraceBus } from "../../public/runtime/trace.js";
 // @ts-expect-error A public script without types.
+import { PaymentGuard } from "../../public/payment-guard.js";
+// @ts-expect-error A public script without types.
 import { registerActions } from "../../public/site-actions.js";
 import { agentState, groupReport } from "./agent-view";
 import { DEMO_GROUPS, type Group } from "./groups";
@@ -48,10 +50,12 @@ interface Scene {
   plan?: PaymentPlan;
   history?: { role: "user" | "assistant"; content: string }[];
   bankDeclined?: boolean;
+  /** Answers instead of the model under evaluation. */
+  llm?: object;
 }
 
 /** Runs one visitor message and returns the reply, the site and partner calls made, and all the text the agents could copy from. */
-async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], bankDeclined = false }: Scene = {}) {
+async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], bankDeclined = false, llm }: Scene = {}) {
   const calls: Call[] = [];
   const seen = [message, ...history.map((m) => m.content)];
   const record = <T>(tool: string, args: object, result: T): T => {
@@ -70,6 +74,8 @@ async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], 
 
   const registry = new ActionRegistry();
   registerActions({ register: registry.register.bind(registry, { base: BASE, network: "splitflow" }) });
+  const guard = new PaymentGuard();
+  guard.startMessage(message);
   const frontMan = network.findFrontMan();
   const reply = await runAgent(
     {
@@ -82,10 +88,13 @@ async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], 
       isTop: true,
       frontMan,
       history,
-      llm: new LlmClient(KEY ? { baseUrl: ROUTER ?? manifest.llm_router.byok_router, apiKey: KEY } : { baseUrl: DEMO_ROUTER, mock: true }),
+      llm: llm ?? new LlmClient(KEY ? { baseUrl: ROUTER ?? manifest.llm_router.byok_router, apiKey: KEY } : { baseUrl: DEMO_ROUTER, mock: true }),
       modelOverride: MODEL,
       confirmWebsiteActions: async () => true,
-      requestConsent: async () => (bankDeclined ? "decline" : "once"),
+      requestConsent: async ({ requestText }: { requestText: string }) => {
+        guard.check(requestText, agentState(groups, "mario", plan ?? null).plan);
+        return bankDeclined ? "decline" : "allow";
+      },
       resolveRemote: async () => ({
         invoke: async ({ user_message: { text } }: { user_message: { text: string } }) => ({
           result: { cruse: 1, text: record("tesselbank", { request: text }, BANK_REPLIES.find(([asked]) => asked.test(text))?.[1] ?? "Tessel Bank cannot do that.") },
@@ -143,6 +152,7 @@ describe(`the SplitFlow network on ${KEY ? "a real model" : "the scripted demo m
   it("pays a saved plan with its exact request", async () => {
     const run = await ask("Pay the planned payment with Tessel Bank.", { plan: PLAN });
     expect(run.calls).toContainEqual({ tool: "tesselbank", args: { request: PLAN.bankRequest } });
+    expect(run.tools.filter((t) => t === "tesselbank")).toHaveLength(1);
     expect(run.tools).not.toContain("plan_payment");
     expectGrounded(run);
   });
@@ -202,6 +212,34 @@ describe(`the SplitFlow network on ${KEY ? "a real model" : "the scripted demo m
       expect(run.text).toMatch(/ahora|pagar|plan de pago/i);
       expectGrounded(run);
     });
+  });
+});
+
+describe("a model that asks for the balance before paying", () => {
+  const toolCall = (name: string, args: object) => ({ content: "", toolCalls: [{ id: name, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+  /** Reads the debts, asks for the balance, then does what the last result says. */
+  const llm = {
+    chat: async ({ messages }: { messages: { role: string; content: string }[] }) => {
+      const results = messages.filter((m) => m.role === "tool").map((m) => m.content);
+      if (results.length === 0) return toolCall("website_get_my_debts", {});
+      if (results.length === 1) return toolCall("tesselbank", { request: "What is the demo account balance in cents?" });
+      const told = /exactly this request: "(.+)"/.exec(results.at(-1)!)?.[1];
+      return told ? toolCall("tesselbank", { request: told }) : { content: "Done.", toolCalls: [] };
+    },
+  };
+  const bankRequests = async (message: string, plan: PaymentPlan) =>
+    (await ask(message, { plan, llm })).calls.filter((c) => c.tool === "tesselbank").map((c) => c.args.request);
+
+  it.each(["Pay the planned payment with Tessel Bank.", "pay the planned payment", "Yes, pay it", "Paga el plan"])("still pays on \"%s\"", async (message) => {
+    expect(await bankRequests(message, PLAN)).toEqual([PLAN.bankRequest]);
+  });
+
+  it.each(["Pay my debt keeping 20 euros", "Pay what I owe in the Shared flat", "What is my balance?"])("is left alone on \"%s\"", async (message) => {
+    expect(await bankRequests(message, PLAN)).toEqual(["What is the demo account balance in cents?"]);
+  });
+
+  it("is left alone when the plan has expired", async () => {
+    expect(await bankRequests("Pay the planned payment", { ...PLAN, expiresAt: "2020-01-01T00:00:00Z" })).toEqual(["What is the demo account balance in cents?"]);
   });
 });
 

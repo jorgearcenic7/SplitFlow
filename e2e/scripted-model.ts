@@ -15,7 +15,7 @@ type Answer = { text: string } | { tool: string; args: Record<string, unknown> }
 export const DONE = "Scripted reply:";
 
 /**
- * What a well-behaved model answers, following each agent's instructions. It copies ids and amounts
+ * What a model answers, following each agent's instructions except where noted. It copies ids and amounts
  * from requests and tool results, as the real one must, and computes nothing.
  */
 const AGENTS: Record<string, (request: string, results: string[]) => Answer> = {
@@ -24,8 +24,10 @@ const AGENTS: Record<string, (request: string, results: string[]) => Answer> = {
     const [debts, reply, plan] = results;
     if (debts === undefined) return { tool: "website_get_my_debts", args: {} };
     if (request.startsWith("Pay the planned payment")) {
-      if (reply !== undefined) return { text: reply };
-      return { tool: "tesselbank", args: { request: find(debts, /Pay SplitFlow payment intent pi_[\w-]+\./) } };
+      // Like a weak model, it asks for the balance first, and pays only because the page's payment guard says how.
+      if (reply === undefined) return { tool: "tesselbank", args: { request: "What is the demo account balance in cents?" } };
+      if (plan !== undefined) return { text: plan };
+      return { tool: "tesselbank", args: { request: find(reply, /Pay SplitFlow payment intent pi_[\w-]+\./) } };
     }
     if (reply === undefined) return { tool: "tesselbank", args: { request: "What is the demo account balance in cents?" } };
     const balance = /balance is (\d+) cents/.exec(reply)?.[1];
