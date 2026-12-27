@@ -46,7 +46,7 @@ Never ask for passwords, card numbers, PINs or one-time codes.
 """,
 
             "scope_rules": """
-You cannot type in or edit expenses, change groups, remind people, lend money, give financial advice, pay anyone outside a group or use another bank. Say so plainly, and that expenses are added on the group's page.
+You cannot type in or edit expenses, change groups, remind people, lend money, give financial advice, pay anyone outside a group or use another bank. Say so plainly, and that expenses are added, edited and deleted on the group's page, and groups are created on the Groups page.
 All people and money here are synthetic demo data. Say so when you report a payment.
 """,
 
