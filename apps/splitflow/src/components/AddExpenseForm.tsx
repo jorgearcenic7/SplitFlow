@@ -9,6 +9,7 @@ import {
   type Share,
 } from "@splitflow/domain";
 import { useState, type FormEvent } from "react";
+import { card, field, primaryButton } from "@/components/styles";
 import type { Group, NewExpense } from "@/lib/groups";
 
 type SplitMode = "equal" | "exact" | "percent";
@@ -18,8 +19,6 @@ const MODES: { id: SplitMode; label: string }[] = [
   { id: "exact", label: "Exact amounts" },
   { id: "percent", label: "Percentages" },
 ];
-
-const inputClass = "rounded-md border border-slate-300 bg-white px-3 py-2";
 
 function buildShares(
   mode: SplitMode,
@@ -58,6 +57,7 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
   const [values, setValues] = useState<Record<MemberId, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [added, setAdded] = useState<string | null>(null);
 
   const toggle = (id: MemberId) =>
     setIncluded((current) => {
@@ -70,16 +70,18 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
     event.preventDefault();
     if (saving) return;
     setSaving(true);
+    setAdded(null);
+    setError(null);
     try {
       if (!description.trim()) throw new Error("Add a description");
       const amountCents = parseCents(amount);
       if (amountCents === 0) throw new Error("The amount must be greater than zero");
       const shares = buildShares(mode, amountCents, group, included, values);
       await onAdd({ description: description.trim(), payerId, amountCents, shares });
+      setAdded(description.trim());
       setDescription("");
       setAmount("");
       setValues({});
-      setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not add the expense");
     } finally {
@@ -88,7 +90,7 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
   };
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
+    <form onSubmit={submit} className={`${card} flex flex-col gap-4`}>
       <h2 className="text-lg font-semibold">Add an expense</h2>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="flex flex-col gap-1 text-sm sm:col-span-2">
@@ -96,7 +98,7 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
           <input
             value={description}
             onChange={(e) => setDescription(e.target.value)}
-            className={inputClass}
+            className={field}
             placeholder="Taxi to the airport"
           />
         </label>
@@ -106,13 +108,13 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
             value={amount}
             onChange={(e) => setAmount(e.target.value)}
             inputMode="decimal"
-            className={inputClass}
+            className={field}
             placeholder="45.00"
           />
         </label>
         <label className="flex flex-col gap-1 text-sm">
           Paid by
-          <select value={payerId} onChange={(e) => setPayerId(e.target.value)} className={inputClass}>
+          <select value={payerId} onChange={(e) => setPayerId(e.target.value)} className={field}>
             {group.members.map((m) => (
               <option key={m.id} value={m.id}>
                 {m.name}
@@ -129,7 +131,7 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
                 type="button"
                 onClick={() => setMode(m.id)}
                 aria-pressed={mode === m.id}
-                className={`rounded-full border px-3 py-1 ${mode === m.id ? "border-emerald-600 bg-emerald-600 text-white" : "border-slate-300 bg-white"}`}
+                className={`min-h-10 rounded-full border px-3 ${mode === m.id ? "border-emerald-700 bg-emerald-700 text-white" : "border-slate-300 bg-white"}`}
               >
                 {m.label}
               </button>
@@ -138,12 +140,12 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
         </fieldset>
       </div>
 
-      <ul className="flex flex-col gap-2 text-sm">
+      <ul className="flex flex-col gap-1 text-sm">
         {group.members.map((m) => (
           <li key={m.id} className="flex items-center justify-between gap-3">
             {mode === "equal" ? (
-              <label className="flex items-center gap-2">
-                <input type="checkbox" checked={included.has(m.id)} onChange={() => toggle(m.id)} />
+              <label className="flex min-h-10 grow items-center gap-3">
+                <input type="checkbox" className="size-5 accent-emerald-700" checked={included.has(m.id)} onChange={() => toggle(m.id)} />
                 {m.name}
               </label>
             ) : (
@@ -155,7 +157,7 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
                   onChange={(e) => setValues({ ...values, [m.id]: e.target.value })}
                   inputMode="decimal"
                   placeholder={mode === "exact" ? "0.00" : "0 %"}
-                  className={`${inputClass} w-28 text-right`}
+                  className={`${field} w-28 text-right`}
                 />
               </>
             )}
@@ -168,10 +170,15 @@ export function AddExpenseForm({ group, onAdd }: { group: Group; onAdd: (expense
           {error}
         </p>
       )}
+      {added && (
+        <p role="status" className="text-sm text-emerald-800">
+          Added “{added}”. Balances are updated.
+        </p>
+      )}
       <button
         type="submit"
         disabled={saving}
-        className="self-start disabled:opacity-60 rounded-md bg-emerald-600 px-4 py-2 font-medium text-white hover:bg-emerald-700"
+        className={`${primaryButton} sm:self-start`}
       >
         {saving ? "Saving…" : "Add expense"}
       </button>
