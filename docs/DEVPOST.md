@@ -112,8 +112,8 @@ moved into code and into the bank's own window, the more freedom we could give t
 ## How to test (for judges)
 
 1. Open https://splitflow-tau.vercel.app/groups/rome in desktop Chrome and allow pop-ups. No account is needed.
-2. In **AI model settings**, paste your own provider key and select **Save and start**. Or skip this
-   step to use the scripted demo.
+2. In the message box, select **Scripted demo** and connect OpenRouter or paste your own provider key. Or skip
+   this step to use the scripted demo.
 3. Select **Pay with Tessel Bank**, allow contact with Tessel Bank and confirm the plan.
 4. Select **Send to Tessel Bank**, open Tessel Bank's window and pay €50.00.
 5. Back in SplitFlow, select **Verify payment**. The debt drops from €120.00 to €70.00.
