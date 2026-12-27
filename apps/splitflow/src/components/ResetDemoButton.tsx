@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { quietButton } from "./styles";
 
 /**
  * Starts the whole demo over for this visitor: SplitFlow's groups first, then OpenBank's accounts,
@@ -34,7 +35,7 @@ export function ResetDemoButton({ openbankOrigin }: { openbankOrigin: string }) 
       type="button"
       onClick={reset}
       disabled={busy}
-      className="rounded-md border border-slate-300 px-2 py-1 text-sm text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+      className={quietButton}
     >
       {busy ? "Resetting…" : failed ? "Reset failed, try again" : "Reset demo"}
     </button>
