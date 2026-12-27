@@ -9,6 +9,7 @@ SplitFlow and OpenBank are two Vercel projects from this repository, each on its
 | Root Directory | `apps/splitflow` | `apps/openbank` |
 | Framework | Next.js (from `vercel.json`) | Next.js (from `vercel.json`) |
 | Build Command | `pnpm build:vercel` (from `vercel.json`): migrate, set origins, build | `pnpm build:vercel` (from `vercel.json`): migrate, set origins, build |
+| Function region | `fra1`, Frankfurt (from `vercel.json`): next to the Neon database, so move both together | `fra1` (same) |
 | Install Command | default (`pnpm install`) | default (`pnpm install`) |
 | Include files outside the Root Directory | on (default) | on (default) |
 
