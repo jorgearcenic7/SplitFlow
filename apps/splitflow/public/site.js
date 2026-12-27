@@ -4,6 +4,11 @@
 
 const GREETING = "I can show what you owe in your groups, import your OpenBank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to OpenBank for you to confirm there.";
 
+function greet() {
+  const first = document.querySelector("#ns-msgs .ns-msg.bot");
+  if (first) first.textContent = GREETING;
+}
+
 function needsKey(engine) {
   return !engine.mockLLM && !engine.publisherFundedLLM && (!engine.byokKey || engine.byokKey === "demo");
 }
@@ -78,12 +83,14 @@ async function start() {
       report({ kind: "consent", peer_host: info.peerOrigin, allowed: decision !== "decline" });
       return decision;
     };
-    if (needsKey(engine)) {
+    if (engine.mockLLM) {
+      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings below; it goes straight from your browser to your provider.";
+      greet();
+    } else if (needsKey(engine)) {
       status.textContent = "The assistant needs your AI provider key. Add it in AI model settings below; it goes straight from your browser to your provider.";
     } else {
       status.textContent = "Assistant connected to this page.";
-      const first = document.querySelector("#ns-msgs .ns-msg.bot");
-      if (first) first.textContent = GREETING;
+      greet();
     }
   } catch (error) {
     // The page keeps working without the assistant.

@@ -24,8 +24,8 @@ export const Assistant = memo(function Assistant() {
         See what you owe, plan a payment that keeps a minimum balance, and send it to OpenBank to confirm there.
       </p>
       <p className="assistant-note mt-1 text-sm text-slate-500">
-        Your messages and this page&apos;s data go to the AI provider you choose in the settings below, straight from
-        your browser. OpenBank asks you before any money moves.
+        With your own key, your messages and this page&apos;s data go straight from your browser to the AI provider you
+        choose below. Without one, SplitFlow&apos;s scripted demo answers and stores nothing. OpenBank asks you before any money moves.
       </p>
       <p id="assistant-status" role="status" className="mt-2 text-sm text-slate-500">
         Connecting the assistant… If this message stays, the assistant could not load. You can still use the page

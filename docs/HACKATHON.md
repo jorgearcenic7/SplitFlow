@@ -23,7 +23,7 @@ must serve `agent-manifest.json`; a missing manifest is the most common disquali
 | --- | --- | --- |
 | S2, M2, N2 | HTTPS; manifest and network readable cross-origin | `Access-Control-Allow-Origin: *` on agent files only |
 | M3, N5, N6 | Manifest lists the network; network has agents and a valid `front_man` | `build_network.mjs`; `front_man` = orchestrator |
-| M4, P2 | A router runs the network on a real model | `llm_router.base_url` and `byok_router` |
+| M4, P2 | A router runs the network on a real model | `byok_router` with a visitor key; `llm_router.base_url` is the scripted demo |
 | N10, P3 | At least one grounded capability | `website_*` actions calling our API |
 | P1 | The page runs the network in the browser (a server-side chat fails) | Official runtime on the client |
 | P4 | The page asks before an `irreversible` action | Everything that writes or moves money is `irreversible` |

@@ -33,6 +33,7 @@ sets. It is created on the visitor's first request and deleted after a day. Clea
 
 SplitFlow publishes the `splitflow` network (`public/agent-manifest.json`). Its assistant runs in the
 visitor's browser on the visitor's own key, which goes straight to their provider and never to our server.
+Without a key it runs on the scripted demo model (`src/lib/demo-model.ts`), which the page labels as such.
 
 | Tool | Effect | What it does |
 | --- | --- | --- |
