@@ -112,7 +112,7 @@ Field names must match the official template at the pinned revision.
 | OpenBank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
 | OpenBank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
 | OpenBank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
-| OpenBank | `POST /transfers` | intent_id, confirm_nonce, `Idempotency-Key` → transfer | Bank window (own session, CSRF) |
+| OpenBank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |
 | OpenBank | `GET /internal/transfers/by-intent/:id` | → status and detail | SplitFlow, S2S |
 
 Errors: `{ "error": { "code", "message", "request_id" } }` with 400 schema, 401/403 session or permission, 404

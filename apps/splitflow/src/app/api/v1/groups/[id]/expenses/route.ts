@@ -3,7 +3,9 @@ import { addExpense } from "@/lib/group-repository";
 import { apiError, isSameOrigin } from "@/lib/http";
 import { visitorDemo } from "@/lib/visitor";
 
-const cents = z.int().min(0).max(Number.MAX_SAFE_INTEGER);
+// Far above any real expense, and low enough that a group's totals stay exact integers.
+const MAX_CENTS = 10_000_000;
+const cents = z.int().min(0).max(MAX_CENTS);
 const Body = z.object({
   description: z.string().trim().min(1).max(120),
   payer_id: z.string().min(1).max(40),
