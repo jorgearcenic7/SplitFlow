@@ -169,12 +169,20 @@ function planPayment(turn: Turn, state: State): DemoReply {
   });
 }
 
-/** The reserve the visitor typed, such as "keeping 30 euros" or "€30.50", in cents. 0 when they gave none. */
+/** Where a request names the reserve: after "keep", "leave" or "reserve", or else as an amount in euros. */
+const RESERVE = [
+  /\b(?:keep|leav|reserv)\D*(\d+)(?:[.,](\d{1,2}))?/i,
+  /€\s*(\d+)(?:[.,](\d{1,2}))?/,
+  /(\d+)(?:[.,](\d{1,2}))?\s*(?:€|euros?\b|eur\b)/i,
+];
+const THOUSANDS_SEPARATOR = /(?<=\d)[.,](?=\d{3}(?!\d))/g;
+
+/** The reserve the visitor typed, in cents. 0 when they gave none. */
 function reserveCents(request: string): number {
-  const typed = /€\s*(\d+)(?:[.,](\d{1,2}))?|(\d+)(?:[.,](\d{1,2}))?\s*(?:€|euros?\b|eur\b)/i.exec(request);
+  const text = request.replace(THOUSANDS_SEPARATOR, "");
+  const typed = RESERVE.map((pattern) => pattern.exec(text)).find(Boolean);
   if (!typed) return 0;
-  const euros = typed[1] ?? typed[3];
-  const cents = typed[2] ?? typed[4] ?? "";
+  const [, euros, cents = ""] = typed;
   return Number(euros) * 100 + Number(cents.padEnd(2, "0"));
 }
 

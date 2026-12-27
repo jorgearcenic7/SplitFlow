@@ -40,6 +40,21 @@ describe("SplitFlow's assistant", () => {
     });
   });
 
+  it.each([
+    ["keeping 30 euros", 3000],
+    ["keep at least €30.50", 3050],
+    ["keeping 30", 3000],
+    ["keeping 1,000 euros", 100000],
+    ["pay €50 and leave €1.200,5", 120050],
+    ["with a 30 euro reserve", 3000],
+    ["with OpenBank", 0],
+  ])("reads the reserve in \"%s\"", (words, cents) => {
+    const results = { website_get_my_debts: state(), openbank: "It holds 8000 cents." };
+    expect(ask(FRONT, `Plan my payment, ${words}`, results)).toMatchObject({
+      calls: [{ args: { request: expect.stringContaining(`Reserve: ${cents} cents.`) } }],
+    });
+  });
+
   it("plans nothing when the visitor declines to contact OpenBank", () => {
     const reply = ask(FRONT, PLAN, { website_get_my_debts: state(), openbank: "The user declined to contact openbank.example." });
     expect(reply).toMatchObject({ text: expect.stringContaining("nothing was planned") });
