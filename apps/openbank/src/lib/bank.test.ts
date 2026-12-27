@@ -98,6 +98,13 @@ describe("Bank.transfer", () => {
     expect(statements.map((statement) => statement.cardPayments.map((payment) => payment.amountCents))).toEqual([[], [1800, 5400]]);
   });
 
+  it("opens no transaction for a session that already exists", async () => {
+    const transaction = vi.spyOn(db, "transaction");
+    await ensureSession(db, SESSION);
+    expect(transaction).not.toHaveBeenCalled();
+    transaction.mockRestore();
+  });
+
   it("replays the same key and intent without moving money twice", async () => {
     const first = await bank.transfer(intent, "key-1");
     const second = await bank.transfer(intent, "key-1");
