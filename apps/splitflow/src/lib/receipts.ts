@@ -31,7 +31,9 @@ export type DraftResult = { ok: true; draft: ReceiptDraft } | { ok: false; reaso
 
 /** Reads a synthetic receipt from OpenReceipts' public API. Amounts come from there, never from the assistant. */
 export async function fetchReceipt(receiptId: string): Promise<Receipt> {
-  const response = await fetch(new URL(`/api/v1/demo/receipts/${encodeURIComponent(receiptId)}`, OPENRECEIPTS_ORIGIN));
+  const response = await fetch(new URL(`/api/v1/demo/receipts/${encodeURIComponent(receiptId)}`, OPENRECEIPTS_ORIGIN)).catch(() => {
+    throw new Error("OpenReceipts is not available right now. Add the expense by hand instead.");
+  });
   const body = await response.json().catch(() => null);
   if (!response.ok || !body?.receipt) {
     throw new Error(body?.error?.message ?? `OpenReceipts answered ${response.status}.`);
