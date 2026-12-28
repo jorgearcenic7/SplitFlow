@@ -207,7 +207,7 @@ export function ExpenseDialog({
             {group.members.map((m) => (
               <label
                 key={m.id}
-                className="flex min-h-13 grow cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface px-2 text-sm font-medium has-checked:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand"
+                className="flex min-h-13 grow items-center justify-center gap-2 rounded-xl border-2 border-line bg-surface px-2 text-sm font-medium has-checked:border-brand has-focus-visible:outline-2 has-focus-visible:outline-brand"
               >
                 <input type="radio" name="payer" className="sr-only" checked={payerId === m.id} onChange={() => setPayerId(m.id)} />
                 <Avatar member={m} className="size-7" />
@@ -235,7 +235,7 @@ export function ExpenseDialog({
           {group.members.map((m) => (
             <li key={m.id} className="flex min-h-15 items-center gap-3">
               {mode === "equal" ? (
-                <label className="flex min-h-15 grow cursor-pointer items-center gap-3 font-medium">
+                <label className="flex min-h-15 grow items-center gap-3 font-medium">
                   <Avatar member={m} />
                   <span className="grow">{m.name}</span>
                   <span className="font-semibold">

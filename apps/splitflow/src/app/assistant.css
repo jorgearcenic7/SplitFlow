@@ -57,7 +57,7 @@
 /* Suggested questions, until the visitor asks something. */
 #agent-app .suggestions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 #agent-app .ns-msgs:has(.ns-msg.user) .suggestions { display: none; }
-:is(#agent-app .suggestions button, .model-retry) { min-height: 44px; padding: 0 14px; border: 1px solid #8d86a5; border-radius: 10px; background: var(--color-surface); font-size: 15px; font-weight: 600; cursor: pointer; }
+:is(#agent-app .suggestions button, .model-retry) { min-height: 44px; padding: 0 14px; border: 1px solid #8d86a5; border-radius: 10px; background: var(--color-surface); font-size: 15px; font-weight: 600; }
 :is(.suggestions button, .model-retry):hover { background: var(--color-sunken); }
 #agent-app .suggestions button { padding: 0 10px; font-size: 14px; }
 .model-retry { display: block; margin-top: 10px; }
@@ -85,7 +85,6 @@
 .model-picker::backdrop { background: rgb(23 11 54 / 0.5); }
 .model-picker header { display: flex; align-items: center; justify-content: space-between; padding: 0 0 6px 12px; }
 .model-picker h3 { font-size: 20px; font-weight: 700; }
-.model-picker button { cursor: pointer; }
 .model-close { width: 44px; height: 44px; border-radius: 10px; font-size: 26px; line-height: 1; }
 .model-close::before { content: "×" / ""; }
 .model-provider { display: flex; align-items: center; gap: 7px; padding: 0 12px 10px; font-size: 14px; color: var(--color-muted); }
@@ -139,6 +138,8 @@
 #agent-app .ns-settings > summary { padding: 10px 0; font-weight: 500; }
 #agent-app .ns-settings-body { padding: 4px 0; }
 #agent-app .ns-settings-body :is(input:not([type="checkbox"]), select) { min-height: 44px; border-radius: 10px; font-size: 16px; }
+/* The runtime keeps the hand on its settings buttons while they are disabled. */
+#agent-app button:disabled { cursor: default; }
 #agent-app .ns-settings-body button { min-height: 44px; border-radius: 10px; padding: 0 16px; font-weight: 600; }
 #agent-app .ns-key-help { border: 0; border-radius: 10px; background: var(--color-sunken); }
 

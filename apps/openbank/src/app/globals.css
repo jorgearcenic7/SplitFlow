@@ -25,6 +25,15 @@
   letter-spacing: -0.02em;
 }
 
+/* The hand on everything that can be pressed, and only while it can. */
+@layer base {
+  :is(button, select, input:is([type="checkbox"], [type="radio"], [type="file"])):enabled,
+  label:has(:is([type="checkbox"], [type="radio"]):enabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 :focus-visible {
   outline: 3px solid var(--color-ink);
   outline-offset: 2px;

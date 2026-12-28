@@ -25,7 +25,7 @@ function PersonaPicker() {
         data-tour="persona"
         value={persona}
         onChange={(e) => setPersona(e.target.value)}
-        className="min-h-11 cursor-pointer appearance-none rounded-xl border border-line bg-surface pr-9 pl-4 text-base font-bold sm:text-[15px]"
+        className="min-h-11 appearance-none rounded-xl border border-line bg-surface pr-9 pl-4 text-base font-bold sm:text-[15px]"
       >
         {PERSONAS.map((p) => (
           <option key={p.id} value={p.id}>

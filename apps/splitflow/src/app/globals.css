@@ -42,6 +42,15 @@ html {
   }
 }
 
+/* The hand on everything that can be pressed, and only while it can. */
+@layer base {
+  :is(button, select, input:is([type="checkbox"], [type="radio"], [type="file"])):enabled,
+  label:has(:is([type="checkbox"], [type="radio"]):enabled),
+  summary {
+    cursor: pointer;
+  }
+}
+
 :focus-visible {
   outline: 2px solid var(--color-brand);
   outline-offset: 2px;
