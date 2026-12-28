@@ -36,6 +36,13 @@
       "when": 1797885528567,
       "tag": "0004_bank_imports",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1798386718673,
+      "tag": "0005_optional_bank_balance",
+      "breakpoints": true
     }
   ]
 }

@@ -56,7 +56,7 @@ export function tourStep({ group, persona, plan, planExpired, windowOffered, sce
   if (scene === "consent") {
     return plan
       ? { number: 4, title: "Allow the payment request", text: "Only the plan's id is sent. Tessel Bank reads the amount from SplitFlow's server, not from the chat.", target: ALLOW }
-      : { number: 2, title: "Let the two agents talk", text: "SplitFlow's agent wants to ask Tessel Bank's agent. The card shows the exact question. Press Allow.", target: ALLOW };
+      : { number: 2, title: "Let the two agents talk", text: "SplitFlow's agent wants to ask Tessel Bank's agent how much Mario can pay. The bank answers with that amount, never with the balance. Press Allow.", target: ALLOW };
   }
   if (scene === "busy") {
     if (!plan) return { number: 2, ...WORKING };
@@ -76,7 +76,7 @@ export function tourStep({ group, persona, plan, planExpired, windowOffered, sce
   const debt = debtsOf([group], TOUR_PERSONA)[0];
   const paidCents = group.payments.filter((p) => p.fromId === TOUR_PERSONA).reduce((sum, p) => sum + p.cents, 0);
   if (paidCents > 0) {
-    return { number: TOUR_LENGTH, title: `${formatCents(paidCents)} paid, ${formatCents(debt?.debtCents ?? 0)} left`, text: "Two sites, two agents and one payment that you approved. To see it again, press Reset demo at the top." };
+    return { number: TOUR_LENGTH, title: `${formatCents(paidCents)} paid, ${formatCents(debt?.debtCents ?? 0)} left`, text: "Two sites, two agents and one payment that you approved. Press Reset demo at the top to see it again, or to try to trick the agent." };
   }
   if (!debt) return null;
   if (planExpired) {

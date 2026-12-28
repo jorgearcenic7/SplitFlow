@@ -1,23 +1,23 @@
-import type { Cents, MemberId } from "@splitflow/domain";
+import type { MemberId } from "@splitflow/domain";
 import { eq } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { paymentIntents } from "@/db/schema";
 import { findGroup } from "./group-repository";
-import { planPayment, type PlanResult } from "./settlement";
+import { planPayment, type Payable, type PlanResult } from "./settlement";
 
 export const INTENT_TTL_MS = 5 * 60 * 1000;
 
-export type PaymentIntent = typeof paymentIntents.$inferSelect;
+export type PaymentIntent = Omit<typeof paymentIntents.$inferSelect, "bankBalanceCents">;
 
 /**
- * Plans the payment with payableNow and saves it as an immutable intent that expires in five
+ * Plans the payment from what Tessel Bank says can be paid and saves it as an immutable intent that expires in five
  * minutes. Moves no money: Tessel Bank pays it only after verifying it here and the visitor confirms.
  */
 export async function createPaymentIntent(
   db: Db,
   sessionId: string,
   payerId: MemberId,
-  input: { groupId: string; bankBalanceCents: Cents; reserveCents: Cents },
+  input: { groupId: string } & Payable,
 ): Promise<PlanResult> {
   const found = await findGroup(db, sessionId, input.groupId);
   if (!found) {
@@ -38,7 +38,6 @@ export async function createPaymentIntent(
     debtCents: quote.debtCents,
     amountCents: quote.paymentCents,
     reserveCents: quote.reserveCents,
-    bankBalanceCents: input.bankBalanceCents,
     currency: "EUR",
     createdAt: new Date(),
     expiresAt: new Date(Date.now() + INTENT_TTL_MS),

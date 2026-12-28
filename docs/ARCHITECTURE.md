@@ -61,8 +61,8 @@ Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two app
 | --- | --- | --- | --- |
 | SplitFlow front agent (`splitflow_assistant`) | `website_get_my_debts`, `website_get_group`, settlement planner, expenses agent, Tessel Bank network | Intent, delegation, explanation | Schemas and runtime |
 | Expenses (`splitflow_expenses`) | `website_import_expense` | Pass on group id and the chosen transaction ids | Tessel Bank (S2S) for payer and amount, unique import key |
-| Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on group id, balance and reserve | Domain functions and API |
-| Tessel Bank front agent (`tesselbank_assistant`, on its site) | `website_get_demo_balance`, `website_list_transactions`, `website_authorize_transfer` | Map the request to bank actions, pass on the intent id | Bank API, bank window and ledger |
+| Settlement planner (`splitflow_settlement_planner`) | `website_plan_payment` | Pass on the group id | Domain functions and API |
+| Tessel Bank front agent (`tesselbank_assistant`, on its site) | `website_get_payable_amount`, `website_list_transactions`, `website_authorize_transfer` | Map the request to bank actions, pass on the intent id | Bank API, bank window and ledger |
 
 SplitFlow's network has a front agent and specialists (spec §6): the front agent talks to the visitor and delegates each `irreversible`
 action to a specialist that sees only the request text and gets no private context (`sly_data` is denied by default).
@@ -106,12 +106,14 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `GET /groups/:id` | → group, expenses, balances, version | UI, `website_get_group` |
 | SplitFlow | `POST /groups/:id/expenses` | amount_cents, payer_id, shares → expense | UI, confirmed action |
 | SplitFlow | `POST /imports` | bank_tx_id, group_id → imported / duplicate | UI, confirmed action |
-| SplitFlow | `POST /settlement-plans` | group_id, reserve_cents, snapshot_id → plan + intent | Proposal action (no money moves) |
+| SplitFlow | `POST /settlement-plans` | group_id, payable_cents, reserve_cents → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |
 | SplitFlow | `GET /internal/intents/:id` | → immutable intent | Tessel Bank, S2S |
 | SplitFlow | `GET /agent-activity` | → the visitor's events | Group page's agent log, `/agent-activity` |
 | SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
-| Tessel Bank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Bridge read |
+| Tessel Bank | `GET /demo/snapshots/:scenarioId` | → balance_cents, snapshot_id, expires_at | Tessel Bank's own page |
+| Tessel Bank | `GET /demo/payable` | amount_cents, reserve_cents → payable_cents | Bridge read |
+| Tessel Bank | `POST /demo/trap` | → back to SplitFlow | "Try to trick the agent" form |
 | Tessel Bank | `GET /accounts/:id/transactions` | → card payments, newest first | Bank UI, bridge read |
 | Tessel Bank | `GET /internal/transactions/:id` | → member id, description, amount | SplitFlow, S2S |
 | Tessel Bank | `POST /transfers` | intent_id, `Idempotency-Key` → transfer | Bank page and window (own session, same origin only) |

@@ -32,7 +32,7 @@ const TOOLS: Record<string, { network: string; step: string; effect?: Effect; au
   website_plan_payment: { network: "SplitFlow", step: "Saved a payment plan", effect: "irreversible", authorizedBy: "You, on this page" },
   tesselbank: { network: "Tessel Bank", step: "Asked Tessel Bank's assistant", authorizedBy: "You, on the consent card" },
   website_list_transactions: { network: "Tessel Bank", step: "Read the card payments", effect: "read", authorizedBy: "Not needed: read only" },
-  website_get_demo_balance: { network: "Tessel Bank", step: "Read the bank balance", effect: "read", authorizedBy: "Not needed: read only" },
+  website_get_payable_amount: { network: "Tessel Bank", step: "Worked out how much can be paid", effect: "read", authorizedBy: "Not needed: read only" },
   website_authorize_transfer: { network: "Tessel Bank", step: "Sent the payment to Tessel Bank's window", effect: "irreversible", authorizedBy: "You, in Tessel Bank's window" },
 };
 

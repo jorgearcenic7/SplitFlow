@@ -2,7 +2,6 @@
 // manifest). The rules live in the React app (src/lib/settlement.ts), which publishes them
 // as window.splitflowPage; this file only describes them to the agents.
 
-const MAX_CENTS = 10_000_000;
 const OPENBANK_URL = "http://127.0.0.1:3001";
 
 const GROUP_ID = { type: "string", minLength: 1, maxLength: 40, description: "Group id from website_get_my_debts, such as \"rome\"." };
@@ -30,17 +29,13 @@ export function registerActions(actions) {
   });
   actions.register({
     name: "plan_payment",
-    description: "Work out how much of the visitor's debt in one group to pay now so the bank balance stays at or above the reserve, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Take groupId from website_get_my_debts, bankBalanceCents from Tessel Bank's reply and reserveCents from the visitor; never compute the payment yourself. Returns the plan with its summary, validUntil (the visitor's local time), intentId and the exact bankRequest to send to Tessel Bank, or ok false with a reason.",
+    description: "Plan how much of the visitor's debt in one group to pay now, and save it as a SplitFlow payment intent that expires in 5 minutes. Moves no money, but the page asks the visitor before saving it. Ask Tessel Bank first how much can be paid: SplitFlow reads the amount and the reserve from the bank's own answer in this message, so it takes only groupId, from website_get_my_debts. Returns the plan with its summary, validUntil (the visitor's local time), intentId and the exact bankRequest to send to Tessel Bank, or ok false with a reason.",
     effect: "irreversible",
     inputSchema: {
       type: "object",
       additionalProperties: false,
-      required: ["groupId", "bankBalanceCents", "reserveCents"],
-      properties: {
-        groupId: GROUP_ID,
-        bankBalanceCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Bank balance in integer cents, exactly as Tessel Bank's reply gives it, such as 8000." },
-        reserveCents: { type: "integer", minimum: 0, maximum: MAX_CENTS, description: "Minimum balance to keep, in integer cents, from the visitor: 3000 for 30 euros, 3050 for 30.50. 0 when they gave none." },
-      },
+      required: ["groupId"],
+      properties: { groupId: GROUP_ID },
     },
     execute: (args) => page().planPayment(args),
   });

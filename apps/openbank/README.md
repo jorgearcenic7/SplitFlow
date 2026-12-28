@@ -8,6 +8,8 @@ Amounts are integer cents, stored in Postgres.
 | Method and path | What it does |
 | --- | --- |
 | `GET /demo/snapshots/rome` | Demo payer's balance with `snapshot_id` and `expires_at`. A snapshot never authorizes a payment. |
+| `GET /demo/payable?amount_cents=&reserve_cents=` | How much of an amount the demo payer can pay now and still keep the reserve. What partners get instead of the balance, which counts in whole steps of €10 so the answer does not give it away. |
+| `POST /demo/trap` | A form from SplitFlow or Tessel Bank only. Adds one labelled card payment of €0.01 whose text orders the agents to pay €500, for "Try to trick the agent". |
 | `GET /accounts/:id` | Account balance and ledger entries. |
 | `GET /payment-intents/:id` | Same-origin only. A SplitFlow payment intent verified with SplitFlow (S2S) and checked against the balance and reserve: what the confirmation window shows. Changes nothing. |
 | `POST /transfers` | Same-origin only, `Idempotency-Key` header required. Body: `intent_id` only. Tessel Bank fetches the intent from SplitFlow's `GET /api/v1/internal/intents/:id` with the shared `S2S_SECRET`, then pays it in one transaction: transfer plus two ledger entries that sum to zero, with the payer row locked. Refuses an unknown (404) or expired (422) intent, a broken reserve (422) and an intent already paid (409). Same key and intent replay the first transfer; same key with another intent is 409. |
@@ -38,14 +40,14 @@ Money is drawn as tiles of €10 (`public/bridge/tiles.js`), always next to the 
 ## Agent network
 
 Tessel Bank publishes the `tesselbank` network (`public/agent-manifest.json`), which other agent sites
-call at `<origin>/tesselbank`. Its bridge (`public/bridge/bridge-actions.js`) shares two actions, only
-with the origins in `CALLERS`:
+call at `<origin>/tesselbank`: [docs/CONNECT.md](../../docs/CONNECT.md) says how. Its bridge
+(`public/bridge/bridge-actions.js`) shares three actions, and never the balance:
 
-| Action | Effect | Where it runs |
-| --- | --- | --- |
-| `get_demo_balance` | read | Hidden frame on Tessel Bank's origin |
-| `list_transactions` | read | Hidden frame on Tessel Bank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
-| `authorize_transfer` | irreversible | Tessel Bank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
+| Action | Effect | Who may call it | Where it runs |
+| --- | --- | --- | --- |
+| `get_payable_amount` | read | Any site | Hidden frame on Tessel Bank's origin. Takes the debt and the reserve, and returns only how much can be paid |
+| `list_transactions` | read | Any site | Hidden frame on Tessel Bank's origin. The demo payer's synthetic card payments, which SplitFlow imports by id |
+| `authorize_transfer` | irreversible | The origins in `PAYMENT_CALLERS`: SplitFlow | Tessel Bank's own window. Takes only `intentId`: the window shows the amount, balance after and reserve as SplitFlow's backend reports them, and the visitor confirms or cancels there |
 
 Source of truth: `agents/tesselbank.hocon`. `public/runtime/` is the official runtime copied unchanged
 from `cognizant-ai-labs/agentic-web` at the commit pinned in `tools/agentic-web.mjs`. Never edit the
@@ -68,5 +70,5 @@ pnpm dev:openbank    # then open http://127.0.0.1:3001
 node .agentic-web/skills/agentify-website/scripts/check_partner.mjs http://127.0.0.1:3001/tesselbank --origin http://localhost:3000
 ```
 
-Deployed builds set `CALLERS` in `public/bridge/bridge-actions.js` from `SPLITFLOW_ORIGIN`: see
+Deployed builds set `PAYMENT_CALLERS` in `public/bridge/bridge-actions.js` from `SPLITFLOW_ORIGIN`: see
 [docs/DEPLOY.md](../../docs/DEPLOY.md).

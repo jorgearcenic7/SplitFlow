@@ -4,10 +4,12 @@ import { guardPayments } from "../../public/payment-guard.js";
 
 const plan = { intentId: "pi_1", bankRequest: "Pay SplitFlow payment intent pi_1.", expired: false };
 
+const receipts = [{ status: "succeeded", result: { payableCents: 5000, reserveCents: 3000 } }];
+
 interface Engine {
   runTurn: (text: string) => Promise<string>;
   requestConsent: (info: object, composition: object) => Promise<string>;
-  actions: { execute: (actions: object[]) => Promise<string> };
+  actions: { execute: (actions: object[]) => Promise<object[]> };
   askVisitor: (run: () => unknown, composition: object) => unknown;
 }
 
@@ -16,11 +18,12 @@ function guarded() {
   const engine: Engine = {
     runTurn: async (text) => text,
     requestConsent: async () => "allow",
-    actions: { execute: async () => "done" },
+    actions: { execute: async () => receipts },
     askVisitor,
   };
-  guardPayments(engine, async () => plan);
-  return { engine, askVisitor };
+  const setPayable = vi.fn();
+  guardPayments(engine, async () => plan, setPayable);
+  return { engine, askVisitor, setPayable };
 }
 
 it("tells the model what to send only when the visitor asks to pay the plan", async () => {
@@ -44,6 +47,28 @@ it("stops the agents' clock while the visitor is in the bank's window, but not f
   await engine.requestConsent({ requestText: plan.bankRequest }, composition);
   await engine.actions.execute([{ entry: { availability: "bridge", effect: "read" } }]);
   expect(askVisitor).not.toHaveBeenCalled();
-  expect(await engine.actions.execute([{ entry: { availability: "bridge", effect: "irreversible" } }])).toBe("done");
+  expect(await engine.actions.execute([{ entry: { availability: "bridge", effect: "irreversible" } }])).toBe(receipts);
   expect(askVisitor).toHaveBeenCalledWith(expect.any(Function), composition);
+});
+
+it("takes what can be paid only from the bank's own answer, for one message", async () => {
+  const { engine, setPayable } = guarded();
+  await engine.runTurn("Plan my payment");
+  expect(setPayable).toHaveBeenLastCalledWith(null);
+  await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "local-only", effect: "read" } }]);
+  expect(setPayable).toHaveBeenCalledTimes(1);
+  await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "bridge", effect: "read" } }]);
+  expect(setPayable).toHaveBeenLastCalledWith(receipts[0]!.result);
+});
+
+it.each([
+  ["Plan my payment, keeping 30 euros in the bank.", true],
+  ["Plan my payment, keeping 30.50 euros in the bank.", false],
+  ["Plan my payment, keeping 100 euros in the bank.", false],
+  ["Liquida el viaje sin bajar de 30 €", true],
+])("ignores an answer for another reserve than the visitor typed: \"%s\"", async (message, accepted) => {
+  const { engine, setPayable } = guarded();
+  await engine.runTurn(message);
+  await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "bridge", effect: "read" } }]);
+  expect(setPayable).toHaveBeenCalledTimes(accepted ? 2 : 1);
 });

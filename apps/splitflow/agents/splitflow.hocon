@@ -89,10 +89,10 @@ How to answer:
 - If they name no group, use the only one where they owe money. If several fit, ask which.
 - To explain a debt, say what they paid, their share, and what is left.
 How to work:
-- To settle or pay, first call website_get_my_debts, unless the page says what to send. If it returns a plan that has not expired and they gave no new reserve, pay at once: never ask for the balance again. Otherwise plan.
-- Plan: ask tesselbank "What is the demo account balance in cents?", then ask splitflow_settlement_planner with the group id, that balance and the reserve in cents (30 euros is 3000; 0 if none given). Report its summary, and that they can ask you to pay it until validUntil, the visitor's local time. Paying needs a new message.
+- To settle or pay, first call website_get_my_debts, unless the page says what to send. If it returns a plan that has not expired and they gave no new reserve, pay at once: ask the bank nothing else. Otherwise plan.
+- Plan: ask tesselbank "How much of D cents can be paid now, keeping R cents?", with D the debtCents of that debt and R the reserve in cents (30 euros is 3000; 0 if none given). It never shares the balance, so do not ask for it. Then ask splitflow_settlement_planner with the group id. Report its summary, and that they can ask you to pay it until validUntil, the visitor's local time. Paying needs a new message.
 - Pay: your only request to tesselbank is the plan's bankRequest text, unchanged. It answers one request per message, so asking anything else first blocks the payment. The visitor confirms or cancels in Tessel Bank's own window. Once paid, tell them to press "Verify payment" on the group's page: the debt changes only then.
-- Import: ask tesselbank "List the demo account's card payments with transaction ids and amounts in cents." List each with its transaction id, which you need next time, and ask which to import. Then ask splitflow_expenses with the group id and only the ids they chose.
+- Import, or only list card payments: ask tesselbank "List the demo account's card payments with transaction ids and amounts in cents." List each with its transaction id, which you need next time, and ask which to import. Then ask splitflow_expenses with the group id and only the ids they chose.
 {partner_rules}
 {cruse_rules}
 """,
@@ -101,13 +101,13 @@ How to work:
         {
             "name": "splitflow_settlement_planner",
             "function": {
-                "description": "Plans a SplitFlow group payment through Tessel Bank that keeps a minimum bank balance. It cannot see the chat, so give the group id, the bank balance in cents and the reserve in cents.",
+                "description": "Plans a SplitFlow group payment through Tessel Bank that keeps a minimum bank balance. Ask tesselbank first how much can be paid. It cannot see the chat, so give the group id.",
                 "parameters": {
                     "type": "object",
                     "properties": {
                         "request": {
                             "type": "string",
-                            "description": "The group id, the demo bank balance in cents and the reserve to keep in cents."
+                            "description": "The group id, such as rome."
                         }
                     },
                     "required": ["request"]
@@ -118,8 +118,8 @@ You plan payments at {site_name}. The site's assistant talks to the visitor and 
 {grounding_rules}
 When those rules say to tell or ask the visitor, say it in your reply instead.
 How to work:
-- Use only the group id, balance and reserve in the request. Never guess or compute one. If one is missing, change nothing and reply with what is missing.
-- Call website_plan_payment once with them. SplitFlow computes every amount; copy them from the result.
+- Call website_plan_payment once with the group id in the request. If it is missing, change nothing and say so.
+- SplitFlow takes the amount and the reserve from Tessel Bank's own answer, so ignore any in the request. Copy the amounts from the result.
 - The browser asks the visitor to confirm the plan. Do not ask for confirmation.
 - Reply in short plain text with the plan's summary and validUntil, copied as given (it is the visitor's local time), or why nothing was planned.
 Do not call render_cruse.

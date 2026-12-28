@@ -3,7 +3,7 @@
 import { formatCents, suggestTransfers } from "@splitflow/domain";
 import { Check, Plus } from "lucide-react";
 import { notFound } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { AddExpenseDialog } from "@/components/AddExpenseDialog";
 import { AgentLog } from "@/components/AgentLog";
 import { askAssistant, useAssistantBusy } from "@/components/Assistant";
@@ -13,16 +13,18 @@ import { LoadState } from "@/components/LoadState";
 import { balanceLabel, BigAmount } from "@/components/Money";
 import { PlanCard } from "@/components/PlanCard";
 import { Statement } from "@/components/Statement";
+import { TrapCard } from "@/components/TrapCard";
 import { card, goldButton, nightButton } from "@/components/styles";
 import { DEMO_RESERVE_CENTS, groupBalances, groupTotal, memberName, memberPaid, memberShare, type Group } from "@/lib/groups";
 import { useStore } from "@/lib/store";
+import { TOUR_GROUP, TOUR_PERSONA } from "@/lib/tour";
 
 interface Message {
   text: string;
   failed?: boolean;
 }
 
-export function GroupView({ groupId }: { groupId: string }) {
+export function GroupView({ groupId, openbankOrigin }: { groupId: string; openbankOrigin: string }) {
   const { groups, loadError, reload, persona, plan, addExpense, reconcilePlan } = useStore();
   const assistantBusy = useAssistantBusy();
   const [checking, setChecking] = useState(false);
@@ -46,11 +48,16 @@ export function GroupView({ groupId }: { groupId: string }) {
     }
   };
 
+  const requestPlan = () =>
+    askAssistant(`Plan my payment for the group ${group.name} (id ${group.id}) with Tessel Bank, keeping ${DEMO_RESERVE_CENTS / 100} euros in the bank.`);
+
   const balances = groupBalances(group);
   const mine = balances.get(persona) ?? 0;
   const [debt, ...otherDebts] = suggestTransfers(balances).filter((t) => t.fromId === persona);
   const label = debt && otherDebts.length === 0 ? `You owe ${memberName(group, debt.toId)}` : balanceLabel(mine);
   const groupPlan = plan?.groupId === group.id ? plan : null;
+  // Once Mario has paid, nothing is left above the reserve, so the trap would show €0.
+  const canTrick = group.id === TOUR_GROUP && persona === TOUR_PERSONA && mine < 0 && group.payments.length === 0;
 
   return (
     <div className="flex flex-col gap-5">
@@ -79,11 +86,7 @@ export function GroupView({ groupId }: { groupId: string }) {
               <button
                 type="button"
                 data-tour="pay"
-                onClick={() =>
-                  askAssistant(
-                    `Plan my payment for the group ${group.name} (id ${group.id}) with Tessel Bank, keeping ${DEMO_RESERVE_CENTS / 100} euros in the bank.`,
-                  )
-                }
+                onClick={requestPlan}
                 className={`${goldButton} grow`}
               >
                 Pay with Tessel Bank
@@ -109,6 +112,11 @@ export function GroupView({ groupId }: { groupId: string }) {
         />
       )}
       <PaymentsCard group={group} />
+      {canTrick && (
+        <Suspense>
+          <TrapCard groupId={group.id} openbankOrigin={openbankOrigin} plan={groupPlan} assistantBusy={assistantBusy} onPay={requestPlan} />
+        </Suspense>
+      )}
       <ExpensesCard group={group} persona={persona} />
       <div className="flex flex-wrap items-start gap-5 *:min-w-0 *:flex-[1_1_20rem]">
         <BalancesCard group={group} persona={persona} />

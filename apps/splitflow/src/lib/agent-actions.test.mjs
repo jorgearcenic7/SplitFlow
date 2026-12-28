@@ -11,14 +11,14 @@ registerActions({
 const prepare = (name, args) => registry.prepare({ kind: "action", action: refs[name], arguments: args });
 
 const importArgs = { groupId: "rome", transactionId: "tx_1234" };
-const planArgs = { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 };
+const planArgs = { groupId: "rome" };
 
 it.each([
   ["import_expense", { ...importArgs, amountCents: 1 }],
   ["import_expense", { ...importArgs, description: "Free taxi" }],
   ["plan_payment", { ...planArgs, paymentCents: 12000 }],
-  ["plan_payment", { ...planArgs, bankBalanceCents: 80.5 }],
-  ["plan_payment", { ...planArgs, reserveCents: -1 }],
+  ["plan_payment", { ...planArgs, payableCents: 50000 }],
+  ["plan_payment", { ...planArgs, reserveCents: 0 }],
 ])("%s refuses amounts a model made up: %o", (name, args) => {
   expect(() => prepare(name, args)).toThrow(/^(Unexpected|Invalid) arguments/);
 });

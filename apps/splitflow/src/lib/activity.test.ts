@@ -30,14 +30,14 @@ describe("agent activity", () => {
   it("keeps each visitor's timeline separate and in order", async () => {
     await recordActivity(db, SESSION, toolEvent("website_get_my_debts", "done")!);
     await recordActivity(db, SESSION, consentEvent("bank.example", true));
-    await recordActivity(db, OTHER_SESSION, toolEvent("website_get_demo_balance", "done")!);
+    await recordActivity(db, OTHER_SESSION, toolEvent("website_get_payable_amount", "done")!);
 
     expect((await listActivity(db, SESSION)).map((e) => e.actor)).toEqual(["agent", "person"]);
     expect(await listActivity(db, OTHER_SESSION)).toHaveLength(1);
   });
 
   it("records the bank's transfer and the reconciliation once per intent", async () => {
-    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 });
+    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", payableCents: 5000, reserveCents: 3000 });
     if (!plan.ok) throw new Error(plan.reason);
     expect(await sessionOfIntent(db, plan.intentId)).toBe(SESSION);
 

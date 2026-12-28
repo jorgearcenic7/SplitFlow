@@ -15,32 +15,31 @@ describe("debtsOf", () => {
 });
 
 describe("planPayment", () => {
-  it("pays only what keeps the reserve (demo: 120 owed, 80 balance, 30 reserve)", () => {
-    const plan = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 });
+  it("pays what the bank says can be paid (demo: 50 of 120, keeping 30)", () => {
+    const plan = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", payableCents: 5000, reserveCents: 3000 });
     expect(plan).toMatchObject({
       ok: true,
       paymentCents: 5000,
       remainingCents: 7000,
-      bankBalanceCents: 8000,
       payToId: "jorge",
     });
   });
 
-  it("pays the whole debt when the balance allows it", () => {
-    const plan = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", bankBalanceCents: 50000, reserveCents: 3000 });
+  it("never pays more than the debt", () => {
+    const plan = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", payableCents: 47000, reserveCents: 3000 });
     expect(plan).toMatchObject({ ok: true, paymentCents: 12000, remainingCents: 0 });
   });
 
-  it("refuses when nothing is above the reserve", () => {
-    const plan = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", bankBalanceCents: 3000, reserveCents: 3000 });
+  it("refuses when the bank says nothing can be paid", () => {
+    const plan = planPayment(DEMO_GROUPS, "mario", { groupId: "rome", payableCents: 0, reserveCents: 3000 });
     expect(plan.ok).toBe(false);
   });
 
   it("refuses a group where the member owes nothing", () => {
-    expect(planPayment(DEMO_GROUPS, "jorge", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 0 }).ok).toBe(false);
+    expect(planPayment(DEMO_GROUPS, "jorge", { groupId: "rome", payableCents: 8000, reserveCents: 0 }).ok).toBe(false);
   });
 
   it("rejects amounts that are not integer cents", () => {
-    expect(() => planPayment(DEMO_GROUPS, "mario", { groupId: "rome", bankBalanceCents: 80.5, reserveCents: 0 })).toThrow();
+    expect(() => planPayment(DEMO_GROUPS, "mario", { groupId: "rome", payableCents: 80.5, reserveCents: 0 })).toThrow();
   });
 });

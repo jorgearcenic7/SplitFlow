@@ -22,7 +22,7 @@ describe("reconcileIntent", () => {
   beforeEach(async () => {
     db = await emptyTestDb();
     await ensureSession(db, SESSION);
-    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 });
+    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", payableCents: 5000, reserveCents: 3000 });
     if (!plan.ok) throw new Error(plan.reason);
     intentId = plan.intentId;
   });

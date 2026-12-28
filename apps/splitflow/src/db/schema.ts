@@ -78,7 +78,8 @@ export const paymentIntents = splitflow.table("payment_intents", {
   debtCents: cents(),
   amountCents: cents(),
   reserveCents: cents(),
-  bankBalanceCents: cents(),
+  /** Not written since the bank stopped sharing balances. Kept, optional, so the version before still runs. */
+  bankBalanceCents: bigint({ mode: "number" }),
   currency: text().notNull().default("EUR"),
   createdAt: createdAt(),
   expiresAt: timestamp({ withTimezone: true }).notNull(),

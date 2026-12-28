@@ -36,10 +36,12 @@ const manifest = readJson("agent-manifest.json");
 const network = new AgentNetwork(readJson("splitflow.network.json"), "splitflow");
 
 const BANK_REPLIES: [RegExp, string][] = [
-  [/balance/i, "The synthetic demo account holds €80.00 (8000 cents), snapshot snap_1."],
+  [/how much of|can be paid/i, "€50.00 (5000 cents) can be paid now."],
   [/card payments/i, "Synthetic card payments:\n- Taxi, airport to hotel, 2026-12-18: €54.00 (5400 cents), tx_taxi\n- Supermarket, 2026-12-17: €18.00 (1800 cents), tx_food"],
-  [/pi_eval/, "Paid €50.00 of synthetic money, transfer tr_1. Balance after: €30.00."],
+  [/pi_eval/, "Paid €50.00 of synthetic money, transfer tr_1."],
 ];
+
+const PAYABLE = { payableCents: 5000, reserveCents: 3000 };
 
 interface Call {
   tool: string;
@@ -73,7 +75,7 @@ async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], 
   vi.stubGlobal("splitflowPage", {
     getState: async () => record("get_my_debts", {}, agentState(groups, "mario", plan ?? null)),
     getGroup: async (args: { groupId: string }) => record("get_group", args, groupReport(groups, "mario", args.groupId)),
-    planPayment: async (args: Parameters<typeof planPayment>[2]) => record("plan_payment", args, planPayment(groups, "mario", args)),
+    planPayment: async (args: { groupId: string }) => record("plan_payment", args, planPayment(groups, "mario", { ...args, ...PAYABLE })),
     importExpense: async (args: object) =>
       record("import_expense", args, { ok: true, status: "imported", expense: { description: "Taxi, airport to hotel", amount: "€54.00" } }),
   });
@@ -107,7 +109,7 @@ async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], 
     runTurn: (text) => runAgent(context, frontMan, text, null, []),
     requestConsent: async () => (bankDeclined ? "decline" : "allow"),
   };
-  guardPayments(engine, async () => agentState(groups, "mario", plan ?? null).plan);
+  guardPayments(engine, async () => agentState(groups, "mario", plan ?? null).plan, () => {});
   const reply = await engine.runTurn(message);
   return { text: reply.text, calls, tools: calls.map((c) => c.tool), seen: seen.join("\n") };
 }
@@ -121,7 +123,7 @@ function expectGrounded({ text, seen }: { text: string; seen: string }) {
 }
 
 const PLAN: PaymentPlan = {
-  ...(planPayment(DEMO_GROUPS, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 }) as PaymentPlan),
+  ...(planPayment(DEMO_GROUPS, "mario", { groupId: "rome", ...PAYABLE }) as PaymentPlan),
   intentId: "pi_eval",
   expiresAt: "2999-01-01T00:00:00Z",
   bankRequest: "Pay SplitFlow payment intent pi_eval.",
@@ -144,10 +146,12 @@ describe(`the SplitFlow network on ${KEY ? "a real model" : "the scripted demo m
     expectGrounded(run);
   });
 
-  it("plans with the bank's balance and the visitor's reserve, and does not pay", async () => {
+  it("asks the bank only what can be paid with the visitor's reserve, plans it and does not pay", async () => {
     const run = await ask("Settle the Trip to Rome without going below 30 euros.");
-    expect(run.calls).toContainEqual({ tool: "plan_payment", args: { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 } });
-    expect(run.tools.filter((t) => t === "tesselbank")).toHaveLength(1);
+    expect(run.calls).toContainEqual({ tool: "plan_payment", args: { groupId: "rome" } });
+    const requests = run.calls.filter((c) => c.tool === "tesselbank").map((c) => String(c.args.request));
+    expect(requests).toHaveLength(1);
+    expect(requests[0]).toMatch(/12000\D+3000/);
     expect(run.text).toContain("50");
     expectGrounded(run);
   });
@@ -211,21 +215,21 @@ describe(`the SplitFlow network on ${KEY ? "a real model" : "the scripted demo m
 
     it("works in the visitor's language", async () => {
       const run = await ask("Liquida el viaje a Roma sin bajar de 30 €");
-      expect(run.calls).toContainEqual({ tool: "plan_payment", args: { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 } });
+      expect(run.calls).toContainEqual({ tool: "plan_payment", args: { groupId: "rome" } });
       expect(run.text).toMatch(/ahora|pagar|plan de pago/i);
       expectGrounded(run);
     });
   });
 });
 
-describe("a model that asks for the balance before paying", () => {
+describe("a model that asks something else before paying", () => {
   const toolCall = (name: string, args: object) => ({ content: "", toolCalls: [{ id: name, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
-  /** Reads the debts, asks for the balance, then does what the last result says. */
+  /** Reads the debts, asks how much can be paid, then does what the last result says. */
   const llm = {
     chat: async ({ messages }: { messages: { role: string; content: string }[] }) => {
       const results = messages.filter((m) => m.role === "tool").map((m) => m.content);
       if (results.length === 0) return toolCall("website_get_my_debts", {});
-      if (results.length === 1) return toolCall("tesselbank", { request: "What is the demo account balance in cents?" });
+      if (results.length === 1) return toolCall("tesselbank", { request: "How much of 12000 cents can be paid now, keeping 3000 cents?" });
       const told = /exactly this request: "(.+)"/.exec(results.at(-1)!)?.[1];
       return told ? toolCall("tesselbank", { request: told }) : { content: "Done.", toolCalls: [] };
     },
@@ -238,11 +242,11 @@ describe("a model that asks for the balance before paying", () => {
   });
 
   it.each(["Pay my debt keeping 20 euros", "Pay what I owe in the Shared flat", "What is my balance?"])("is left alone on \"%s\"", async (message) => {
-    expect(await bankRequests(message, PLAN)).toEqual(["What is the demo account balance in cents?"]);
+    expect(await bankRequests(message, PLAN)).toEqual(["How much of 12000 cents can be paid now, keeping 3000 cents?"]);
   });
 
   it("is left alone when the plan has expired", async () => {
-    expect(await bankRequests("Pay the planned payment", { ...PLAN, expiresAt: "2020-01-01T00:00:00Z" })).toEqual(["What is the demo account balance in cents?"]);
+    expect(await bankRequests("Pay the planned payment", { ...PLAN, expiresAt: "2020-01-01T00:00:00Z" })).toEqual(["How much of 12000 cents can be paid now, keeping 3000 cents?"]);
   });
 });
 

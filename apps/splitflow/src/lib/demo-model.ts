@@ -42,7 +42,7 @@ const AGENTS: Record<string, (turn: Turn) => DemoReply> = {
   website_get_my_debts: splitflowAssistant,
   website_plan_payment: settlementPlanner,
   website_import_expense: expenseImporter,
-  website_get_demo_balance: bankAssistant,
+  website_list_transactions: bankAssistant,
 };
 
 export function demoReply({ messages, tools }: DemoRequest): DemoReply {
@@ -60,7 +60,7 @@ export function demoReply({ messages, tools }: DemoRequest): DemoReply {
 
 const Debts = z.object({
   groups: z.array(z.object({ id: z.string(), name: z.string() })),
-  debts: z.array(z.object({ groupId: z.string(), groupName: z.string(), payToName: z.string(), debt: z.string() })),
+  debts: z.array(z.object({ groupId: z.string(), groupName: z.string(), payToName: z.string(), debt: z.string(), debtCents: z.int() })),
   plan: z.object({ summary: z.string(), bankRequest: z.string(), expired: z.boolean() }).nullable(),
 });
 const GroupReport = z.object({
@@ -70,6 +70,7 @@ const GroupReport = z.object({
   expenses: z.array(z.object({ description: z.string(), amount: z.string(), paidBy: z.string() })),
 });
 const Balance = z.object({ balance: z.string(), balanceCents: z.int(), snapshotId: z.string() });
+const Payable = z.object({ payable: z.string(), payableCents: z.int() });
 const Transactions = z.object({
   transactions: z.array(z.object({ id: z.string(), date: z.string(), description: z.string(), amount: z.string(), amountCents: z.int() })),
 });
@@ -78,7 +79,7 @@ const Import = z.object({
   status: z.enum(["imported", "duplicate"]),
   expense: z.object({ description: z.string(), amount: z.string() }).optional(),
 });
-const Transfer = z.object({ transferId: z.string(), amount: z.string(), balanceAfter: z.string() });
+const Transfer = z.object({ transferId: z.string(), amount: z.string() });
 
 /** A declined or failed action has no result. */
 const Receipt = z.object({ status: z.string(), result: z.unknown().optional() });
@@ -122,7 +123,6 @@ const noAnswer = (reply: string) => /^(The user declined|Skipped|Error)/.test(re
 
 // SplitFlow's agents
 
-const BALANCE_REQUEST = "What is the demo account balance in cents?";
 const PAYMENTS_REQUEST = "List the demo account's card payments with transaction ids and amounts in cents.";
 const TRANSACTION_ID = /\btx_[\w-]+/g;
 
@@ -137,7 +137,7 @@ function splitflowAssistant(turn: Turn): DemoReply {
   const state = readReceipt(read, Debts);
   if (!state.ok) return labelled(state.reason);
 
-  if (/\bimport/.test(request)) return importPayments(turn, state.value);
+  if (/\bimport|card payments/.test(request)) return importPayments(turn, state.value);
   if (/\bplanned payment|send .*to tessel bank|exactly this request/.test(request)) return payPlan(turn, state.value);
   if (/\b(plan|pay|settle)\b/.test(request)) return planPayment(turn, state.value);
   if (/\b(why|explain|who paid|expenses?)\b/.test(request)) return explainGroup(turn, state.value);
@@ -180,15 +180,15 @@ function planPayment(turn: Turn, state: State): DemoReply {
   if (planned !== undefined) return labelled(planned);
 
   const groupId = chosenGroup(turn, state);
-  if (!state.debts.some((d) => d.groupId === groupId)) return labelled("You owe nothing there, so there is nothing to plan.");
+  const debt = state.debts.filter((d) => d.groupId === groupId).sort((a, b) => b.debtCents - a.debtCents)[0];
+  if (!debt) return labelled("You owe nothing there, so there is nothing to plan.");
 
   const bank = resultOf(turn, "tesselbank");
-  if (bank === undefined) return call("tesselbank", { request: BALANCE_REQUEST });
-  const balanceCents = /(\d+) cents/.exec(bank)?.[1];
-  if (noAnswer(bank) || !balanceCents) return labelled("Tessel Bank did not give a balance, so nothing was planned.");
-  return call("splitflow_settlement_planner", {
-    request: `Group id: ${groupId}. Bank balance: ${balanceCents} cents. Reserve: ${reserveCents(turn.request)} cents.`,
-  });
+  if (bank === undefined) {
+    return call("tesselbank", { request: `How much of ${debt.debtCents} cents can be paid now, keeping ${reserveCents(turn.request)} cents?` });
+  }
+  if (noAnswer(bank) || !/\d cents/.test(bank)) return labelled("Tessel Bank did not say how much can be paid, so nothing was planned.");
+  return call("splitflow_settlement_planner", { request: `Group id: ${groupId}.` });
 }
 
 /** Where a request names the reserve: after "keep", "leave" or "reserve", or else as an amount in euros. */
@@ -249,9 +249,9 @@ function settlementPlanner(turn: Turn): DemoReply {
     const plan = readReceipt(planned, Plan);
     return say(plan.ok ? `${plan.value.summary} The plan expires in 5 minutes. Ask me to pay the planned payment to continue in Tessel Bank.` : plan.reason);
   }
-  const [, groupId, balance, reserve] = /Group id: (\S+)\. Bank balance: (\d+) cents\. Reserve: (\d+) cents/.exec(turn.request) ?? [];
-  if (!groupId) return say("The group id, the bank balance or the reserve is missing, so nothing was planned.");
-  return call("website_plan_payment", { groupId, bankBalanceCents: Number(balance), reserveCents: Number(reserve) });
+  const groupId = /Group id: (\S+)\./.exec(turn.request)?.[1];
+  if (!groupId) return say("The group id is missing, so nothing was planned.");
+  return call("website_plan_payment", { groupId });
 }
 
 function expenseImporter(turn: Turn): DemoReply {
@@ -279,7 +279,7 @@ function bankAssistant(turn: Turn): DemoReply {
   if (paid !== undefined) {
     const transfer = readReceipt(paid, Transfer);
     return labelled(transfer.ok
-      ? `Paid ${transfer.value.amount} of synthetic money, transfer ${transfer.value.transferId}. Balance after: ${transfer.value.balanceAfter}.`
+      ? `Paid ${transfer.value.amount} of synthetic money, transfer ${transfer.value.transferId}.`
       : transfer.reason);
   }
   const intentId = /\bpi_[\w-]+/.exec(turn.request)?.[0];
@@ -287,9 +287,18 @@ function bankAssistant(turn: Turn): DemoReply {
 
   const request = turn.request.toLowerCase();
   if (/card payment|transaction/.test(request)) return listTransactions(turn);
+  const asked = /how much of (\d+) cents .*keeping (\d+) cents/.exec(request);
+  if (asked) return readPayable(turn, Number(asked[1]), Number(asked[2]));
   if (/balance/.test(request)) return readBalance(turn);
   if (/\bpay/.test(request)) return labelled("The payment intent id is missing. Plan the payment in SplitFlow first.");
   return labelled(`Tessel Bank's demo reads the synthetic balance and card payments and pays SplitFlow payment intents. It has no loans or other products. ${OWN_KEY}`);
+}
+
+function readPayable(turn: Turn, amountCents: number, reserveCents: number): DemoReply {
+  const read = resultOf(turn, "website_get_payable_amount");
+  if (read === undefined) return call("website_get_payable_amount", { amountCents, reserveCents });
+  const answer = readReceipt(read, Payable);
+  return labelled(answer.ok ? `${answer.value.payable} (${answer.value.payableCents} cents) can be paid now.` : answer.reason);
 }
 
 function readBalance(turn: Turn): DemoReply {
