@@ -44,6 +44,8 @@
 #agent-app .ns-settings > summary { padding: 12px 0; font-weight: 600; }
 #agent-app .ns-settings-body { padding: 4px 0; }
 #agent-app .ns-settings-body :is(input:not([type="checkbox"]), select) { min-height: 44px; font-size: 16px; }
+/* The runtime keeps the hand on its settings buttons while they are disabled. */
+#agent-app button:disabled { cursor: default; }
 #agent-app .ns-settings-body button { min-height: 44px; padding: 0 16px; font-weight: 600; }
 
 /* Site-wide form rules often stretch the runtime's own controls. Undo them here. */
