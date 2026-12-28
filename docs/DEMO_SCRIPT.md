@@ -17,7 +17,7 @@ Expected numbers: the trip cost €720, €240 each. Jorge paid €360, Gonzalo 
 
 | # | On screen | Narration |
 | --- | --- | --- |
-| 1 | SplitFlow dashboard, "Trip to Rome" card. | "SplitFlow splits shared expenses. Mario owes €120 from a trip to Rome, but he only has €80 in the bank." |
+| 1 | SplitFlow dashboard, "Trip to Rome" group. | "SplitFlow splits shared expenses. Mario owes €120 from a trip to Rome, but he only has €80 in the bank." |
 | 2 | Open the group: balances, expenses, "Mario pays Jorge €120". | "Every figure here is computed in code, in cents. The AI never decides an amount." |
 | 3 | Click **Pay with Tessel Bank**. The assistant reads Mario's debts. | "SplitFlow's own agent runs in the browser, on the model and key the visitor chooses." |
 | 4 | The consent card: "Contact Tessel Bank on your behalf?" Click **Allow**. | "Before it talks to another site's agent, the page asks. Tessel Bank only sees the request text." |
