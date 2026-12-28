@@ -61,7 +61,7 @@ export function NewGroupDialog({ onClose }: { onClose: () => void }) {
           <ul className="divide-y divide-line rounded-2xl border border-line bg-surface px-4">
             {DEMO_MEMBERS.map((m) => (
               <li key={m.id}>
-                <label className="flex min-h-15 cursor-pointer items-center gap-3 font-medium">
+                <label className="flex min-h-15 items-center gap-3 font-medium">
                   <Avatar member={m} />
                   <span className="grow">
                     {m.name}
