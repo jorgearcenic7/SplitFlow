@@ -1,5 +1,5 @@
 /* Tessel Bank's look, shared by its pages (src/app/globals.css) and its payment window (window.css).
-   The bank is a mosaic: square tiles, thin joints, and money drawn as tiles of €10. */
+   Plain white pages with ruled lines. The tiles of its mark appear only to count money, €10 each. */
 @font-face {
   font-family: "Archivo";
   src: url("/fonts/archivo.woff2") format("woff2");
@@ -10,14 +10,18 @@
 
 :root {
   --tessel-font: "Archivo", system-ui, sans-serif;
-  --tessel-ground: #dfe8e4;
   --tessel-surface: #ffffff;
-  --tessel-line: #cbd8d3;
+  --tessel-line: #d5dfdb;
+  /* The border of what can be pressed or filled in. */
+  --tessel-control: #7d978d;
   --tessel-ink: #0c201b;
   --tessel-muted: #4c625b;
-  /* Pine is money that moves, mint is money that stays. Glaze is for actions. */
+  /* Pine is the bank's own ground, for the agent's panel and the payment window's bar. Glaze is for actions and
+     money, and mint for the money a payment leaves. */
   --tessel-pine: #07332c;
-  --tessel-pine-muted: #a9cfc2;
+  --tessel-pine-raised: #10463c;
+  --tessel-pine-line: #2b6256;
+  --tessel-pine-muted: #a9d3c6;
   --tessel-glaze: #0c7059;
   --tessel-glaze-dark: #095543;
   --tessel-jade: #5cc4a3;
@@ -26,28 +30,27 @@
 }
 
 /* A sum of money as tiles, from bridge/tiles.js. A last tile narrower than the others is the remainder. */
-.tiles { display: flex; flex-wrap: wrap; gap: 3px; --tile: 20px; }
-.tiles > span { width: calc(var(--tile) * var(--part, 1)); height: var(--tile); background: currentColor; }
+.tiles { display: flex; flex-wrap: wrap; gap: 3px; }
+.tiles > span { width: calc(var(--tile, 20px) * var(--part, 1)); height: var(--tile, 20px); background: currentColor; }
 
-/* What a payment will do, from bridge/payment-summary.js. */
-.payment { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin: 0; }
-.payment > div { min-width: 0; padding: 10px 16px; background: var(--tessel-surface); }
-.payment dt { font-size: 14px; color: var(--tessel-muted); }
-.payment dd { margin: 2px 0 0; font-weight: 600; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-.payment .moves { grid-column: 1 / -1; padding: 16px; background: var(--tessel-pine); color: #fff; }
-.payment .moves dt { color: var(--tessel-pine-muted); }
-.payment .moves dd { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; font-size: 48px; font-stretch: 112%; font-weight: 650; line-height: 1; letter-spacing: -0.03em; }
-.payment .moves .tiles { --tile: 28px; max-width: 306px; color: var(--tessel-jade); }
-.payment .stays { background: var(--tessel-mint); }
-.payment .stays dt { color: #2c4f44; }
-.payment .stays .tiles { margin-top: 6px; color: var(--tessel-glaze); }
-.payment .reference { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 2px 12px; padding-block: 8px; font-size: 13px; }
-.payment .reference dt { font-size: inherit; }
-.payment .reference dd { margin: 0; font-weight: 400; }
+/* What a payment will do, from bridge/payment-summary.js: the amount first, then the rest as a ruled list. */
+.payment { display: flex; flex-direction: column; margin: 0; }
+.payment > div { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; padding: 7px 0; border-bottom: 1px solid var(--tessel-line); }
+.payment dt { flex: none; color: var(--tessel-muted); }
+.payment dd { min-width: 0; margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.payment .amount { display: block; order: -1; padding: 0 0 14px; }
+.payment .amount dt { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.payment .amount dd { font-size: 56px; font-stretch: 112%; font-weight: 650; line-height: 1; letter-spacing: -0.03em; text-align: left; }
+.payment .split { display: flex; flex-wrap: wrap; gap: 12px 20px; margin-top: 12px; font-size: 14px; font-stretch: 100%; font-weight: 600; line-height: 1.4; letter-spacing: normal; }
+.payment .tiles { --tile: 34px; margin-bottom: 5px; color: var(--tessel-glaze); }
+.payment .stays { font-weight: 400; color: var(--tessel-muted); }
+.payment .stays .tiles { color: var(--tessel-mint); }
+.payment .reference { font-size: 14px; }
+.payment .reference dd { font-weight: 400; }
 
 /* Once paid, the tiles are laid one by one for the payee. */
 @media (prefers-reduced-motion: no-preference) {
-  .payment.paid .moves .tiles > span { animation: lay-tile 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
+  .payment.paid .pays .tiles > span { animation: lay-tile 260ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; animation-delay: calc(var(--i) * 70ms); }
 }
 @keyframes lay-tile {
   from { opacity: 0; transform: translateX(-28px); }

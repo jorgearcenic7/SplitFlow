@@ -1,25 +1,27 @@
 /* Tessel Bank's payment window. The colors and the payment summary come from brand.css. */
 * { box-sizing: border-box; }
-body { margin: 0; font-family: var(--tessel-font); font-size: 16px; line-height: 1.45; background: var(--tessel-ground); color: var(--tessel-ink); }
-header { display: flex; align-items: center; gap: 10px; padding: 12px 24px; background: var(--tessel-pine); color: var(--tessel-pine-muted); font-size: 14px; }
+body { margin: 0; font-family: var(--tessel-font); font-size: 16px; line-height: 1.45; background: var(--tessel-surface); color: var(--tessel-ink); }
+header { display: flex; align-items: center; gap: 10px; padding: 12px max(24px, calc(50% - 294px)); background: var(--tessel-pine); color: var(--tessel-pine-muted); font-size: 14px; }
 header p { margin: 0; }
 header .brand { margin-right: auto; color: #fff; font-size: 20px; font-stretch: 112%; font-weight: 650; letter-spacing: -0.01em; }
-main { max-width: 40rem; margin: 0 auto; padding: 20px 24px; }
+main { max-width: 588px; margin: 0 auto; padding: 22px 0; }
 h1 { margin: 0; font-size: 28px; font-stretch: 112%; font-weight: 650; line-height: 1.15; letter-spacing: -0.02em; }
 /* The heading takes the focus at each step; it is not a control. */
 h1:focus { outline: none; }
-h1 + p { margin: 8px 0 16px; color: var(--tessel-muted); }
+h1 + p { margin: 6px 0 16px; font-size: 15px; color: var(--tessel-muted); }
 .error { margin: 16px 0 0; color: var(--tessel-danger); font-weight: 600; }
-.actions { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; margin-top: 4px; }
-button { min-height: 52px; padding: 0 16px; border: 0; border-radius: 0; background: var(--tessel-glaze); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
+.actions { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; margin-top: 18px; }
+button { min-height: 52px; padding: 0 16px; border: 1px solid transparent; border-radius: 2px; background: var(--tessel-glaze); color: #fff; font: inherit; font-weight: 650; cursor: pointer; }
 button:hover { background: var(--tessel-glaze-dark); }
-button.secondary { background: var(--tessel-surface); color: var(--tessel-ink); }
+button.secondary { border-color: var(--tessel-control); background: var(--tessel-surface); color: var(--tessel-ink); }
 button.secondary:hover { background: var(--tessel-mint); }
 button:disabled { opacity: 0.6; cursor: default; }
 button:focus-visible { outline: 3px solid var(--tessel-ink); outline-offset: 2px; }
 
+@media (max-width: 39rem) {
+  main { padding: 16px; }
+}
 @media (max-width: 30rem) {
   header { flex-wrap: wrap; padding-inline: 16px; }
-  main { padding: 16px; }
   .actions { grid-template-columns: 1fr; }
 }
