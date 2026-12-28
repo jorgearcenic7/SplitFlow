@@ -5,12 +5,14 @@
 @theme inline {
   --font-sans: var(--tessel-font);
 
-  --color-ground: var(--tessel-ground);
   --color-surface: var(--tessel-surface);
   --color-line: var(--tessel-line);
+  --color-control: var(--tessel-control);
   --color-ink: var(--tessel-ink);
   --color-muted: var(--tessel-muted);
   --color-pine: var(--tessel-pine);
+  --color-pine-raised: var(--tessel-pine-raised);
+  --color-pine-line: var(--tessel-pine-line);
   --color-pine-muted: var(--tessel-pine-muted);
   --color-glaze: var(--tessel-glaze);
   --color-glaze-dark: var(--tessel-glaze-dark);

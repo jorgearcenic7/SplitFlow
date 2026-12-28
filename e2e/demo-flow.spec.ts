@@ -411,7 +411,7 @@ async function expectBalances(context: BrowserContext, balances: Record<string, 
   const bank = await context.newPage();
   await bank.goto(OPENBANK);
   for (const [holder, balance] of Object.entries(balances)) {
-    await expect(bank.getByRole("region", { name: holder })).toContainText(balance);
+    await expect(bank.getByRole("tab", { name: holder })).toContainText(balance);
   }
   await bank.close();
 }
