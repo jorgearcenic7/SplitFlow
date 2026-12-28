@@ -74,6 +74,10 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 - [x] The simulated bank is called Tessel Bank (2026-12-27): its first name, OpenBank, belongs to a real bank, and the
       rules ban third-party trademarks in the video. `apps/openbank` and `OPENBANK_ORIGIN` keep the old name because the
       Vercel projects depend on them.
+- [x] Tessel Bank answers how much can be paid and never shares the balance (2026-12-27).
+- [x] "Try to trick the agent" plants a labelled prompt injection in the demo bank (2026-12-27).
+- [x] Groups can be created and expenses edited, deleted and dated, as in any expense app (2026-12-27). New groups use the
+      demo's three people, only Mario's bank account pays, and Gonzalo gets an account so he can be paid.
 - [ ] Press Submit on Devpost and rename "Open Agentic Web Project" to SplitFlow: pending.
 - [x] Pinned revision of the official repo: `3655714` (2026-12-25, #33), set in `tools/agentic-web.mjs`.
 - [ ] Stack confirmed by all three: pending.

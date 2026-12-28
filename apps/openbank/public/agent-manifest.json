@@ -13,6 +13,7 @@
       ],
       "sample_queries": [
         "What is the demo account balance?",
+        "How much of 12000 cents can be paid now, keeping 3000 cents?",
         "List the demo account's card payments.",
         "Pay SplitFlow payment intent pi_demo-01.",
         "Can I get a loan?"
@@ -72,6 +73,7 @@
     "bridge": "./bridge/action-bridge.html",
     "agentTools": [
       "get_demo_balance",
+      "get_payable_amount",
       "list_transactions",
       "authorize_transfer"
     ]

@@ -31,6 +31,7 @@ describe("group repository", () => {
   it("saves a valid expense and bumps the group version", async () => {
     const result = await addExpense(db, SESSION, "flat", {
       description: "Cleaning",
+      date: "2026-12-20",
       payerId: "jorge",
       amountCents: 1001,
       shares: [
@@ -55,7 +56,7 @@ describe("group repository", () => {
     ["a share for someone outside the group", { shares: [{ memberId: "mario", cents: 1000 }] }],
     ["a fractional amount", { amountCents: 10.5, shares: [{ memberId: "jorge", cents: 10.5 }] }],
   ])("refuses %s", async (_name, change) => {
-    const expense = { description: "Bad", payerId: "jorge", amountCents: 1000, shares: [{ memberId: "jorge", cents: 1000 }], ...change };
+    const expense = { description: "Bad", date: "2026-12-20", payerId: "jorge", amountCents: 1000, shares: [{ memberId: "jorge", cents: 1000 }], ...change };
     expect(await addExpense(db, SESSION, "flat", expense)).toMatchObject({ ok: false, code: "RULE_BROKEN" });
   });
 });
@@ -67,8 +68,8 @@ describe("createPaymentIntent", () => {
     await ensureSession(db, SESSION);
   });
 
-  it("saves the demo plan as an intent: 120 owed, 80 balance, 30 reserve pays 50", async () => {
-    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 });
+  it("saves the demo plan as an intent: 120 owed, 50 payable, 30 reserve", async () => {
+    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", payableCents: 5000, reserveCents: 3000 });
     if (!plan.ok) throw new Error(plan.reason);
 
     expect(plan).toMatchObject({ paymentCents: 5000, remainingCents: 7000, bankRequest: `Pay SplitFlow payment intent ${plan.intentId}.` });
@@ -86,16 +87,16 @@ describe("createPaymentIntent", () => {
   });
 
   it("saves nothing when nothing can be paid", async () => {
-    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", bankBalanceCents: 3000, reserveCents: 3000 });
+    const plan = await createPaymentIntent(db, SESSION, "mario", { groupId: "rome", payableCents: 0, reserveCents: 3000 });
     expect(plan.ok).toBe(false);
   });
 
   it("refuses a group from another visitor's session", async () => {
-    expect(await createPaymentIntent(db, OTHER_SESSION, "mario", { groupId: "rome", bankBalanceCents: 8000, reserveCents: 0 })).toMatchObject({ ok: false });
+    expect(await createPaymentIntent(db, OTHER_SESSION, "mario", { groupId: "rome", payableCents: 8000, reserveCents: 0 })).toMatchObject({ ok: false });
   });
 
   it("refuses an unknown group", async () => {
-    expect(await createPaymentIntent(db, SESSION, "mario", { groupId: "nope", bankBalanceCents: 8000, reserveCents: 0 })).toMatchObject({ ok: false });
+    expect(await createPaymentIntent(db, SESSION, "mario", { groupId: "nope", payableCents: 8000, reserveCents: 0 })).toMatchObject({ ok: false });
   });
 
   it("finds no intent for an unknown id", async () => {

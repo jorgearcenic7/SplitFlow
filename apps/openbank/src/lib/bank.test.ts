@@ -31,9 +31,9 @@ describe("Bank.transfer", () => {
     DEMO_PAYEE_ID = (await bank.getMemberAccount(DEMO_PAYEE_MEMBER))!.id;
   });
 
-  it("opens one pair of demo accounts per session", async () => {
+  it("opens the demo accounts once per session", async () => {
     await ensureSession(db, SESSION);
-    expect(await bank.listAccounts()).toHaveLength(2);
+    expect(await bank.listAccounts()).toHaveLength(3);
     expect(await new Bank(db, OTHER_SESSION).listAccounts()).toEqual([]);
   });
 
@@ -88,11 +88,13 @@ describe("Bank.transfer", () => {
     expect(select).toHaveBeenCalledTimes(3);
     select.mockRestore();
 
+    const GONZALO_ID = (await bank.getMemberAccount("gonzalo"))!.id;
     expect(statements.map(({ id, entries }) => [id, entries.map((entry) => [entry.intentId, entry.amountCents])])).toEqual([
+      [GONZALO_ID, []],
       [DEMO_PAYEE_ID, [[intent.id, 5000]]],
       [DEMO_PAYER_ID, [[intent.id, -5000]]],
     ]);
-    expect(statements.map((statement) => statement.cardPayments.map((payment) => payment.amountCents))).toEqual([[], [1800, 5400]]);
+    expect(statements.map((statement) => statement.cardPayments.map((payment) => payment.amountCents))).toEqual([[], [], [1800, 5400]]);
   });
 
   it("opens no transaction for a session that already exists", async () => {
@@ -150,7 +152,7 @@ describe("Bank.transfer", () => {
     ["another currency", { currency: "USD" }, "INVALID_REQUEST"],
     ["an expired intent", { expiresAt: new Date(Date.now() - 1) }, "INTENT_EXPIRED"],
     ["the same person twice", { payeeMemberId: "mario" }, "INVALID_REQUEST"],
-    ["a payee with no account", { payeeMemberId: "gonzalo" }, "ACCOUNT_NOT_FOUND"],
+    ["a payee with no account", { payeeMemberId: "nobody" }, "ACCOUNT_NOT_FOUND"],
   ] as const)("refuses %s and changes nothing", async (_name, change, code) => {
     expect(await bank.transfer({ ...intent, ...change }, "key-1")).toMatchObject({ ok: false, code });
     expect(await bank.getAccount(DEMO_PAYER_ID)).toMatchObject({ balanceCents: 8000, version: 0 });

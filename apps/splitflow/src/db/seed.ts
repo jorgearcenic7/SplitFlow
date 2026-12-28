@@ -27,7 +27,7 @@ export async function ensureSession(db: Db, sessionId: string): Promise<boolean>
       demoGroups.flatMap((g) => g.members.map((m, position) => ({ groupId: g.rowId, memberId: m.id, name: m.name, position }))),
     );
     await tx.insert(expenses).values(
-      demoExpenses.map(({ id, groupId, description, payerId, amountCents }) => ({ id, groupId, description, payerId, amountCents })),
+      demoExpenses.map(({ id, groupId, description, payerId, amountCents, date }) => ({ id, groupId, description, payerId, amountCents, createdAt: new Date(date) })),
     );
     await tx.insert(expenseShares).values(
       demoExpenses.flatMap((e) => e.shares.map((s) => ({ expenseId: e.id, memberId: s.memberId, cents: s.cents }))),

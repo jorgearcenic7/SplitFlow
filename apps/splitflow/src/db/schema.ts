@@ -51,6 +51,7 @@ export const expenses = splitflow.table("expenses", {
   description: text().notNull(),
   payerId: text().notNull(),
   amountCents: cents(),
+  /** The day it was paid, at midnight UTC. */
   createdAt: createdAt(),
 });
 
@@ -78,7 +79,8 @@ export const paymentIntents = splitflow.table("payment_intents", {
   debtCents: cents(),
   amountCents: cents(),
   reserveCents: cents(),
-  bankBalanceCents: cents(),
+  /** Not written since the bank stopped sharing balances. Kept, optional, so the version before still runs. */
+  bankBalanceCents: bigint({ mode: "number" }),
   currency: text().notNull().default("EUR"),
   createdAt: createdAt(),
   expiresAt: timestamp({ withTimezone: true }).notNull(),

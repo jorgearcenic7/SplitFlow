@@ -28,10 +28,14 @@ payment_cents = min(debt_cents, max(0, balance_cents - reserve_cents))
 remaining_cents = debt_cents - payment_cents
 ```
 
+Tessel Bank works out the part that needs the balance and tells SplitFlow only the result, never the balance. It first
+rounds the balance down to a whole €10: SplitFlow knows the reserve, so an exact answer would give the balance away.
+SplitFlow then pays the smaller of that answer and the debt.
+
 Rome demo: debt 12000, balance 8000, reserve 3000 → payment 5000, remaining 7000, balance after 3000.
 
-A plan is computed against a group version and a bank snapshot. It produces an immutable **payment intent**
-(amount, payer, payee, currency, expiry 5 minutes). One active intent per debt in P0. A snapshot never authorizes a
+A plan is computed against a group version and the bank's answer. It produces an immutable **payment intent**
+(amount, payer, payee, currency, expiry 5 minutes). One active intent per debt in P0. That answer never authorizes a
 payment: the bank re-checks the live balance and reserve when the user confirms.
 
 ## Payment states

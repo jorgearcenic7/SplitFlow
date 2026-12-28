@@ -2,6 +2,7 @@
 
 import { RotateCcw } from "lucide-react";
 import { useState } from "react";
+import { postToBank } from "@/lib/bank-form";
 
 /**
  * Starts the whole demo over for this visitor: SplitFlow's groups first, then Tessel Bank's accounts,
@@ -23,11 +24,7 @@ export function ResetDemoButton({ openbankOrigin }: { openbankOrigin: string }) 
       setFailed(true);
       return;
     }
-    // A top-level form post, so Tessel Bank resets the same session its own window uses.
-    const form = Object.assign(document.createElement("form"), { method: "post", action: `${openbankOrigin}/api/v1/demo/reset` });
-    form.append(Object.assign(document.createElement("input"), { type: "hidden", name: "return_to", value: `${location.origin}/dashboard` }));
-    document.body.append(form);
-    form.submit();
+    postToBank(openbankOrigin, "reset", "/dashboard");
   };
 
   return (

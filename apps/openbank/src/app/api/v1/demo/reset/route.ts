@@ -1,9 +1,8 @@
 import { cookies } from "next/headers";
 import { getDb } from "@/db/client";
 import { deleteSession } from "@/db/seed";
+import { redirectBack, refuseOtherSites } from "@/lib/demo-form";
 import { isSessionId, SESSION_COOKIE, sessionCookie } from "@/lib/demo-session";
-import { apiError, isSameOrigin } from "@/lib/http";
-import { splitflowOrigin } from "@/lib/splitflow";
 
 /**
  * Starts the visitor's demo bank over: deletes their session and gives them a new one, then goes back
@@ -11,9 +10,8 @@ import { splitflowOrigin } from "@/lib/splitflow";
  * SplitFlow's "Reset demo" button, so only those two origins may call it.
  */
 export async function POST(request: Request) {
-  if (!isSameOrigin(request) && request.headers.get("origin") !== splitflowOrigin()) {
-    return apiError("FORBIDDEN", "The demo is reset from Tessel Bank or SplitFlow only.");
-  }
+  const refused = refuseOtherSites(request);
+  if (refused) return refused;
 
   const jar = await cookies();
   const current = jar.get(SESSION_COOKIE)?.value;
@@ -22,8 +20,5 @@ export async function POST(request: Request) {
   }
   jar.set(sessionCookie(crypto.randomUUID()));
 
-  const form = await request.formData().catch(() => null);
-  const target = URL.parse(String(form?.get("return_to")));
-  const location = target?.origin === splitflowOrigin() ? target.href : "/";
-  return new Response(null, { status: 303, headers: { location } });
+  return redirectBack(request);
 }

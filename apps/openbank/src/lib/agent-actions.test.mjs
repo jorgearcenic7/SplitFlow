@@ -17,12 +17,11 @@ it.each([{ amountCents: 1 }, { reserveCents: 0 }, { payeeId: "mallory" }])("take
   expect(fetchSpy).not.toHaveBeenCalled();
 });
 
-it("shares only its reads and the transfer it confirms in its own window, with exact origins", () => {
+it("shares its reads with any site but never the balance, and a transfer it confirms in its own window with SplitFlow only", () => {
   const shared = [...registry.entries.values()];
-  expect(shared.map(({ name, effect, confirmsInWindow }) => [name, effect, confirmsInWindow])).toEqual([
-    ["get_demo_balance", "read", false],
-    ["list_transactions", "read", false],
-    ["authorize_transfer", "irreversible", true],
+  expect(shared.map(({ name, effect, confirmsInWindow, callerOrigins }) => [name, effect, confirmsInWindow, callerOrigins])).toEqual([
+    ["get_payable_amount", "read", false, ["*"]],
+    ["list_transactions", "read", false, ["*"]],
+    ["authorize_transfer", "irreversible", true, ["http://localhost:3000"]],
   ]);
-  expect(shared.flatMap((action) => action.callerOrigins)).not.toContain("*");
 });

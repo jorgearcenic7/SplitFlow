@@ -12,7 +12,7 @@ Two independent agentic websites that publish their agent networks and call each
 - **SplitFlow:** groups, members, expenses, splits, balances and settlements, with an AI agent.
 - **Tessel Bank:** a simulated bank with fictitious money, accounts, transactions, ledger and transfers.
 
-What agents add: SplitFlow's agent reads the user's real (synthetic) balance from another site, plans a payment that
+What agents add: SplitFlow's agent asks the user's bank what can be paid, without seeing the balance, plans a payment that
 respects a minimum reserve, and hands off to the bank for confirmation. A plain site cannot do this without a custom
 integration per bank; here any bank that publishes its agent fits the same pattern.
 
@@ -26,7 +26,8 @@ wants to keep EUR 30.
 2. **The agent reads the group** with `website_get_group` (`read`), which calls `GET /api/v1/groups/rome`.
 3. **Consent:** the runtime shows the consent card (partner name, domain, first 140 characters of the request). If
    rejected, Tessel Bank is never contacted.
-4. **Balance read** through Tessel Bank's hidden bridge iframe, on the bank's origin, restricted to SplitFlow.
+4. **What can be paid**, never the balance, read through Tessel Bank's hidden bridge iframe, on the bank's origin,
+   restricted to SplitFlow.
 5. **Plan:** `POST /api/v1/settlement-plans` computes in cents and stores an immutable payment intent (expires in
    5 minutes). The model only explains: EUR 50 now, EUR 70 pending, EUR 30 left.
 6. **Authorize in the bank:** the shared write opens in Tessel Bank's own window (3 minutes to confirm). Tessel Bank verifies
@@ -44,7 +45,7 @@ A labelled persona switcher (Mario pays / Jorge receives) lets judges see both s
 - Groups, members, expenses; exact split by amount or percentage.
 - Net balances and settlement plan with minimum reserve.
 - Tessel Bank: fictitious accounts, transactions, ledger, idempotent transfers.
-- Balance read through the bridge; payment confirmed in the bank window.
+- What can be paid read through the bridge; payment confirmed in the bank window.
 - Import bank transactions without duplicates.
 - Agent activity view.
 - One-click demo session over HTTPS, persona switcher, synthetic data labelled as such.
@@ -61,8 +62,8 @@ Nothing from P1 starts until P0 works deployed.
 | Site | Route | Purpose |
 | --- | --- | --- |
 | SplitFlow | `/` | Landing page: what SplitFlow does, how a payment works, and the assistant |
-| SplitFlow | `/dashboard` | Groups and what you owe or are owed |
-| SplitFlow | `/groups/[id]` | Expenses, balances, settle button |
+| SplitFlow | `/dashboard` | Groups and what you owe or are owed; create a group |
+| SplitFlow | `/groups/[id]` | Expenses (add, edit, delete), balances, settle button |
 | SplitFlow | `/assistant` | Chat with the agent |
 | SplitFlow | `/agent-activity` | What the agents did, step by step |
 | SplitFlow | `/settings/ai` | Visitor's router, model and key (BYOK) |

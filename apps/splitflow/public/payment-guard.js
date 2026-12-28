@@ -1,24 +1,38 @@
-// Keeps "Pay the planned payment" on track, also with a slow or weak model. The runtime allows one request per partner
-// and 90 seconds of agents' work in each message. The visitor still allows the request on the consent card and
+// Takes what can be paid from the bank's own answer, so no model passes on an amount. Also keeps "Pay the planned
+// payment" on track with a slow or weak model: the runtime allows one request per partner and 90 seconds of agents' work in each message. The visitor still allows the request on the consent card and
 // confirms the payment in the bank's window.
 
 const PAY = /^\W*(?:(?:yes|ok|okay|please|sí|vale)\W+)?(?:(?:pay|send)(?: (?:it|now|the plan|the payment|the planned payment))*(?: (?:with|to|through) tessel bank)?|págalo|envíalo|(?:paga|envía)(?: el (?:plan|pago(?: planificado)?))?(?: (?:con|a) tessel bank)?)(?: now| please| ya)?\W*$/i;
 
+/** The reserve as the page's own button writes it. Any other wording is left to the model, and the visitor checks it in the plan. */
+const RESERVE = /\bkeeping (\d+)(?:[.,](\d{2}))? euros\b/i;
+
+function typedReserveCents(text) {
+  const [, euros, cents = "0"] = RESERVE.exec(text) ?? [];
+  return euros === undefined ? null : Number(euros) * 100 + Number(cents);
+}
+
 /** After this many refusals in one message, the visitor decides on the consent card as usual. */
 const MAX_REFUSALS = 2;
 
-/** Wraps the engine's own methods; the runtime's files stay as published. getPlan returns the agent's view of the plan. */
-export function guardPayments(engine, getPlan) {
+/**
+ * Wraps the engine's own methods; the runtime's files stay as published. getPlan returns the agent's view of the plan.
+ * setPayable gets what the bank answered in this message, { payableCents, reserveCents }, or null when a new one starts.
+ */
+export function guardPayments(engine, getPlan, setPayable) {
   const runTurn = engine.runTurn.bind(engine);
   const requestConsent = engine.requestConsent.bind(engine);
   const execute = engine.actions.execute.bind(engine.actions);
   let plan = null; // The plan this message pays, if any.
+  let reserveCents = null; // What the visitor typed, so a tricked model cannot ask the bank to keep less.
   let refusals = 0;
   let turn = null;
 
   // Tell the model what to send, which saves it a call to read the plan.
   engine.runTurn = async (text, options) => {
     refusals = 0;
+    setPayable(null);
+    reserveCents = typedReserveCents(text);
     // Only a plain "pay it" counts, never a message that names a group or an amount.
     const saved = PAY.test(text) ? await getPlan() : null;
     plan = saved && !saved.expired ? saved : null;
@@ -31,15 +45,19 @@ export function guardPayments(engine, getPlan) {
     turn = composition;
     if (plan && !info.requestText.includes(plan.intentId) && refusals < MAX_REFUSALS) {
       refusals += 1;
-      throw new Error(`Nothing was sent. The plan is already saved, so no balance is needed. Call this tool again now with exactly this request: "${plan.bankRequest}"`);
+      throw new Error(`Nothing was sent. The plan is already saved, so there is nothing else to ask. Call this tool again now with exactly this request: "${plan.bankRequest}"`);
     }
     return requestConsent(info, composition);
   };
 
   // The runtime stops the agents' clock while the visitor reads a card, but not while they are in the bank's window.
-  engine.actions.execute = (actions, confirm, id) => {
+  engine.actions.execute = async (actions, confirm, id) => {
     const run = () => execute(actions, confirm, id);
     const inBankWindow = actions.some(({ entry }) => entry.availability === "bridge" && entry.effect !== "read");
-    return inBankWindow ? engine.askVisitor(run, turn) : run();
+    const receipts = await (inBankWindow ? engine.askVisitor(run, turn) : run());
+    const asked = actions.findIndex(({ entry }) => entry.availability === "bridge" && entry.name === "get_payable_amount");
+    const answer = receipts?.[asked]?.status === "succeeded" ? receipts[asked].result : null;
+    if (answer && (reserveCents === null || answer.reserveCents === reserveCents)) setPayable(answer);
+    return receipts;
   };
 }

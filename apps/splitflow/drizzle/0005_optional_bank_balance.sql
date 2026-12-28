@@ -1,0 +1,1 @@
+ALTER TABLE "splitflow"."payment_intents" ALTER COLUMN "bank_balance_cents" DROP NOT NULL;

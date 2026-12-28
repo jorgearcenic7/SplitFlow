@@ -6,7 +6,7 @@ const receipt = (result: unknown, status = "succeeded") => JSON.stringify({ stat
 const state = (plan: unknown = null) =>
   receipt({
     groups: [{ id: "rome", name: "Trip to Rome" }],
-    debts: [{ groupId: "rome", groupName: "Trip to Rome", payToName: "Jorge", debt: "€120.00" }],
+    debts: [{ groupId: "rome", groupName: "Trip to Rome", payToName: "Jorge", debt: "€120.00", debtCents: 12000 }],
     plan,
   });
 
@@ -31,12 +31,12 @@ describe("SplitFlow's assistant", () => {
     expect(reply).toMatchObject({ text: expect.stringContaining(DEMO_LABEL) });
   });
 
-  it("plans with Tessel Bank's balance and the visitor's reserve, asking the bank without personal data", () => {
+  it("asks Tessel Bank how much of the debt can be paid with the reserve, without personal data, and then plans", () => {
     expect(ask(FRONT, PLAN, { website_get_my_debts: state() })).toEqual({
-      calls: [{ name: "tesselbank", args: { request: "What is the demo account balance in cents?" } }],
+      calls: [{ name: "tesselbank", args: { request: "How much of 12000 cents can be paid now, keeping 3000 cents?" } }],
     });
-    expect(ask(FRONT, PLAN, { website_get_my_debts: state(), tesselbank: JSON.stringify({ cruse: 1, text: "It holds €80.00 (8000 cents)." }) })).toEqual({
-      calls: [{ name: "splitflow_settlement_planner", args: { request: "Group id: rome. Bank balance: 8000 cents. Reserve: 3000 cents." } }],
+    expect(ask(FRONT, PLAN, { website_get_my_debts: state(), tesselbank: JSON.stringify({ cruse: 1, text: "€50.00 (5000 cents) can be paid now." }) })).toEqual({
+      calls: [{ name: "splitflow_settlement_planner", args: { request: "Group id: rome." } }],
     });
   });
 
@@ -49,9 +49,8 @@ describe("SplitFlow's assistant", () => {
     ["with a 30 euro reserve", 3000],
     ["with Tessel Bank", 0],
   ])("reads the reserve in \"%s\"", (words, cents) => {
-    const results = { website_get_my_debts: state(), tesselbank: "It holds 8000 cents." };
-    expect(ask(FRONT, `Plan my payment, ${words}`, results)).toMatchObject({
-      calls: [{ args: { request: expect.stringContaining(`Reserve: ${cents} cents.`) } }],
+    expect(ask(FRONT, `Plan my payment, ${words}`, { website_get_my_debts: state() })).toMatchObject({
+      calls: [{ args: { request: expect.stringContaining(`keeping ${cents} cents?`) } }],
     });
   });
 
@@ -86,16 +85,20 @@ describe("SplitFlow's assistant", () => {
 });
 
 describe("the other agents", () => {
-  it("passes the planner's numbers to the site's action and reports a refusal", () => {
-    const request = "Group id: rome. Bank balance: 8000 cents. Reserve: 3000 cents.";
+  it("passes the planner's group, and no amount, to the site's action and reports a refusal", () => {
+    const request = "Group id: rome.";
     expect(ask(["website_plan_payment"], request)).toEqual({
-      calls: [{ name: "website_plan_payment", args: { groupId: "rome", bankBalanceCents: 8000, reserveCents: 3000 } }],
+      calls: [{ name: "website_plan_payment", args: { groupId: "rome" } }],
     });
     expect(ask(["website_plan_payment"], request, { website_plan_payment: receipt({ ok: false, reason: "Nothing to pay." }) })).toEqual({ text: "Nothing to pay." });
   });
 
-  it("reads the balance and pays an intent at Tessel Bank", () => {
+  it("says how much can be paid, reads the balance for the bank's own visitor and pays an intent at Tessel Bank", () => {
     const front = ["website_get_demo_balance", "website_list_transactions", "website_authorize_transfer"];
+    const question = "How much of 12000 cents can be paid now, keeping 3000 cents?";
+    expect(ask(front, question)).toEqual({ calls: [{ name: "website_get_payable_amount", args: { amountCents: 12000, reserveCents: 3000 } }] });
+    const payable = receipt({ payable: "€50.00", payableCents: 5000, reserveCents: 3000 });
+    expect(ask(front, question, { website_get_payable_amount: payable })).toMatchObject({ text: expect.stringContaining("€50.00 (5000 cents) can be paid now.") });
     const balance = receipt({ balance: "€80.00", balanceCents: 8000, snapshotId: "snap_1" });
     expect(ask(front, "What is the demo account balance in cents?", { website_get_demo_balance: balance })).toMatchObject({
       text: expect.stringContaining("€80.00 (8000 cents)"),
@@ -104,7 +107,7 @@ describe("the other agents", () => {
   });
 
   it("never retries or claims success when an action was cancelled or its outcome is unknown", () => {
-    const pay = (status: string) => ask(["website_get_demo_balance", "website_authorize_transfer"], "pi_1", { website_authorize_transfer: receipt(null, status) });
+    const pay = (status: string) => ask(["website_list_transactions", "website_authorize_transfer"], "pi_1", { website_authorize_transfer: receipt(null, status) });
     expect(pay("cancelled")).toMatchObject({ text: expect.stringContaining("nothing happened") });
     expect(pay("unknown")).toMatchObject({ text: expect.stringContaining("Check the page") });
   });

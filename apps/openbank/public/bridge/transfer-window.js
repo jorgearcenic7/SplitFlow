@@ -10,7 +10,7 @@ export class TransferWindow {
   static definition(callers) {
     return {
       name: "authorize_transfer",
-      description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. Tessel Bank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. A window opens on Tessel Bank, where the visitor checks the payment and confirms or cancels it, so never ask them to confirm in chat. Returns the transfer id, the amount and the balance after, or ok false with Tessel Bank's reason, such as an expired intent, the reserve or the visitor cancelling.",
+      description: "Pay a SplitFlow payment intent from the synthetic demo account, in one call. Take intentId exactly from the request. Tessel Bank reads the amount, reserve and payee from SplitFlow itself, so never pass or compute amounts. A window opens on Tessel Bank, where the visitor checks the payment and confirms or cancels it, so never ask them to confirm in chat. Returns the transfer id and the amount, or ok false with Tessel Bank's reason, such as an expired intent, the reserve or the visitor cancelling.",
       effect: "irreversible",
       availability: "bridge",
       callerOrigins: callers,
@@ -90,7 +90,6 @@ export class TransferWindow {
           ok: true,
           transferId: result.transfer.id,
           amount: formatCents(result.transfer.amount_cents),
-          balanceAfter: formatCents(payment.balanceAfterCents),
           intentId: result.transfer.intent_id,
           synthetic: true,
           note: "Paid. The visitor confirmed it in Tessel Bank's own window.",

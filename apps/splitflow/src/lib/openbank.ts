@@ -18,6 +18,8 @@ export interface BankTransaction {
   description: string;
   amountCents: number;
   currency: string;
+  /** The day it was paid, such as "2026-12-04". */
+  date: string;
 }
 
 export type TransactionLookup = { ok: true; transaction: BankTransaction } | { ok: false; code: "NOT_FOUND" | "UNAVAILABLE" };
@@ -78,11 +80,12 @@ function parseTransaction(body: unknown): BankTransaction | null {
     typeof t.member_id !== "string" ||
     typeof t.description !== "string" ||
     !Number.isSafeInteger(t.amount_cents) ||
-    typeof t.currency !== "string"
+    typeof t.currency !== "string" ||
+    typeof t.booked_at !== "string"
   ) {
     return null;
   }
-  return { id: t.id, memberId: t.member_id, description: t.description, amountCents: t.amount_cents as number, currency: t.currency };
+  return { id: t.id, memberId: t.member_id, description: t.description, amountCents: t.amount_cents as number, currency: t.currency, date: t.booked_at.slice(0, 10) };
 }
 
 function parseTransfer(body: unknown): BankTransfer | null {
