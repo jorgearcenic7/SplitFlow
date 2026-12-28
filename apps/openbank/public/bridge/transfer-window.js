@@ -1,8 +1,10 @@
 // The transfer a partner's assistant asks for. It runs in Tessel Bank's own window: the
 // visitor sees what will happen and confirms or cancels here, never in the partner's chat.
 import { TRANSFER_INPUT_SCHEMA, createTransfer, formatCents, getPaymentIntent } from "./bank-api.js";
+import { el, paymentSummary } from "./payment-summary.js";
 
-const BRAND = "Tessel Bank · synthetic demo data";
+/** The caller closes this window as soon as it has the result, so the receipt stays this long first. */
+const RECEIPT_MS = 2500;
 
 export class TransferWindow {
   static definition(callers) {
@@ -38,56 +40,36 @@ export class TransferWindow {
   /** What the visitor sees while Tessel Bank reads the intent, instead of a blank window. */
   static showLoading() {
     document.title = "Tessel Bank · Confirm payment";
+    document.documentElement.lang = "en";
+    const stylesheet = (file) => Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL(file, import.meta.url).href });
     document.head.append(
       Object.assign(document.createElement("meta"), { name: "viewport", content: "width=device-width, initial-scale=1" }),
-      Object.assign(document.createElement("link"), { rel: "stylesheet", href: new URL("./window.css", import.meta.url).href }),
+      Object.assign(document.createElement("link"), { rel: "icon", href: new URL("../mark.svg", import.meta.url).href }),
+      stylesheet("./brand.css"),
+      stylesheet("./window.css"),
     );
-    const main = document.createElement("main");
-    const status = TransferWindow.el("p", "Checking the payment with SplitFlow… Nothing is paid yet.");
+    const mark = Object.assign(document.createElement("img"), { src: new URL("../mark.svg", import.meta.url).href, alt: "", width: 32, height: 32 });
+    const header = document.createElement("header");
+    header.append(mark, el("p", "Tessel Bank", "brand"), el("p", "Simulated bank, synthetic money"));
+    const status = el("p", "Checking the payment with SplitFlow. Nothing is paid yet.");
     status.setAttribute("role", "status");
-    main.append(TransferWindow.el("p", BRAND, "brand"), status);
-    document.body.replaceChildren(main);
+    const main = document.createElement("main");
+    main.append(status);
+    document.body.replaceChildren(header, main);
   }
 
   static show(state, resolve, reject) {
     const { payment } = state;
-    const main = document.createElement("main");
-    const details = document.createElement("dl");
-    for (const [label, value] of [
-      ["From", `${payment.fromHolder}, balance ${formatCents(payment.balanceCents)}`],
-      ["To", payment.toHolder],
-      ["Amount", formatCents(payment.amountCents)],
-      ["Balance after", formatCents(payment.balanceAfterCents)],
-      ["Reserve kept", formatCents(payment.reserveCents)],
-      ["SplitFlow intent", payment.intentId],
-    ]) {
-      details.append(TransferWindow.el("dt", label), TransferWindow.el("dd", value));
-    }
-    const error = TransferWindow.el("p", "", "error");
+    const main = document.querySelector("main");
+    const error = el("p", "", "error");
     error.setAttribute("role", "alert");
     error.hidden = true;
-    const confirm = TransferWindow.el("button", `Pay ${formatCents(payment.amountCents)}`);
-    const cancel = TransferWindow.el("button", "Don't pay", "secondary");
-    const actions = TransferWindow.el("div", "", "actions");
+    const confirm = el("button", `Pay ${formatCents(payment.amountCents)}`);
+    const cancel = el("button", "Don't pay", "secondary");
+    const actions = el("div", "", "actions");
     actions.append(confirm, cancel);
-    const heading = TransferWindow.el("h1", "Confirm this payment");
-    main.append(
-      TransferWindow.el("p", BRAND, "brand"),
-      heading,
-      TransferWindow.el("p", `The assistant on ${state.caller} asked Tessel Bank for this payment. Tessel Bank checked the amount with SplitFlow. Nothing is paid until you confirm here.`),
-      details,
-      error,
-      actions,
-    );
-    document.body.replaceChildren(main);
-    // Start on the heading, which Enter cannot activate, so a stray Enter pays nothing.
-    heading.tabIndex = -1;
-    heading.focus();
-
-    const finish = (title, text, result) => {
-      main.replaceChildren(TransferWindow.el("h1", title), TransferWindow.el("p", text));
-      resolve(result);
-    };
+    const summary = paymentSummary(payment);
+    TransferWindow.showStep(main, "Confirm this payment", `The assistant on ${state.caller} asked for it, and Tessel Bank checked the amount with SplitFlow. Nothing is paid until you confirm here.`, summary, error, actions);
 
     confirm.addEventListener("click", async () => {
       if (state.busy) return;
@@ -97,10 +79,14 @@ export class TransferWindow {
       try {
         const result = await createTransfer(payment.intentId, state.idempotencyKey);
         if (!result.ok) {
-          finish("Payment refused", `${result.reason} Nothing was paid.`, { ok: false, reason: result.reason });
+          TransferWindow.showStep(main, "Payment refused", `${result.reason} Nothing was paid.`);
+          resolve({ ok: false, reason: result.reason });
           return;
         }
-        finish("Paid", `Transfer ${result.transfer.id} is done. This window closes now.`, {
+        summary.classList.add("paid");
+        summary.querySelector("dd").textContent = payment.fromHolder; // Its balance was the one before paying.
+        TransferWindow.showStep(main, `${payment.toHolder} has been paid`, "The payment is done. This window closes by itself.", summary);
+        setTimeout(resolve, RECEIPT_MS, {
           ok: true,
           transferId: result.transfer.id,
           amount: formatCents(result.transfer.amount_cents),
@@ -120,11 +106,20 @@ export class TransferWindow {
     cancel.addEventListener("click", () => {
       if (state.busy) return;
       state.busy = true;
-      finish("Cancelled", "Nothing was paid. This window closes now.", {
+      TransferWindow.showStep(main, "Payment cancelled", "Nothing was paid. This window closes by itself.");
+      resolve({
         ok: false,
         reason: "The visitor cancelled in Tessel Bank's window. Nothing was paid.",
       });
     });
+  }
+
+  /** Shows a step and starts on its heading, which Enter cannot activate, so a stray Enter pays nothing. */
+  static showStep(main, title, text, ...content) {
+    const heading = el("h1", title);
+    heading.tabIndex = -1;
+    main.replaceChildren(heading, el("p", text), ...content);
+    heading.focus();
   }
 
   static hostOf(origin) {
@@ -133,12 +128,5 @@ export class TransferWindow {
     } catch {
       return "another site";
     }
-  }
-
-  static el(tag, text, className = "") {
-    const element = document.createElement(tag);
-    element.textContent = text;
-    if (className) element.className = className;
-    return element;
   }
 }

@@ -1,6 +1,8 @@
 // Boots the agent runtime in the page's assistant section (src/components/Assistant.tsx).
-// The runtime asks the visitor before any irreversible action, such as a payment, so
-// Tessel Bank adds no dialog of its own.
+// The runtime asks the visitor before any irreversible action, such as a payment. Tessel Bank only
+// shows that question as the payment it is.
+
+import { confirmActions } from "./confirm-dialog.js";
 
 const GREETING = "I can read the synthetic demo balance and pay the demo payee. You confirm every payment before it is made.";
 
@@ -22,11 +24,13 @@ async function start() {
       originUrl: siteBase,
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
+    const runtimeDialog = engine.onActionConfirm;
+    engine.onActionConfirm = (items) => confirmActions(items, runtimeDialog);
     if (engine.mockLLM) {
-      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings below; it goes straight from your browser to your provider.";
+      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings; it goes straight from your browser to your provider.";
       greet();
     } else if (needsKey(engine)) {
-      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings below; it goes straight from your browser to your provider.";
+      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings; it goes straight from your browser to your provider.";
     } else {
       status.textContent = "Assistant connected to this page.";
       greet();
