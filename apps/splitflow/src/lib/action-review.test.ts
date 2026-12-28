@@ -16,12 +16,15 @@ describe("reviewAction", () => {
 
   it("gives the reason when nothing can be paid", () => {
     const review = reviewAction(plan, DEMO_GROUPS, "mario", { payableCents: 0, reserveCents: 3000 });
-    expect(review?.figures).toEqual([]);
+    expect(review?.figures).toEqual([{ label: "Group", value: "Trip to Rome" }]);
     expect(review?.note).toContain("nothing can be paid now");
   });
 
-  it("asks to save nothing when the bank gave no answer for this plan", () => {
-    expect(reviewAction(plan, DEMO_GROUPS, "mario", null)).toMatchObject({ title: "Check this payment plan?", figures: [] });
+  it("names the group and saves nothing when the bank gave no answer for this plan", () => {
+    expect(reviewAction(plan, DEMO_GROUPS, "mario", null)).toMatchObject({
+      title: "Check this payment plan?",
+      figures: [{ label: "Group", value: "Trip to Rome" }],
+    });
   });
 
   it("names the group of an import", () => {
