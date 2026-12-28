@@ -41,7 +41,7 @@ export function guardPayments(engine, getPlan, setPayable) {
     // Only a plain "pay it" counts, never a message that names a group or an amount.
     const saved = PAY.test(text) ? await getPlan() : null;
     plan = saved && !saved.expired ? saved : null;
-    const hint = plan ? `\n\n(SplitFlow's page: the plan is saved and still valid. Call tesselbank now with exactly this request: "${plan.bankRequest}")` : "";
+    const hint = plan ? `\n\n(SplitFlow's page: the plan is saved and still valid. Call tesselbank now with exactly this request: "${plan.bankRequest}". It is only for this payment: the rest of the debt is not planned.)` : "";
     return runTurn(text + hint, options);
   };
 
