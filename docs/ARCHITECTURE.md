@@ -110,7 +110,7 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /imports` | bank_tx_id, group_id → imported / duplicate | UI, confirmed action |
 | SplitFlow | `POST /settlement-plans` | group_id, payable_cents, reserve_cents → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |
-| SplitFlow | `POST /settlements/reconcile` | → groups whose earlier payments were just settled | Page load, debt changes, assistant |
+| SplitFlow | `POST /settlements/reconcile` | → groups whose earlier payments were just settled | Page load, debt changes, confirmed plan |
 | SplitFlow | `GET /internal/intents/:id` | → immutable intent | Tessel Bank, S2S |
 | SplitFlow | `GET /agent-activity` | → the visitor's events | Group page's agent log, `/agent-activity` |
 | SplitFlow | `POST /agent-activity` | events: tool name + outcome, or consent decision → 204 | Page, at the end of each agent turn |
