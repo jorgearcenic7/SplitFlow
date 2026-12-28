@@ -200,6 +200,50 @@ test("an expense added from the dialog changes the balances", async ({ page }) =
   await expect(debt(page)).toContainText("€105.00");
 });
 
+test("the model picker switches models in place, offers another after a failure and goes back to the demo", async ({ page, context }) => {
+  await context.addInitScript(() => {
+    if (sessionStorage.getItem("nsweb-byok-router") !== null || localStorage.getItem("nsweb-byok-profiles-v1")) return;
+    const profile = { id: "or", name: "OpenRouter", key: "sk-or-e2e-visitor-key", router: "https://openrouter.ai/api/v1", model: "google/gemma-4-31b-it:free" };
+    localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "or", updatedAt: "2026-12-27", profiles: [profile] }));
+  });
+  const asked: string[] = [];
+  await context.route("https://openrouter.ai/**", (route) => {
+    if (route.request().url().endsWith("/models")) {
+      const models = ["openrouter/free", "google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"];
+      return route.fulfill({ json: { data: models.map((id) => ({ id, supported_parameters: ["tools"], pricing: { completion: "0" } })) } });
+    }
+    if (!route.request().url().endsWith("/chat/completions")) return route.fulfill({ status: 404, json: {} });
+    asked.push(route.request().postDataJSON().model);
+    return route.fulfill({ status: 429, json: { error: { message: "Rate limited" } } });
+  });
+  const pill = page.getByRole("button", { name: /^Model: / });
+  const picker = page.getByRole("dialog", { name: "Choose a model" });
+
+  await page.goto("/groups/rome");
+  await expect(pill).toHaveText("gemma-4-31b-it");
+  await page.getByRole("button", { name: "What do I owe?" }).click();
+  await page.getByRole("button", { name: "Choose another model" }).click();
+  await picker.getByRole("button", { name: /^Automatic/ }).click();
+  await expect(pill).toHaveText("Automatic");
+  await expect(page.locator("#ns-msgs .ns-msg.user")).toHaveCount(1);
+
+  await page.getByRole("textbox", { name: /Type a request/ }).fill("What do I owe?");
+  await page.getByRole("button", { name: "Send", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Choose another model" })).toHaveCount(2);
+  expect(new Set(asked)).toEqual(new Set(["google/gemma-4-31b-it:free", "openrouter/free"]));
+
+  await pill.click();
+  await picker.getByRole("button", { name: "Search all models" }).click();
+  await picker.getByRole("searchbox").fill("glm");
+  await picker.getByRole("button", { name: /^glm-5.3/ }).click();
+  await page.reload();
+  await expect(pill).toHaveText("glm-5.3");
+
+  await pill.click();
+  await picker.getByRole("button", { name: "Back to the free scripted demo" }).click();
+  await expect(pill).toHaveText("Scripted demo");
+});
+
 const debt = (page: Page) => page.getByRole("listitem").filter({ hasText: "Mario pays Jorge" });
 const replies = (page: Page) => page.locator("#ns-msgs .ns-msg.bot").filter({ hasText: DONE });
 
@@ -210,7 +254,7 @@ async function connectAssistant(page: Page) {
   if (!(await key.isVisible())) await page.locator(".ns-settings > summary").click();
   await key.fill(VISITOR_KEY);
   await page.getByRole("button", { name: "Save and start" }).click();
-  await expect(page.locator("#assistant-status")).toHaveText("Assistant connected to this page.");
+  await expect(page.locator("#assistant-status")).toContainText("The model writes the replies.");
 }
 
 async function requestPlan(page: Page) {
