@@ -5,10 +5,11 @@
 import { confirmActions } from "./confirm-dialog.js";
 import { guardPayments } from "./payment-guard.js";
 
-const GREETING = "I can show what you owe in your groups, import your Tessel Bank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to Tessel Bank for you to confirm there.";
+const GREETING = "I can show what you owe, import your Tessel Bank card payments as expenses, and plan a payment that keeps a minimum balance in your bank.";
 const SUGGESTIONS = [
   ["What do I owe?", "What do I owe?"],
-  ["Plan my payment", "Plan my payment for the Trip to Rome with Tessel Bank, keeping 30 euros in the bank."],
+  ["Plan my payment, keeping €30 in the bank", "Plan my payment for the Trip to Rome with Tessel Bank, keeping 30 euros in the bank."],
+  ["Import my card payments", "Import my Tessel Bank card payments into the Trip to Rome."],
 ];
 
 function greet() {
@@ -41,6 +42,7 @@ function focusConsentCard() {
   const card = cards[cards.length - 1];
   const title = card?.querySelector(".ns-consent-title");
   if (!title) return;
+  title.firstChild.textContent = title.firstChild.textContent.replace("🔗 ", ""); // The card has its own look.
   card.setAttribute("role", "group");
   card.setAttribute("aria-label", title.textContent);
   const active = document.activeElement;
@@ -114,7 +116,7 @@ async function start() {
     engine.onActionConfirm = (items) => confirmActions(items, runtimeDialog);
     addModelPicker(engine);
     if (engine.mockLLM) {
-      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, select Scripted demo in the message box.";
+      status.textContent = "Demo mode: scripted replies, not an AI model. Select Scripted demo to connect one.";
       greet();
     } else if (needsKey(engine)) {
       status.textContent = "The assistant needs an AI model. Select Choose a model to connect one. Your key goes straight from your browser to your provider.";

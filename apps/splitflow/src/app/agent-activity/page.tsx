@@ -18,7 +18,7 @@ export default function AgentActivityPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-bold tracking-tight">Agent activity</h1>
+        <h1 className="text-[26px] font-semibold tracking-[-0.015em]">Agent activity</h1>
         <p className="mt-1 max-w-prose text-muted">
           Every step of your session: what was done, with which tool, and who authorized it. The AI never sets amounts:
           our code calculates them and Tessel Bank confirms every payment in its own window.
@@ -30,11 +30,11 @@ export default function AgentActivityPage() {
           No activity yet. Ask the assistant what you owe to start.
         </p>
       ) : (
-        <ol className="flex flex-col gap-3">
+        <ol className="divide-y divide-line border-y border-line">
           {entries.map((event) => {
             const actor = describeActor(event);
             return (
-              <li key={event.seq} className={card}>
+              <li key={event.seq} className="py-4">
                 <div className="flex items-start gap-3.5">
                   <ActorIcon actor={actor} />
                   <div className="min-w-0 grow">

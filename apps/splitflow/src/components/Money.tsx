@@ -8,7 +8,7 @@ function balanceColor(cents: number): string {
 
 /** A headline amount. */
 export function BigAmount({ cents }: { cents: number }) {
-  return <span className="text-6xl leading-none font-bold tracking-[-0.045em] sm:text-7xl">{formatCents(cents)}</span>;
+  return <p className="text-[52px] leading-none font-semibold tracking-[-0.03em]">{formatCents(cents)}</p>;
 }
 
 /** Signed balance: green when the member is owed money, rust when they owe. */

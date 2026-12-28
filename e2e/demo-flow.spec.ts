@@ -46,7 +46,7 @@ test("Mario pays €50 now, keeps €30 in the bank and owes €70", async ({ pa
   page.once("dialog", (dialog) => dialog.accept());
   await page.getByRole("button", { name: "Reset demo" }).click();
   await page.waitForURL("**/dashboard");
-  await page.getByRole("link", { name: /Trip to Rome/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /Trip to Rome/ }).click();
   await expect(debt(page)).toContainText("€120.00");
   await expectBalances(context, { Mario: "€80.00", Jorge: "€250.00" });
 });
@@ -258,7 +258,7 @@ test("an expense can be edited and deleted", async ({ page }) => {
 
 test("Mario creates a group with Gonzalo and pays him through Tessel Bank", async ({ page, context }) => {
   await page.goto("/dashboard");
-  await page.getByRole("button", { name: "New group" }).click();
+  await page.getByRole("main").getByRole("button", { name: "New group" }).click();
   const dialog = page.getByRole("dialog", { name: "New group" });
   await dialog.getByLabel("Name").fill("Ski weekend");
   await dialog.getByRole("checkbox", { name: "Jorge" }).uncheck();
@@ -311,7 +311,7 @@ test("when Tessel Bank cannot be reached, the reset and the trap change nothing 
   await context.unroute(`${OPENBANK}/**`);
   await page.getByRole("button", { name: "Retry reset" }).click();
   await page.waitForURL("**/dashboard");
-  await page.getByRole("link", { name: /Trip to Rome/ }).click();
+  await page.getByRole("main").getByRole("link", { name: /Trip to Rome/ }).click();
   await expect(debt(page)).toContainText("€120.00");
 });
 

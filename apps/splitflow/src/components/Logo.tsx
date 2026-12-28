@@ -10,8 +10,8 @@ export function Mark({ className = "" }: { className?: string }) {
 
 export function Logo() {
   return (
-    <span className="flex items-center gap-2 text-2xl leading-none font-bold tracking-[-0.035em] sm:text-[28px]">
-      <Mark className="size-8 text-brand sm:size-10" />
+    <span className="flex items-center gap-2 text-[21px] leading-none font-bold tracking-[-0.02em] max-[24rem]:gap-1.5 max-[24rem]:text-[17px]">
+      <Mark className="size-7.5 text-brand max-[24rem]:size-6.5" />
       SplitFlow
     </span>
   );

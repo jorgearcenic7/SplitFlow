@@ -79,6 +79,8 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 - [x] "Try to trick the agent" plants a labelled prompt injection in the demo bank (2026-12-27).
 - [x] Groups can be created and expenses edited, deleted and dated, as in any expense app (2026-12-27). New groups use the
       demo's three people, only Mario's bank account pays, and Gonzalo gets an account so he can be paid.
+- [x] Both sites look like banking apps (2026-12-28): white pages with ruled lists, and the agent in a dark full-height
+      panel, a full-screen sheet on phones. Only styles and layout change: same names, logos, typefaces and confirmations.
 - [ ] Press Submit on Devpost and rename "Open Agentic Web Project" to SplitFlow: pending.
 - [x] Pinned revision of the official repo: `3655714` (2026-12-25, #33), set in `tools/agentic-web.mjs`.
 - [ ] Stack confirmed by all three: pending.

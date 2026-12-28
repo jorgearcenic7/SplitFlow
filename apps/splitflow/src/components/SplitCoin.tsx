@@ -14,22 +14,22 @@ interface Slice {
   textClassName: string;
 }
 
-/** A slice of the coin, centered on the vertical axis and slid away from the middle. */
-function CoinSlice({ slice, share, up }: { slice: Slice; share: number; up: boolean }) {
-  const direction = up ? -1 : 1;
+/** A slice of the coin, centered on the horizontal axis and slid away from the middle. */
+function CoinSlice({ slice, share, right }: { slice: Slice; share: number; right: boolean }) {
+  const direction = right ? 1 : -1;
   const half = share * Math.PI;
-  const y = CENTER + (direction * GAP) / 2;
-  const edgeX = RADIUS * Math.sin(half);
-  const edgeY = y + direction * RADIUS * Math.cos(half);
-  const labelY = y + direction * RADIUS * 0.58;
-  const path = `M${CENTER} ${y}L${CENTER - edgeX} ${edgeY}A${RADIUS} ${RADIUS} 0 ${share > 0.5 ? 1 : 0} ${up ? 1 : 0} ${CENTER + edgeX} ${edgeY}z`;
+  const x = CENTER + (direction * GAP) / 2;
+  const edgeX = x + direction * RADIUS * Math.cos(half);
+  const edgeY = RADIUS * Math.sin(half);
+  const labelX = share === 1 ? CENTER : x + direction * RADIUS * 0.52;
+  const path = `M${x} ${CENTER}L${edgeX} ${CENTER - edgeY}A${RADIUS} ${RADIUS} 0 ${share > 0.5 ? 1 : 0} ${right ? 1 : 0} ${edgeX} ${CENTER + edgeY}z`;
   return (
     <>
       {share === 1 ? <circle cx={CENTER} cy={CENTER} r={RADIUS} className={slice.className} /> : <path d={path} className={slice.className} />}
       {share >= MIN_LABEL_SHARE && (
-        <text textAnchor="middle" x={CENTER} y={share === 1 ? CENTER : labelY} className={slice.textClassName}>
-          <tspan className="text-2xl font-bold">{formatCents(slice.cents)}</tspan>
-          <tspan x={CENTER} dy="20" className="text-sm font-semibold">
+        <text textAnchor="middle" x={labelX} y={CENTER} className={slice.textClassName}>
+          <tspan className="text-[22px] font-semibold">{formatCents(slice.cents)}</tspan>
+          <tspan x={labelX} dy="22" className="text-base font-medium">
             {slice.label}
           </tspan>
         </text>
@@ -42,10 +42,10 @@ function CoinSlice({ slice, share, up }: { slice: Slice; share: number; up: bool
 export function SplitCoin({ nowCents, laterCents }: { nowCents: Cents; laterCents: Cents }) {
   const nowShare = nowCents / (nowCents + laterCents);
   return (
-    <svg aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-full max-w-52 shrink-0 @2xl:w-52">
-      <CoinSlice up share={nowShare} slice={{ label: "Pay now", cents: nowCents, className: "fill-gold", textClassName: "fill-ink" }} />
+    <svg aria-hidden="true" viewBox={`0 0 ${SIZE} ${SIZE}`} className="w-40 shrink-0">
+      <CoinSlice right share={nowShare} slice={{ label: "Pay now", cents: nowCents, className: "fill-gold", textClassName: "fill-ink" }} />
       {laterCents > 0 && (
-        <CoinSlice up={false} share={1 - nowShare} slice={{ label: "Later", cents: laterCents, className: "fill-night", textClassName: "fill-white" }} />
+        <CoinSlice right={false} share={1 - nowShare} slice={{ label: "Later", cents: laterCents, className: "fill-night", textClassName: "fill-white" }} />
       )}
     </svg>
   );

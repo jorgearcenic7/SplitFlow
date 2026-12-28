@@ -1,7 +1,7 @@
 "use client";
 
 import { formatCents, suggestTransfers } from "@splitflow/domain";
-import { Check, Plus } from "lucide-react";
+import { Check } from "lucide-react";
 import { notFound } from "next/navigation";
 import { Suspense, useState } from "react";
 import { AgentLog } from "@/components/AgentLog";
@@ -14,7 +14,7 @@ import { balanceLabel, BigAmount } from "@/components/Money";
 import { PlanCard } from "@/components/PlanCard";
 import { Statement } from "@/components/Statement";
 import { TrapCard } from "@/components/TrapCard";
-import { card, goldButton, nightButton } from "@/components/styles";
+import { card, primaryButton, secondaryButton, sectionTitle } from "@/components/styles";
 import { BANK_PAYER, DEMO_RESERVE_CENTS, groupBalances, groupTotal, memberName, memberPaid, memberShare, type Group, type GroupExpense } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 import { TOUR_GROUP, TOUR_PERSONA } from "@/lib/tour";
@@ -61,7 +61,7 @@ export function GroupView({ groupId, openbankOrigin }: { groupId: string; openba
   const canTrick = group.id === TOUR_GROUP && persona === TOUR_PERSONA && mine < 0 && group.payments.length === 0;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-x-11 gap-y-8 @xl:grid-cols-2">
       <Statement
         figures={[
           { label: "Group total", value: formatCents(groupTotal(group)) },
@@ -70,38 +70,32 @@ export function GroupView({ groupId, openbankOrigin }: { groupId: string; openba
         ]}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h1 className="text-xl font-semibold">{group.name}</h1>
-          <p className="text-[15px] text-night-muted">{group.members.map((m) => m.name).join(", ")}</p>
+          <h1 className="text-[26px] leading-tight font-semibold tracking-[-0.015em]">{group.name}</h1>
+          <p className="text-sm text-muted">{group.members.map((m) => m.name).join(", ")}</p>
         </div>
-        <div className="flex flex-wrap items-end justify-between gap-5">
-          <div className="flex flex-col gap-2">
-            <p className="text-[17px] text-night-muted">{label}</p>
+        <div className="flex flex-wrap items-end justify-between gap-x-4 gap-y-5">
+          <div className="flex flex-col gap-1">
+            <p className="text-muted">{label}</p>
             <BigAmount cents={Math.abs(mine)} />
           </div>
-          <div className="flex w-full flex-wrap gap-2.5 sm:w-auto">
-            <button type="button" onClick={() => setEditing("new")} className={`${nightButton} grow`}>
-              <Plus aria-hidden="true" className="size-4.5" />
+          <div className="flex w-full gap-2 @lg:w-auto">
+            <button type="button" onClick={() => setEditing("new")} className={`${secondaryButton} grow`}>
               Add expense
             </button>
             {mine < 0 && persona === BANK_PAYER && (
-              <button
-                type="button"
-                data-tour="pay"
-                onClick={requestPlan}
-                className={`${goldButton} grow`}
-              >
+              <button type="button" data-tour="pay" onClick={requestPlan} className={`${groupPlan ? secondaryButton : primaryButton} grow`}>
                 Pay with Tessel Bank
               </button>
             )}
           </div>
         </div>
         {mine < 0 && persona !== BANK_PAYER && (
-          <p className="text-[15px] text-night-muted">Only Mario&apos;s Tessel Bank account pays in this demo. Open the Trip to Rome as Mario to try it.</p>
+          <p className="text-[15px] text-muted">Only Mario&apos;s Tessel Bank account pays in this demo. Open the Trip to Rome as Mario to try it.</p>
         )}
       </Statement>
 
       {message && (
-        <p role={message.failed ? "alert" : "status"} className={`${card} ${message.failed ? "text-owe" : ""}`}>
+        <p role={message.failed ? "alert" : "status"} className={`${card} col-span-full ${message.failed ? "text-owe" : ""}`}>
           {message.text}
         </p>
       )}
@@ -122,10 +116,8 @@ export function GroupView({ groupId, openbankOrigin }: { groupId: string; openba
         </Suspense>
       )}
       <ExpensesCard group={group} persona={persona} onEdit={setEditing} />
-      <div className="flex flex-wrap items-start gap-5 *:min-w-0 *:flex-[1_1_20rem]">
-        <BalancesCard group={group} persona={persona} />
-        <AgentLog />
-      </div>
+      <BalancesCard group={group} persona={persona} />
+      <AgentLog />
 
       {editing === "new" && (
         <ExpenseDialog
@@ -159,13 +151,13 @@ export function GroupView({ groupId, openbankOrigin }: { groupId: string; openba
 function PaymentsCard({ group }: { group: Group }) {
   if (group.payments.length === 0) return null;
   return (
-    <section className={card}>
-      <h2 className="mb-3 text-xl font-bold">Paid through Tessel Bank</h2>
+    <section className="col-span-full">
+      <h2 className={`${sectionTitle} mb-3`}>Paid through Tessel Bank</h2>
       <ul className="flex flex-col gap-3">
         {group.payments.map((p, index) => (
           <li key={index} className="flex items-center gap-3">
-            <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-owed-soft">
-              <Check aria-hidden="true" className="size-5.5 text-owed" />
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-owed-soft">
+              <Check aria-hidden="true" className="size-4.5 text-owed" />
             </span>
             <span>
               {memberName(group, p.fromId)} paid {memberName(group, p.toId)}{" "}

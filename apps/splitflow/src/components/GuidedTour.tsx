@@ -6,7 +6,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { isTourDone, TOUR_GROUP, TOUR_LENGTH, TOUR_PATH, tourStep } from "@/lib/tour";
-import { useAssistantScene } from "./Assistant";
+import { closeAssistant, openAssistant, useAssistantScene, useWindowOffered } from "./Assistant";
 import { nightButton } from "./styles";
 
 /** Takes a judge from the debt to the payment, one button at a time. Open while the address says so (TOUR_HREF). */
@@ -20,10 +20,9 @@ function TourCard() {
   const router = useRouter();
   const { groups, persona, plan } = useStore();
   const scene = useAssistantScene();
-  const [windowOfferedFor, setWindowOfferedFor] = useState<string>();
   const [expiredPlan, setExpiredPlan] = useState<string>();
   const planId = plan?.intentId;
-  if (scene === "window" && planId !== windowOfferedFor) setWindowOfferedFor(planId);
+  const windowOffered = useWindowOffered(planId);
 
   useEffect(() => {
     if (!plan) return;
@@ -39,13 +38,17 @@ function TourCard() {
       persona,
       plan,
       planExpired: planId !== undefined && planId === expiredPlan,
-      windowOffered: planId !== undefined && planId === windowOfferedFor,
+      windowOffered,
       scene,
     });
 
   const target = step?.target;
   useEffect(() => {
-    const button = target && document.querySelector<HTMLElement>(target);
+    if (!target) return;
+    // On phones the agent covers the page, so show the side the button is on.
+    if (target.startsWith("#agent-app")) openAssistant();
+    else closeAssistant();
+    const button = document.querySelector<HTMLElement>(target);
     if (!button) return;
     button.classList.add("tour-target");
     if (isCovered(button)) button.scrollIntoView({ block: "center" });
@@ -64,7 +67,7 @@ function TourCard() {
     <section
       id="guided-tour"
       aria-label="Guided tour"
-      className="fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 rounded-2xl bg-night p-4 text-white shadow-xl sm:right-auto sm:w-md lg:bottom-6 lg:left-8 lg:p-5"
+      className="fixed inset-x-3 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-60 rounded-2xl bg-night p-4 text-white shadow-xl sm:right-auto sm:w-md lg:bottom-6 lg:left-[calc(13.5rem+1.5rem)] lg:p-5"
     >
       <div className="flex items-center justify-between gap-3">
         <p className="text-sm text-night-muted">

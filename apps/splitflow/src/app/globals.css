@@ -3,33 +3,37 @@
 @theme {
   --font-sans: var(--font-schibsted), system-ui, sans-serif;
 
-  --radius-xl: 10px;
-  --radius-2xl: 14px;
+  --radius-xl: 8px;
+  --radius-2xl: 10px;
 
-  --color-canvas: #f3f2f7;
+  --color-canvas: #ffffff;
   --color-surface: #ffffff;
-  --color-sunken: #eceaf3;
-  --color-line: #ddd9e8;
+  --color-sunken: #f3f1f8;
+  --color-line: #e3e0ea;
+  /* The outline of buttons and fields. */
+  --color-control: #aaa2bf;
   --color-ink: #170b36;
   --color-muted: #5c5574;
 
-  /* Violet is for actions. Gold is the money that moves now, on the plan and on the button that starts it. */
+  /* Violet is for actions. Gold is the money that moves now and the step that waits for the visitor. */
   --color-brand: #5a2be2;
   --color-gold: #f2c230;
 
-  /* The dark statement at the top of a page. */
-  --color-night: #22114f;
-  --color-night-line: #7c68be;
-  --color-night-muted: #cfc3f7;
+  /* The agent's panel, the only dark area of the page. */
+  --color-night: #1b0d42;
+  --color-night-raised: #2b1b5e;
+  --color-night-line: #46357f;
+  --color-night-muted: #c3b8ea;
+  --color-night-mark: #a78bfa;
+
+  /* The desktop menu. */
+  --color-side: #f8f7fa;
+  --color-side-active: #eae6f4;
 
   /* Balances: green when you are owed, rust when you owe. They differ in sign too, not only in hue. */
   --color-owed: #0b7252;
   --color-owed-soft: #def1ea;
   --color-owe: #a3360f;
-
-  --color-notice: #fff6dc;
-  --color-notice-line: #e3bf4f;
-  --color-notice-ink: #5e4500;
 }
 
 html {
@@ -78,6 +82,13 @@ html {
 }
 
 /* Room to scroll the end of the page clear of the tour's card. */
-body:has(#guided-tour) {
+body:has(#guided-tour) :is(main, .assistant) {
   padding-bottom: 13rem;
+}
+
+/* On desktop the card sits under the page and leaves the agent's panel alone. */
+@media (min-width: 64rem) {
+  body:has(#guided-tour) .assistant {
+    padding-bottom: 1rem;
+  }
 }
