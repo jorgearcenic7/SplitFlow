@@ -31,6 +31,13 @@ export interface PaymentPlan extends PaymentQuote {
   bankRequest: string;
 }
 
+const time = new Intl.DateTimeFormat("en-GB", { timeStyle: "short" });
+
+/** The visitor's local time when the plan expires, such as "16:31". */
+export function planValidUntil({ expiresAt }: Pick<PaymentPlan, "expiresAt">): string {
+  return time.format(new Date(expiresAt));
+}
+
 export type QuoteResult = PaymentQuote | { ok: false; reason: string };
 export type PlanResult = PaymentPlan | { ok: false; reason: string };
 

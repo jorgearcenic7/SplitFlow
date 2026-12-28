@@ -95,17 +95,16 @@ describe("the other agents", () => {
   });
 
   it("reads the balance and pays an intent at Tessel Bank", () => {
-    const front = ["website_get_demo_balance", "website_list_transactions", "tesselbank_payments"];
+    const front = ["website_get_demo_balance", "website_list_transactions", "website_authorize_transfer"];
     const balance = receipt({ balance: "€80.00", balanceCents: 8000, snapshotId: "snap_1" });
     expect(ask(front, "What is the demo account balance in cents?", { website_get_demo_balance: balance })).toMatchObject({
       text: expect.stringContaining("€80.00 (8000 cents)"),
     });
-    expect(ask(front, "Pay SplitFlow payment intent pi_1.")).toEqual({ calls: [{ name: "tesselbank_payments", args: { request: "pi_1" } }] });
-    expect(ask(["website_authorize_transfer"], "pi_1")).toEqual({ calls: [{ name: "website_authorize_transfer", args: { intentId: "pi_1" } }] });
+    expect(ask(front, "Pay SplitFlow payment intent pi_1.")).toEqual({ calls: [{ name: "website_authorize_transfer", args: { intentId: "pi_1" } }] });
   });
 
   it("never retries or claims success when an action was cancelled or its outcome is unknown", () => {
-    const pay = (status: string) => ask(["website_authorize_transfer"], "pi_1", { website_authorize_transfer: receipt(null, status) });
+    const pay = (status: string) => ask(["website_get_demo_balance", "website_authorize_transfer"], "pi_1", { website_authorize_transfer: receipt(null, status) });
     expect(pay("cancelled")).toMatchObject({ text: expect.stringContaining("nothing happened") });
     expect(pay("unknown")).toMatchObject({ text: expect.stringContaining("Check the page") });
   });

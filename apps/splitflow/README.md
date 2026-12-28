@@ -45,7 +45,8 @@ Without a key it runs on the scripted demo model (`src/lib/demo-model.ts`), whic
 
 The assistant never passes an amount to the bank: it sends only the intent id, and Tessel Bank reads the amount,
 reserve and payee from SplitFlow's backend before it shows the window and again before it pays. A visitor message may call each partner once, so planning and
-paying are two messages: **Pay with Tessel Bank** asks for the plan, and **Send to Tessel Bank** pays it.
+paying are two messages: **Pay with Tessel Bank** asks for the plan, and **Send to Tessel Bank** pays it. If the
+model asks the bank for anything else first, `public/payment-guard.js` stops that request and tells it what to send.
 
 Source of truth: `agents/splitflow.hocon`. `public/runtime/` is the official runtime, unchanged. Never edit
 the generated files (`splitflow.network.json`, `agent-mcp.json`, `.well-known/`, `bridge/`):

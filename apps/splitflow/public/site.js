@@ -3,6 +3,7 @@
 // before any money moves. SplitFlow only rewords the runtime's confirmation of its own actions.
 
 import { confirmActions } from "./confirm-dialog.js";
+import { guardPayments } from "./payment-guard.js";
 
 const GREETING = "I can show what you owe in your groups, import your Tessel Bank card payments as expenses, plan a payment that keeps a minimum balance in your bank, and send it to Tessel Bank for you to confirm there.";
 
@@ -78,6 +79,7 @@ async function start() {
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
     reportToolCalls(engine.trace);
+    guardPayments(engine, async () => (await window.splitflowPage?.getState())?.plan);
     addEventListener("pagehide", flushReports);
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {

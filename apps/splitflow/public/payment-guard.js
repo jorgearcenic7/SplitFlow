@@ -1,0 +1,45 @@
+// Keeps "Pay the planned payment" on track, also with a slow or weak model. The runtime allows one request per partner
+// and 90 seconds of agents' work in each message. The visitor still allows the request on the consent card and
+// confirms the payment in the bank's window.
+
+const PAY = /^\W*(?:(?:yes|ok|okay|please|sí|vale)\W+)?(?:(?:pay|send)(?: (?:it|now|the plan|the payment|the planned payment))*(?: (?:with|to|through) tessel bank)?|págalo|envíalo|(?:paga|envía)(?: el (?:plan|pago(?: planificado)?))?(?: (?:con|a) tessel bank)?)(?: now| please| ya)?\W*$/i;
+
+/** After this many refusals in one message, the visitor decides on the consent card as usual. */
+const MAX_REFUSALS = 2;
+
+/** Wraps the engine's own methods; the runtime's files stay as published. getPlan returns the agent's view of the plan. */
+export function guardPayments(engine, getPlan) {
+  const runTurn = engine.runTurn.bind(engine);
+  const requestConsent = engine.requestConsent.bind(engine);
+  const execute = engine.actions.execute.bind(engine.actions);
+  let plan = null; // The plan this message pays, if any.
+  let refusals = 0;
+  let turn = null;
+
+  // Tell the model what to send, which saves it a call to read the plan.
+  engine.runTurn = async (text, options) => {
+    refusals = 0;
+    // Only a plain "pay it" counts, never a message that names a group or an amount.
+    const saved = PAY.test(text) ? await getPlan() : null;
+    plan = saved && !saved.expired ? saved : null;
+    const hint = plan ? `\n\n(SplitFlow's page: the plan is saved and still valid. Call tesselbank now with exactly this request: "${plan.bankRequest}")` : "";
+    return runTurn(text + hint, options);
+  };
+
+  // Asking the bank anything else first would use up its one request, so stop that before it leaves the page.
+  engine.requestConsent = async (info, composition) => {
+    turn = composition;
+    if (plan && !info.requestText.includes(plan.intentId) && refusals < MAX_REFUSALS) {
+      refusals += 1;
+      throw new Error(`Nothing was sent. The plan is already saved, so no balance is needed. Call this tool again now with exactly this request: "${plan.bankRequest}"`);
+    }
+    return requestConsent(info, composition);
+  };
+
+  // The runtime stops the agents' clock while the visitor reads a card, but not while they are in the bank's window.
+  engine.actions.execute = (actions, confirm, id) => {
+    const run = () => execute(actions, confirm, id);
+    const inBankWindow = actions.some(({ entry }) => entry.availability === "bridge" && entry.effect !== "read");
+    return inBankWindow ? engine.askVisitor(run, turn) : run();
+  };
+}
