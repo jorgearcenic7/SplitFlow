@@ -93,6 +93,40 @@ test("without a key, the scripted demo pays the plan and no AI provider is calle
   expect(new Set(sent.map(({ request }) => new URL(request.url()).origin))).toEqual(new Set([SPLITFLOW, OPENBANK]));
 });
 
+test("the guided tour leads from the debt to the verified payment", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Take the guided tour" }).click();
+  const tour = page.getByRole("region", { name: "Guided tour" });
+  const next = page.locator(".tour-target");
+
+  await expect(tour).toContainText("Mario owes Jorge €120.00");
+  await expect(next).toHaveText("Pay with Tessel Bank");
+  await next.click();
+  await expect(tour).toContainText("Let the two agents talk");
+  await expect(next).toHaveText("Allow");
+  await next.click();
+  await expect(tour).toContainText("Check the figures");
+  await page.getByRole("button", { name: "Save plan" }).click();
+
+  await expect(tour).toContainText("Send the €50.00 to the bank");
+  await expect(next).toContainText("Send to Tessel Bank");
+  await next.click();
+  await expect(tour).toContainText("Allow the payment request");
+  await next.click();
+  await expect(next).toHaveText("Open Tessel Bank");
+  const opened = page.waitForEvent("popup");
+  await next.click();
+  await (await opened).getByRole("button", { name: "Pay €50.00" }).click();
+
+  await expect(tour).toContainText("Check it with the bank");
+  await expect(next).toHaveText("Verify payment");
+  await next.click();
+  await expect(tour).toContainText("€50.00 paid, €70.00 left");
+
+  await tour.getByRole("button", { name: "Close" }).click();
+  await expect(tour).toBeHidden();
+});
+
 test("the plan can be sent as soon as the assistant finishes it, however slow the model is", async ({ page }) => {
   await page.route("**/api/demo-model/**", async (route) => {
     await new Promise((resolve) => setTimeout(resolve, 800));

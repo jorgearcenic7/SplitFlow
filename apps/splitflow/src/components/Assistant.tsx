@@ -2,6 +2,7 @@
 
 import { Landmark } from "lucide-react";
 import { memo, useEffect, useSyncExternalStore } from "react";
+import type { AssistantScene } from "@/lib/tour";
 import { Mark } from "./Logo";
 
 const SCRIPT_ID = "splitflow-assistant";
@@ -63,6 +64,22 @@ function onBusyChange(notify: () => void) {
 }
 
 export const useAssistantBusy = () => useSyncExternalStore(onBusyChange, isAssistantBusy, () => false);
+
+/** Which of the runtime's cards or dialogs waits for the visitor, if any. */
+function assistantScene(): AssistantScene {
+  if (document.querySelector("dialog.action-review")) return "review";
+  if (document.querySelector("#agent-app .ns-action-window .ns-consent-actions")) return "window";
+  if (document.querySelector("#agent-app .ns-consent-actions")) return "consent";
+  return isAssistantBusy() ? "busy" : "idle";
+}
+
+function onSceneChange(notify: () => void) {
+  const observer = new MutationObserver(notify);
+  observer.observe(document.body, { subtree: true, childList: true, attributeFilter: ["data-turn-active"] });
+  return () => observer.disconnect();
+}
+
+export const useAssistantScene = () => useSyncExternalStore(onSceneChange, assistantScene, () => "idle" as const);
 
 /** Set by public/site.js once the assistant can take messages. */
 const isAssistantReady = () => document.querySelector("#agent-app[data-ready]") !== null;

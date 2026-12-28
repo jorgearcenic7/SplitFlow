@@ -40,6 +40,9 @@ function demoExpense(id: string, description: string, payerId: MemberId, amountC
   return { id, description, payerId, amountCents, shares: splitEqually(amountCents, ids) };
 }
 
+/** What the demo keeps in Mario's bank account. */
+export const DEMO_RESERVE_CENTS: Cents = 3000;
+
 /** Synthetic demo data, seeded into the database: the Rome trip from the demo script (€720, €240 each). */
 export const DEMO_GROUPS: Group[] = [
   {

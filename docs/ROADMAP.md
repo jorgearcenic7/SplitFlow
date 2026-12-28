@@ -38,6 +38,7 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 - [x] Faster CI (#24), fewer database queries (#23, #30) and the latest official runtime (#33).
 - [ ] Full `check_site.mjs` run on both public URLs, with a real model key. Without one
       (`--scripted-only`), both passed on 2026-12-27.
+- [x] Guided tour for judges, from the debt to the verified payment, at `/groups/rome?tour=1`.
 - [x] Card payment import checked in production, twice: the duplicate is ignored (2026-12-27).
 
 ## Open pull requests

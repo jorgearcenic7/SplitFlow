@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { Schibsted_Grotesk } from "next/font/google";
-import type { ReactNode } from "react";
+import { Suspense, type ReactNode } from "react";
 import { preload, preloadModule } from "react-dom";
 import { RUNTIME_MODULES } from "../../../../tools/runtime-modules";
 import { Assistant } from "@/components/Assistant";
 import { Header } from "@/components/Header";
+import { GuidedTour } from "@/components/GuidedTour";
 import { BottomNav } from "@/components/Nav";
 import { StoreProvider } from "@/lib/store";
 import "./globals.css";
@@ -37,6 +38,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
             <Assistant />
           </div>
           <BottomNav />
+          {/* It reads the address, which the pages built ahead of time do not know. */}
+          <Suspense>
+            <GuidedTour />
+          </Suspense>
         </StoreProvider>
       </body>
     </html>

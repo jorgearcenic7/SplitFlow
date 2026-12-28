@@ -50,3 +50,25 @@ html {
 .bg-night :focus-visible {
   outline-color: var(--color-gold);
 }
+
+/* The button the guided tour asks for next. Two rings, so one shows on light cards and the other on the dark one. */
+.tour-target {
+  box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 6px var(--color-brand);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour-target {
+    animation: tour-pulse 1.4s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes tour-pulse {
+  to {
+    box-shadow: 0 0 0 3px var(--color-surface), 0 0 0 10px color-mix(in srgb, var(--color-brand) 45%, transparent);
+  }
+}
+
+/* Room to scroll the end of the page clear of the tour's card. */
+body:has(#guided-tour) {
+  padding-bottom: 13rem;
+}
