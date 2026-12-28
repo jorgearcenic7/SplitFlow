@@ -61,6 +61,17 @@ it("takes what can be paid only from the bank's own answer, for one message", as
   expect(setPayable).toHaveBeenLastCalledWith(receipts[0]!.result);
 });
 
+it("sends the model to the bank, not the visitor to a dialog, when it plans before the bank has answered", async () => {
+  const { engine } = guarded();
+  const planIt = () => engine.actions.execute([{ entry: { name: "plan_payment", availability: "local-only", effect: "irreversible" } }]);
+  await engine.runTurn("Pay what I owe, but keep €30 in my bank");
+  await expect(planIt()).rejects.toThrow("ask it that first");
+  await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "bridge", effect: "read" } }]);
+  expect(await planIt()).toBe(receipts);
+  await engine.runTurn("Plan it again");
+  await expect(planIt()).rejects.toThrow("Nothing was planned");
+});
+
 it.each([
   ["Plan my payment, keeping 30 euros in the bank.", true],
   ["Plan my payment, keeping 30.50 euros in the bank.", false],
