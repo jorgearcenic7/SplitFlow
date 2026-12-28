@@ -1,12 +1,21 @@
 import { formatCents } from "@splitflow/domain";
-import { groupTotal, memberName, memberShare, type Group } from "@/lib/groups";
-import { card } from "./styles";
+import { Pencil } from "lucide-react";
+import { formatDay, groupTotal, memberName, memberShare, type Group, type GroupExpense } from "@/lib/groups";
+import { card, iconButton } from "./styles";
 
 /** Phones show who paid and the visitor's share under the description instead of in their own columns. */
 const WIDE = "max-sm:hidden";
 
-export function ExpensesCard({ group, persona }: { group: Group; persona: string }) {
+export function ExpensesCard({ group, persona, onEdit }: { group: Group; persona: string; onEdit: (expense: GroupExpense) => void }) {
   const isMember = group.members.some((m) => m.id === persona);
+  if (group.expenses.length === 0) {
+    return (
+      <section className={card}>
+        <h2 className="mb-3 text-xl font-bold">Expenses</h2>
+        <p className="text-muted">No expenses yet. Press Add expense to split the first one.</p>
+      </section>
+    );
+  }
   return (
     <section className={card}>
       <h2 className="mb-3 text-xl font-bold">Expenses</h2>
@@ -17,6 +26,7 @@ export function ExpensesCard({ group, persona }: { group: Group; persona: string
             <th scope="col" className={WIDE}>Paid by</th>
             {isMember && <th scope="col" className={`${WIDE} text-right`}>Your share</th>}
             <th scope="col" className="text-right">Amount</th>
+            <th scope="col"><span className="sr-only">Edit</span></th>
           </tr>
         </thead>
         <tbody className="align-baseline *:border-t *:border-line *:*:py-3">
@@ -26,14 +36,20 @@ export function ExpensesCard({ group, persona }: { group: Group; persona: string
               <tr key={e.id}>
                 <td className="pr-3 break-words">
                   <span className="font-semibold">{e.description}</span>
+                  <span className="block text-sm text-muted max-sm:hidden">{formatDay(e.date)}</span>
                   <span className="block text-sm text-muted sm:hidden">
-                    {memberName(group, e.payerId)} paid{isMember && `, your share ${share}`}
+                    {formatDay(e.date)}, {memberName(group, e.payerId)} paid{isMember && `, your share ${share}`}
                   </span>
                   {e.bankTxId && <span className="block text-sm text-owed">Imported from Tessel Bank</span>}
                 </td>
                 <td className={`${WIDE} text-muted`}>{memberName(group, e.payerId)}</td>
                 {isMember && <td className={`${WIDE} text-right text-muted`}>{share}</td>}
                 <td className="text-right font-bold">{formatCents(e.amountCents)}</td>
+                <td className="w-11 pl-1 align-middle">
+                  <button type="button" onClick={() => onEdit(e)} aria-label={`Edit ${e.description}`} className={`${iconButton} -my-2 text-muted`}>
+                    <Pencil aria-hidden="true" className="size-4.5" />
+                  </button>
+                </td>
               </tr>
             );
           })}
@@ -44,6 +60,7 @@ export function ExpensesCard({ group, persona }: { group: Group; persona: string
             <td className={WIDE} />
             {isMember && <td className={`${WIDE} text-right`}>{formatCents(memberShare(group, persona))}</td>}
             <td className="text-right">{formatCents(groupTotal(group))}</td>
+            <td />
           </tr>
         </tfoot>
       </table>

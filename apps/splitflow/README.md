@@ -8,7 +8,9 @@ stored in Postgres. The persona and the current plan live in the page.
 | Method and path | What it does |
 | --- | --- |
 | `GET /groups` | Groups with members and expenses. |
-| `POST /groups/:id/expenses` | Same-origin only. `description`, `payer_id`, `amount_cents`, `shares` (`member_id`, `cents`). Refuses with 422 unless the payer and shares are members and the shares add up to the amount. |
+| `POST /groups` | Same-origin only. `name`, `member_ids`. Creates an empty group with at least two of the demo's three people. |
+| `POST /groups/:id/expenses` | Same-origin only. `description`, `date` (today by default), `payer_id`, `amount_cents`, `shares` (`member_id`, `cents`). Refuses with 422 unless the payer and shares are members and the shares add up to the amount. |
+| `PUT`, `DELETE /groups/:id/expenses/:expenseId` | Same-origin only, for the page: the agent cannot edit expenses. An imported expense keeps the payer and amount Tessel Bank gave; deleting it lets the payment be imported again. |
 | `POST /settlement-plans` | Same-origin only. `group_id`, `payer_id`, `payable_cents`, `reserve_cents`. Pays the smaller of the debt and what Tessel Bank says can be paid, and saves an immutable payment intent that expires in 5 minutes. Moves no money. |
 | `GET /internal/intents/:id` | S2S only (`Authorization: Bearer $S2S_SECRET`): the intent Tessel Bank verifies before it pays. |
 

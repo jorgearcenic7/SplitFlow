@@ -34,7 +34,7 @@ describe("POST /api/v1/demo/reset", () => {
 
   it.each(["https://evil.example", "null"])("refuses a reset started from %s", async (origin) => {
     expect((await reset(origin)).status).toBe(403);
-    expect(await accounts()).toHaveLength(2);
+    expect(await accounts()).toHaveLength(3);
   });
 
   it.each(["https://bank.example", SPLITFLOW])("deletes the session when %s asks", async (origin) => {

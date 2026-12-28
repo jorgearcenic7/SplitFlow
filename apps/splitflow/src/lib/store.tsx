@@ -22,6 +22,10 @@ interface Store {
   setPersona: (id: MemberId) => void;
   /** Saves the expense through the API. Throws with a readable message when it is refused. */
   addExpense: (groupId: string, expense: NewExpense) => Promise<void>;
+  updateExpense: (groupId: string, expenseId: string, expense: NewExpense) => Promise<void>;
+  deleteExpense: (groupId: string, expenseId: string) => Promise<void>;
+  /** Creates an empty group and returns its id. */
+  createGroup: (name: string, memberIds: MemberId[]) => Promise<string>;
   /**
    * Asks SplitFlow to check the plan's payment with Tessel Bank. When the bank paid it, the debt is
    * updated and the plan cleared. Throws with a readable message when the bank cannot be reached.
@@ -80,11 +84,13 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     setPersonaState(id);
     setPlan(null);
   };
-  const addExpense = async (groupId: string, expense: NewExpense) => {
-    const { group } = await api<{ group: Group }>(`groups/${encodeURIComponent(groupId)}/expenses`, {
-      method: "POST",
-      body: JSON.stringify({
+  const changeExpenses = async (method: "POST" | "PUT" | "DELETE", groupId: string, expenseId?: string, expense?: NewExpense) => {
+    const path = ["groups", groupId, "expenses", ...(expenseId ? [expenseId] : [])].map(encodeURIComponent).join("/");
+    const { group } = await api<{ group: Group }>(path, {
+      method,
+      body: expense && JSON.stringify({
         description: expense.description,
+        date: expense.date,
         payer_id: expense.payerId,
         amount_cents: expense.amountCents,
         shares: expense.shares.map((s) => ({ member_id: s.memberId, cents: s.cents })),
@@ -92,6 +98,15 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     });
     setGroups(withGroup(group));
     setPlan(null);
+  };
+  const addExpense: Store["addExpense"] = (groupId, expense) => changeExpenses("POST", groupId, undefined, expense);
+  const updateExpense: Store["updateExpense"] = (groupId, expenseId, expense) => changeExpenses("PUT", groupId, expenseId, expense);
+  const deleteExpense: Store["deleteExpense"] = (groupId, expenseId) => changeExpenses("DELETE", groupId, expenseId);
+
+  const createGroup: Store["createGroup"] = async (name, memberIds) => {
+    const { group } = await api<{ group: Group }>("groups", { method: "POST", body: JSON.stringify({ name, member_ids: memberIds }) });
+    setGroups((groups) => [...(groups ?? []), group]);
+    return group.id;
   };
 
   const reconcilePlan = async () => {
@@ -183,7 +198,9 @@ export function StoreProvider({ children }: { children: ReactNode }) {
   }, []);
 
   return (
-    <StoreContext.Provider value={{ groups, loadError, reload, persona, plan, activity, setPersona, addExpense, reconcilePlan }}>
+    <StoreContext.Provider
+      value={{ groups, loadError, reload, persona, plan, activity, setPersona, addExpense, updateExpense, deleteExpense, createGroup, reconcilePlan }}
+    >
       {children}
     </StoreContext.Provider>
   );

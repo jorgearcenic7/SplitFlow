@@ -105,6 +105,8 @@ Field names must match the official template at the pinned revision.
 | SplitFlow | `POST /demo-sessions` | → session, scenario_id | UI |
 | SplitFlow | `GET /groups/:id` | → group, expenses, balances, version | UI, `website_get_group` |
 | SplitFlow | `POST /groups/:id/expenses` | amount_cents, payer_id, shares → expense | UI, confirmed action |
+| SplitFlow | `PUT`, `DELETE /groups/:id/expenses/:expenseId` | same as adding → group | UI |
+| SplitFlow | `POST /groups` | name, member_ids → group | UI |
 | SplitFlow | `POST /imports` | bank_tx_id, group_id → imported / duplicate | UI, confirmed action |
 | SplitFlow | `POST /settlement-plans` | group_id, payable_cents, reserve_cents → plan + intent | Proposal action (no money moves) |
 | SplitFlow | `POST /settlements/:intentId/reconcile` | → paid / unknown | UI after the bank |

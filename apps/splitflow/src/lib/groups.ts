@@ -8,6 +8,8 @@ export interface Member {
 export interface GroupExpense extends Expense {
   id: string;
   description: string;
+  /** The day it was paid, such as "2026-12-04". */
+  date: string;
   /** The Tessel Bank transaction it was imported from, if any. */
   bankTxId?: string;
 }
@@ -18,7 +20,7 @@ export type NewExpense = Omit<GroupExpense, "id" | "bankTxId">;
 export interface Group {
   id: string;
   name: string;
-  /** Increments with every expense. */
+  /** Increments with every change to its expenses and payments. */
   version: number;
   members: Member[];
   expenses: GroupExpense[];
@@ -26,19 +28,23 @@ export interface Group {
   payments: Payment[];
 }
 
-const romeMembers: Member[] = [
+/** The demo's people. A new group is made from them, so no one types real names. */
+export const DEMO_MEMBERS: Member[] = [
   { id: "jorge", name: "Jorge" },
   { id: "gonzalo", name: "Gonzalo" },
   { id: "mario", name: "Mario" },
 ];
-const romeIds = romeMembers.map((m) => m.id);
+const romeIds = DEMO_MEMBERS.map((m) => m.id);
 
-const flatMembers = romeMembers.slice(0, 2);
+const flatMembers = DEMO_MEMBERS.slice(0, 2);
 const flatIds = flatMembers.map((m) => m.id);
 
-function demoExpense(id: string, description: string, payerId: MemberId, amountCents: number, ids: MemberId[]) {
-  return { id, description, payerId, amountCents, shares: splitEqually(amountCents, ids) };
+function demoExpense(id: string, date: string, description: string, payerId: MemberId, amountCents: number, ids: MemberId[]) {
+  return { id, date, description, payerId, amountCents, shares: splitEqually(amountCents, ids) };
 }
+
+/** The only member whose Tessel Bank account pays in the demo. */
+export const BANK_PAYER: MemberId = "mario";
 
 /** What the demo keeps in Mario's bank account. */
 export const DEMO_RESERVE_CENTS: Cents = 3000;
@@ -49,11 +55,11 @@ export const DEMO_GROUPS: Group[] = [
     id: "rome",
     name: "Trip to Rome",
     version: 0,
-    members: romeMembers,
+    members: DEMO_MEMBERS,
     expenses: [
-      demoExpense("rome-hotel", "Hotel, 2 nights", "jorge", 36000, romeIds),
-      demoExpense("rome-dinners", "Dinners", "gonzalo", 24000, romeIds),
-      demoExpense("rome-museums", "Vatican Museums tickets", "mario", 12000, romeIds),
+      demoExpense("rome-hotel", "2026-12-04", "Hotel, 2 nights", "jorge", 36000, romeIds),
+      demoExpense("rome-dinners", "2026-12-05", "Dinners", "gonzalo", 24000, romeIds),
+      demoExpense("rome-museums", "2026-12-06", "Vatican Museums tickets", "mario", 12000, romeIds),
     ],
     payments: [],
   },
@@ -63,12 +69,17 @@ export const DEMO_GROUPS: Group[] = [
     version: 0,
     members: flatMembers,
     expenses: [
-      demoExpense("flat-groceries", "Groceries", "gonzalo", 8640, flatIds),
-      demoExpense("flat-internet", "Internet, December", "jorge", 3999, flatIds),
+      demoExpense("flat-groceries", "2026-12-12", "Groceries", "gonzalo", 8640, flatIds),
+      demoExpense("flat-internet", "2026-12-15", "Internet, December", "jorge", 3999, flatIds),
     ],
     payments: [],
   },
 ];
+
+const day = new Intl.DateTimeFormat("en-IE", { day: "numeric", month: "short", timeZone: "UTC" });
+
+/** An expense's date as the page shows it, such as "4 Dec". */
+export const formatDay = (date: string) => day.format(new Date(date));
 
 export function memberName(group: Group, id: MemberId): string {
   return group.members.find((m) => m.id === id)?.name ?? id;

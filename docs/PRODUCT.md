@@ -62,8 +62,8 @@ Nothing from P1 starts until P0 works deployed.
 | Site | Route | Purpose |
 | --- | --- | --- |
 | SplitFlow | `/` | Landing page: what SplitFlow does, how a payment works, and the assistant |
-| SplitFlow | `/dashboard` | Groups and what you owe or are owed |
-| SplitFlow | `/groups/[id]` | Expenses, balances, settle button |
+| SplitFlow | `/dashboard` | Groups and what you owe or are owed; create a group |
+| SplitFlow | `/groups/[id]` | Expenses (add, edit, delete), balances, settle button |
 | SplitFlow | `/assistant` | Chat with the agent |
 | SplitFlow | `/agent-activity` | What the agents did, step by step |
 | SplitFlow | `/settings/ai` | Visitor's router, model and key (BYOK) |

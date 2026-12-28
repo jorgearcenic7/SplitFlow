@@ -51,6 +51,7 @@ export const expenses = splitflow.table("expenses", {
   description: text().notNull(),
   payerId: text().notNull(),
   amountCents: cents(),
+  /** The day it was paid, at midnight UTC. */
   createdAt: createdAt(),
 });
 

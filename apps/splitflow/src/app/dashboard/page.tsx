@@ -1,16 +1,20 @@
 "use client";
 
 import { formatCents } from "@splitflow/domain";
+import { Plus } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { LoadState } from "@/components/LoadState";
 import { balanceLabel, BalanceSummary, BigAmount } from "@/components/Money";
+import { NewGroupDialog } from "@/components/NewGroupDialog";
 import { Statement } from "@/components/Statement";
-import { card } from "@/components/styles";
+import { card, secondaryButton } from "@/components/styles";
 import { groupBalances, groupTotal, memberTotals } from "@/lib/groups";
 import { useStore } from "@/lib/store";
 
 export default function DashboardPage() {
   const { groups, loadError, reload, persona } = useStore();
+  const [creating, setCreating] = useState(false);
   if (!groups) return <LoadState error={loadError} onRetry={reload} />;
   const myGroups = groups.filter((g) => g.members.some((m) => m.id === persona));
   const { owedCents, oweCents } = memberTotals(myGroups, persona);
@@ -28,7 +32,13 @@ export default function DashboardPage() {
         <BigAmount cents={Math.abs(totalCents)} />
       </Statement>
 
-      <h1 className="mt-2 text-xl font-bold">Your groups</h1>
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <h1 className="text-xl font-bold">Your groups</h1>
+        <button type="button" onClick={() => setCreating(true)} className={secondaryButton}>
+          <Plus aria-hidden="true" className="size-4.5" />
+          New group
+        </button>
+      </div>
       <ul className="grid gap-5 @2xl:grid-cols-2">
         {myGroups.map((group) => (
           <li key={group.id}>
@@ -43,6 +53,7 @@ export default function DashboardPage() {
           </li>
         ))}
       </ul>
+      {creating && <NewGroupDialog onClose={() => setCreating(false)} />}
     </div>
   );
 }

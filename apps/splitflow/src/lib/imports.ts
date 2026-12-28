@@ -53,6 +53,7 @@ export async function importBankTransaction(
     groupSlug,
     {
       description: transaction.description,
+      date: transaction.date,
       payerId: transaction.memberId,
       amountCents: transaction.amountCents,
       shares: splitEqually(transaction.amountCents, found.group.members.map((m) => m.id)),
