@@ -25,32 +25,32 @@ export function PlanCard({
   ];
 
   return (
-    <section className={`${card} flex flex-col items-center gap-6 @2xl:flex-row @2xl:gap-9`}>
-      <SplitCoin nowCents={plan.paymentCents} laterCents={plan.remainingCents} />
-      <div className="w-full grow">
-        <div className="mb-1 flex items-baseline justify-between gap-3">
-          <h2 className="text-xl font-bold">Payment plan</h2>
-          <p className="text-sm text-muted">Valid until {planValidUntil(plan)}</p>
-        </div>
-        <dl className="divide-y divide-line">
+    <section className={`${card} col-span-full flex flex-col gap-4`}>
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 className="text-xl font-semibold">Payment plan</h2>
+        <p className="text-sm text-muted">Valid until {planValidUntil(plan)}</p>
+      </div>
+      <div className="flex flex-col items-center gap-4 @xl:flex-row @xl:gap-7">
+        <SplitCoin nowCents={plan.paymentCents} laterCents={plan.remainingCents} />
+        <dl className="w-full grow divide-y divide-line">
           {rows.map(({ label, cents, result }) => (
-            <div key={label} className={`flex justify-between gap-3 py-2.5 ${result ? "font-bold" : ""}`}>
-              <dt className={result ? "" : "text-muted"}>{label}</dt>
-              <dd className="font-semibold">{formatCents(cents)}</dd>
+            <div key={label} className={`flex justify-between gap-3 py-2.5 ${result ? "font-semibold" : "text-[15px]"}`}>
+              <dt>{label}</dt>
+              <dd className={result ? "" : "font-medium"}>{formatCents(cents)}</dd>
             </div>
           ))}
         </dl>
-        <div className="mt-2 flex flex-wrap gap-2.5">
-          <button type="button" data-tour="send" onClick={onSend} disabled={assistantBusy} className={`${primaryButton} grow sm:grow-0`}>
-            {assistantBusy ? "Assistant is working…" : "Send to Tessel Bank"}
-            {!assistantBusy && <ArrowUpRight aria-hidden="true" className="size-4.5" />}
-          </button>
-          <button type="button" data-tour="verify" onClick={onVerify} disabled={checking} className={`${secondaryButton} grow sm:grow-0`}>
-            {checking ? "Checking…" : "Verify payment"}
-          </button>
-        </div>
-        <p className="mt-3 text-sm text-muted">Tessel Bank did not share your balance, only this amount. Nothing is paid until you confirm in its window.</p>
       </div>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" data-tour="send" onClick={onSend} disabled={assistantBusy} className={`${primaryButton} grow @lg:grow-0`}>
+          {assistantBusy ? "Assistant is working…" : "Send to Tessel Bank"}
+          {!assistantBusy && <ArrowUpRight aria-hidden="true" className="size-4.5" />}
+        </button>
+        <button type="button" data-tour="verify" onClick={onVerify} disabled={checking} className={`${secondaryButton} grow @lg:grow-0`}>
+          {checking ? "Checking…" : "Verify payment"}
+        </button>
+      </div>
+      <p className="text-sm text-muted">Tessel Bank did not share your balance, only this amount. Nothing is paid until you confirm in its window.</p>
     </section>
   );
 }

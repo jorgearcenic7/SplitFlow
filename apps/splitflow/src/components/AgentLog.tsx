@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { ActorIcon, describeActor } from "./ActorIcon";
-import { card } from "./styles";
+import { sectionTitle } from "./styles";
 
 const SHOWN = 8;
 
@@ -12,9 +12,9 @@ export function AgentLog() {
   const { entries } = useStore().activity;
   if (!entries?.length) return null;
   return (
-    <section aria-labelledby="agent-log" className={card}>
+    <section aria-labelledby="agent-log" className="order-3 col-span-full">
       <div className="mb-4 flex items-baseline justify-between gap-3">
-        <h2 id="agent-log" className="text-xl font-bold">Agent log</h2>
+        <h2 id="agent-log" className={sectionTitle}>Agent log</h2>
         <Link href="/agent-activity" className="text-sm font-semibold text-brand hover:underline">
           See every step
         </Link>
