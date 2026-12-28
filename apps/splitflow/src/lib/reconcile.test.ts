@@ -1,10 +1,11 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { Db } from "@/db/client";
+import { paymentIntents } from "@/db/schema";
 import { ensureSession } from "@/db/seed";
 import { emptyTestDb } from "@/db/test-db";
-import { createPaymentIntent } from "./intents";
+import { createPaymentIntent, getPaymentIntent } from "./intents";
 import type { TransferLookup } from "./openbank";
-import { reconcileIntent } from "./reconcile";
+import { reconcileIntent, reconcilePending } from "./reconcile";
 import { debtsOf } from "./settlement";
 
 const SESSION = "00000000-0000-4000-8000-000000000001";
@@ -60,5 +61,40 @@ describe("reconcileIntent", () => {
 
   it("does not let another visitor reconcile this intent", async () => {
     expect(await reconcileIntent(db, OTHER_SESSION, intentId, paidBy())).toEqual({ status: "not_found" });
+  });
+
+  describe("reconcilePending", () => {
+    const unpaid = async (): Promise<TransferLookup> => ({ ok: false, code: "NOT_PAID" });
+
+    it("finds a payment nobody verified, so the same debt is not planned twice", async () => {
+      const { groups, complete } = await reconcilePending(db, SESSION, paidBy());
+
+      expect(complete).toBe(true);
+      expect(groups.map((g) => [g.id, g.payments])).toEqual([["rome", [{ fromId: "mario", toId: "jorge", cents: 5000 }]]]);
+      expect(debtsOf(groups, "mario")).toEqual([expect.objectContaining({ debtCents: 7000 })]);
+      expect(await getPaymentIntent(db, intentId)).toMatchObject({ outdated: true });
+    });
+
+    it("asks the bank only about intents of this visitor that are not settled yet", async () => {
+      await reconcilePending(db, SESSION, paidBy());
+      const asked: string[] = [];
+      const lookup = async (id: string) => (asked.push(id), unpaid());
+
+      expect(await reconcilePending(db, SESSION, lookup)).toEqual({ groups: [], complete: true });
+      expect(await reconcilePending(db, OTHER_SESSION, lookup)).toEqual({ groups: [], complete: true });
+      expect(asked).toEqual([]);
+    });
+
+    it("says so when the bank cannot be asked", async () => {
+      expect(await reconcilePending(db, SESSION, async () => ({ ok: false, code: "UNAVAILABLE" }))).toEqual({ groups: [], complete: false });
+    });
+  });
+
+  it("leaves only the newest plan payable, so two open bank windows cannot both pay the debt", async () => {
+    const [first] = await db.select().from(paymentIntents);
+    await db.insert(paymentIntents).values({ ...first!, id: "pi_newer", createdAt: new Date(first!.createdAt.getTime() + 1) });
+
+    expect(await getPaymentIntent(db, intentId)).toMatchObject({ outdated: true });
+    expect(await getPaymentIntent(db, "pi_newer")).toMatchObject({ outdated: false });
   });
 });

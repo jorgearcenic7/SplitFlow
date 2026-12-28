@@ -65,6 +65,21 @@ test("declining the consent card sends Tessel Bank nothing", async ({ page, cont
   await expect(page.getByText("Payment plan", { exact: true })).toBeHidden();
 });
 
+test("a payment made before a reload is settled without verifying it by hand", async ({ page, context }) => {
+  await scriptModel(context);
+  await page.goto("/groups/rome");
+  await connectAssistant(page);
+  await planPayment(page);
+  const bankWindow = await openBankWindow(page);
+  await bankWindow.getByRole("button", { name: "Pay €50.00" }).click();
+  await expect(replies(page)).toHaveCount(2);
+  await expect(debt(page)).toContainText("€120.00");
+
+  await page.reload();
+  await expect(page.getByText("Mario paid Jorge €50.00")).toBeVisible();
+  await expect(debt(page)).toContainText("€70.00");
+});
+
 test("cancelling in Tessel Bank's window pays nothing", async ({ page, context }) => {
   await scriptModel(context);
   await page.goto("/groups/rome");

@@ -1,6 +1,7 @@
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import type { Db } from "@/db/client";
 import { groups, paymentIntents, settlements } from "@/db/schema";
+import { recordReconcile } from "./activity";
 import { getGroup } from "./group-repository";
 import type { Group } from "./groups";
 import { lookupTransfer, type TransferLookup } from "./openbank";
@@ -10,6 +11,39 @@ export type ReconcileResult =
   | { status: "unpaid" }
   | { status: "not_found" }
   | { status: "unknown"; message: string };
+
+/** How many unsettled intents one check asks the bank about. Older plans were checked when the newer ones were made. */
+const MAX_PENDING = 10;
+
+/**
+ * Settles this visitor's payments that nobody verified, such as one made before the page was reloaded. Returns the
+ * groups that changed. complete is false when the bank could not answer for every intent, so a debt may already be paid.
+ */
+export async function reconcilePending(
+  db: Db,
+  sessionId: string,
+  lookup: (intentId: string) => Promise<TransferLookup> = lookupTransfer,
+): Promise<{ groups: Group[]; complete: boolean }> {
+  const pending = await db
+    .select({ id: paymentIntents.id, slug: groups.slug })
+    .from(paymentIntents)
+    .innerJoin(groups, eq(groups.id, paymentIntents.groupId))
+    .leftJoin(settlements, eq(settlements.intentId, paymentIntents.id))
+    .where(and(eq(groups.sessionId, sessionId), isNull(settlements.intentId)))
+    .orderBy(desc(paymentIntents.createdAt))
+    .limit(MAX_PENDING);
+
+  const checked = await Promise.all(
+    pending.map(async ({ id, slug }) => {
+      const { status } = await reconcileIntent(db, sessionId, id, lookup);
+      if (status === "paid") await recordReconcile(db, sessionId, id, status);
+      return { slug, status };
+    }),
+  );
+  const paid = new Set(checked.filter((c) => c.status === "paid").map((c) => c.slug));
+  const updated = await Promise.all([...paid].map((slug) => getGroup(db, sessionId, slug)));
+  return { groups: updated.filter((g) => g !== null), complete: checked.every((c) => c.status !== "unknown") };
+}
 
 /**
  * Asks Tessel Bank (S2S) whether a payment intent of this visitor was paid, and only then records the

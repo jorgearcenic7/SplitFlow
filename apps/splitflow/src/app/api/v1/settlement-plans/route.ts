@@ -2,6 +2,7 @@ import { z } from "zod";
 import { recordActivity } from "@/lib/activity";
 import { apiError, centsField, isSameOrigin } from "@/lib/http";
 import { createPaymentIntent } from "@/lib/intents";
+import { reconcilePending } from "@/lib/reconcile";
 import { visitorDemo } from "@/lib/visitor";
 
 const Body = z.object({
@@ -25,6 +26,10 @@ export async function POST(request: Request) {
   }
   const { group_id, payer_id, payable_cents, reserve_cents } = body.data;
   const { db, sessionId } = await visitorDemo();
+  // A payment made earlier and never verified would leave the debt as it was, and this plan would pay it again.
+  if (!(await reconcilePending(db, sessionId)).complete) {
+    return apiError("UNAVAILABLE", "Tessel Bank could not say whether an earlier plan was paid. Nothing was planned; try again.");
+  }
   const plan = await createPaymentIntent(db, sessionId, payer_id, {
     groupId: group_id,
     payableCents: payable_cents,
