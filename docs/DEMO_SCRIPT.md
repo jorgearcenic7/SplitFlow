@@ -6,7 +6,7 @@ press **Reset demo** (top right in SplitFlow, or on Tessel Bank's page) before r
 ## Setup
 
 - SplitFlow: https://splitflow-tau.vercel.app/dashboard, viewing as **Mario (pays)**.
-- Tessel Bank: https://tessel-bank.vercel.app, in the same browser (Chrome, not incognito).
+- Tessel Bank: https://tessel-splitflow.vercel.app, in the same browser (Chrome, not incognito).
 - An AI provider key ready for the assistant's settings. It goes from the browser to the provider only. Without one the
   same flow runs on scripted replies, which the page labels; record the video with a real model.
 

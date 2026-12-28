@@ -66,7 +66,8 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 - [x] AI assistants may commit, push and open PRs on personal branches; only humans merge to `main`.
 - [ ] Merge strategy (merge commit or squash): pending.
 - [ ] Track owners: pending.
-- [x] Domains: `splitflow-tau.vercel.app` and `tessel-bank.vercel.app`, which replaces `openbank-two.vercel.app`.
+- [x] Domains: `splitflow-tau.vercel.app` and `tessel-splitflow.vercel.app` (2026-12-28). On a team member's
+      computer, connections to `tessel-bank.vercel.app` are reset, so a judge's could be too. It is kept as an alias.
 - [x] Public demo without a key: scripted replies behind `base_url`, at no cost, instead of a paid model (#27).
 - [x] Interface redesign, light theme only (2026-12-27). Adds `geist` (OFL 1.1) and `lucide-react` (ISC) to the stack.
 - [x] SplitFlow identity (2026-12-27): split-coin logo, violet and gold palette, a landing page at `/` and an agent log

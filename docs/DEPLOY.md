@@ -21,7 +21,7 @@ Set both in **both** projects (Production), as origins: `https`, no path, no tra
 | Name | Example |
 | --- | --- |
 | `SPLITFLOW_ORIGIN` | `https://splitflow.vercel.app` |
-| `OPENBANK_ORIGIN` | `https://tessel-bank.vercel.app` |
+| `OPENBANK_ORIGIN` | `https://tessel-splitflow.vercel.app` |
 
 They are public URLs, not secrets. Use the production domain, not a per-deployment preview URL.
 
@@ -62,4 +62,5 @@ node .agentic-web/conformance/check_site.mjs https://<openbank-domain>/
 
 1. Add the new domain to the bank's Vercel project, and keep the old one.
 2. Set `OPENBANK_ORIGIN` to the new origin in both projects.
-3. Redeploy both, then run the checks above and one payment.
+3. Redeploy SplitFlow, the only one that uses it. Until that finishes, it keeps calling the old domain, which still works.
+4. Run the checks above and one payment.

@@ -17,7 +17,7 @@ Draft texts to paste into Devpost, in English. They describe `main` as of 2026-1
 | Name | SplitFlow |
 | Tagline | Split shared expenses, then let your agent settle up with your bank's agent, without going below the balance you want to keep. |
 | Agentic website URL | https://splitflow-tau.vercel.app |
-| Partner site | https://tessel-bank.vercel.app |
+| Partner site | https://tessel-splitflow.vercel.app |
 | Repository | https://github.com/jorgearcenic7/SplitFlow |
 | Video | _Pending_ |
 | Built with | agentic-web runtime, Neuro SAN agent networks (HOCON), TypeScript, Next.js, React, Tailwind CSS, PostgreSQL (Neon), Drizzle ORM, Zod, Vitest, Vercel |
@@ -133,7 +133,7 @@ in the official repo. Send them as a pull request once the version with open rea
 team name on Devpost.
 
 ```markdown
-|https://tessel-bank.vercel.app/|Tessel Bank| Simulated bank (synthetic data) to try your agent against. Ask how much of an amount can be paid while keeping a reserve, or list the demo account's card payments. It never shares the balance, and payments are confirmed in the bank's own window. Callable by peers: its bridge shares two reads with every site; only SplitFlow can start a payment. Guide: https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md | SplitFlow | [Link](https://tessel-bank.vercel.app/tesselbank.network.json) |
+|https://tessel-splitflow.vercel.app/|Tessel Bank| Simulated bank (synthetic data) to try your agent against. Ask how much of an amount can be paid while keeping a reserve, or list the demo account's card payments. It never shares the balance, and payments are confirmed in the bank's own window. Callable by peers: its bridge shares two reads with every site; only SplitFlow can start a payment. Guide: https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md | SplitFlow | [Link](https://tessel-splitflow.vercel.app/tesselbank.network.json) |
 |https://splitflow-tau.vercel.app/|SplitFlow| Shared expenses that end in a payment: its agent asks Tessel Bank, on another origin and after a consent card, what the visitor can pay while keeping a reserve. Code works out every amount, and the visitor confirms in the bank's own window. Synthetic data; works without a key. | SplitFlow | [Link](https://splitflow-tau.vercel.app/splitflow.network.json) |
 ```
 
