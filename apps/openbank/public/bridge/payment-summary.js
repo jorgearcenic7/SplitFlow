@@ -10,9 +10,24 @@ export function el(tag, text, className = "") {
   return element;
 }
 
+/** The balance as tiles: the ones the payment takes, and the ones that stay. The list says the same in words. */
+function split(payment) {
+  const drawing = el("span", "", "split");
+  drawing.setAttribute("aria-hidden", "true");
+  for (const [className, cents, caption] of [
+    ["pays", payment.amountCents, `Paid to ${payment.toHolder}`],
+    ["stays", payment.balanceAfterCents, "Stays with you"],
+  ]) {
+    if (cents === 0) continue;
+    const part = el("span", "", className);
+    part.append(tiles(cents), caption);
+    drawing.append(part);
+  }
+  return drawing;
+}
+
 function tiles(cents) {
   const row = el("span", "", "tiles");
-  row.setAttribute("aria-hidden", "true");
   tileParts(cents).forEach((part, index) => {
     const tile = document.createElement("span");
     tile.style.setProperty("--part", part);
@@ -34,8 +49,8 @@ export function paymentSummary(payment) {
   };
   add("From", `${payment.fromHolder}, balance ${formatCents(payment.balanceCents)}`);
   add("To", payment.toHolder);
-  add("Amount", formatCents(payment.amountCents), "moves", tiles(payment.amountCents));
-  add("Balance after", formatCents(payment.balanceAfterCents), "stays", tiles(payment.balanceAfterCents));
+  add("Amount", formatCents(payment.amountCents), "amount", split(payment));
+  add("Balance after", formatCents(payment.balanceAfterCents));
   add("You asked to keep", formatCents(payment.reserveCents));
   add("SplitFlow intent", payment.intentId, "reference");
   return list;

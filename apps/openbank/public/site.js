@@ -4,11 +4,27 @@
 
 import { confirmActions } from "./confirm-dialog.js";
 
-const GREETING = "I can read the synthetic demo balance and pay the demo payee. You confirm every payment before it is made.";
+const GREETING = "I can read the demo balance and card payments, and pay a plan made in SplitFlow. You confirm every payment before it is made.";
+const SUGGESTIONS = ["What is my balance?", "List my card payments"];
 
 function greet() {
   const first = document.querySelector("#ns-msgs .ns-msg.bot");
-  if (first) first.textContent = GREETING;
+  if (!first) return;
+  first.textContent = GREETING;
+  const questions = document.createElement("div");
+  questions.className = "suggestions";
+  for (const question of SUGGESTIONS) {
+    const button = Object.assign(document.createElement("button"), { type: "button", textContent: question });
+    button.onclick = () => ask(question);
+    questions.append(button);
+  }
+  first.append(questions);
+}
+
+/** Sends a message as if the visitor typed it. */
+function ask(question) {
+  document.querySelector("#ns-input").value = question;
+  document.querySelector("#ns-send").click();
 }
 
 function needsKey(engine) {
@@ -27,10 +43,10 @@ async function start() {
     const runtimeDialog = engine.onActionConfirm;
     engine.onActionConfirm = (items) => confirmActions(items, runtimeDialog);
     if (engine.mockLLM) {
-      status.textContent = "Demo mode: replies are scripted, not written by an AI model, but the tools, consent cards and confirmations work as usual. To use a real model, add your own key in AI model settings; it goes straight from your browser to your provider.";
+      status.textContent = "Demo mode: scripted replies, not an AI model. Add your own key in AI model settings to use one.";
       greet();
     } else if (needsKey(engine)) {
-      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings; it goes straight from your browser to your provider.";
+      status.textContent = "The assistant needs your AI provider key. Add it in AI model settings.";
     } else {
       status.textContent = "Assistant connected to this page.";
       greet();

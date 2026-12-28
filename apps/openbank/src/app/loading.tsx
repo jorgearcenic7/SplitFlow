@@ -5,16 +5,14 @@ export default function Loading() {
   return (
     <>
       <Header />
-      <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
-        <h1 className="display text-3xl">Demo accounts</h1>
-        <p role="status" className="mt-1 mb-5 text-muted">
+      <main className="px-4 pt-5 sm:px-10 lg:px-16 lg:pt-10">
+        <h1 className="display mb-3 text-2xl sm:text-3xl">Accounts</h1>
+        <p role="status" className="text-muted">
           Loading your demo accounts…
         </p>
-        <div aria-hidden="true" className="grid gap-1 motion-safe:animate-pulse md:grid-cols-2">
-          <div className="h-56 bg-pine" />
-          <div className="h-56 bg-mint" />
-          <div className="h-44 bg-surface" />
-          <div className="h-44 bg-surface" />
+        <div aria-hidden="true" className="mt-8 grid max-w-3xl gap-6 motion-safe:animate-pulse">
+          <div className="h-24 w-72 max-w-full bg-line" />
+          <div className="h-44 bg-line" />
         </div>
       </main>
     </>
