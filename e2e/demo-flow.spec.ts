@@ -286,6 +286,35 @@ test("Mario creates a group with Gonzalo and pays him through Tessel Bank", asyn
   await expectBalances(context, { Mario: "€60.00", Gonzalo: "€160.00" });
 });
 
+test("when Tessel Bank cannot be reached, the reset and the trap change nothing and can be retried", async ({ page, context }) => {
+  await page.goto("/groups/rome");
+  await page.getByRole("button", { name: "Add expense" }).click();
+  const dialog = page.getByRole("dialog", { name: "Add an expense" });
+  await dialog.getByLabel("Amount (EUR)").fill("40");
+  await dialog.getByLabel("Description").fill("Taxi");
+  await dialog.getByRole("button", { name: "Add expense" }).click();
+  await expect(dialog).toBeHidden();
+  const changed = await debt(page).textContent();
+  expect(changed).not.toContain("€120.00");
+
+  await context.route(`${OPENBANK}/**`, (route) => route.abort("connectionreset"));
+  page.on("dialog", (confirm) => confirm.accept());
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "Tessel Bank is not answering" })).toBeVisible();
+  await page.getByRole("button", { name: "Add the trap" }).click();
+  await expect(page.getByRole("region", { name: "Try to trick the agent" }).getByRole("alert")).toContainText("Tessel Bank is not answering");
+  await page.reload();
+  await expect(debt(page)).toHaveText(changed!);
+
+  await page.getByRole("button", { name: "Reset demo" }).click();
+  await expect(page.getByRole("button", { name: "Retry reset" })).toBeVisible();
+  await context.unroute(`${OPENBANK}/**`);
+  await page.getByRole("button", { name: "Retry reset" }).click();
+  await page.waitForURL("**/dashboard");
+  await page.getByRole("link", { name: /Trip to Rome/ }).click();
+  await expect(debt(page)).toContainText("€120.00");
+});
+
 test("a member whose account does not pay is told so instead of offered a payment", async ({ page }) => {
   await page.goto("/groups/flat");
   await page.getByLabel("Viewing as").selectOption("jorge");

@@ -133,8 +133,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
   /**
    * Settles payments the visitor made but never verified: the page forgets a plan when it reloads or the debts change,
-   * and the debt would stay as if nothing was paid. Returns the groups that changed. Never throws, because SplitFlow checks
-   * again before it plans.
+   * and the debt would stay as if nothing was paid. Never throws, because SplitFlow checks again before it plans.
    */
   const settlePaid = useCallback(async () => {
     const { groups: paid } = await api<{ groups: Group[] }>("settlements/reconcile", { method: "POST" }).catch(() => ({ groups: [] }));
@@ -142,7 +141,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       setGroups((groups) => withPaidGroups(groups, paid));
       setPlan((plan) => withoutPaidPlan(plan, paid));
     }
-    return paid;
   }, []);
 
   const loaded = groups !== null;
@@ -164,9 +162,6 @@ export function StoreProvider({ children }: { children: ReactNode }) {
 
     window.splitflowPage = {
       getState: async () => {
-        const paid = await settlePaid();
-        const { groups: known, plan } = latest.current;
-        latest.current = { ...latest.current, groups: withPaidGroups(known, paid), plan: withoutPaidPlan(plan, paid) };
         const groups = await loadedGroups();
         return agentState(groups, latest.current.persona, latest.current.plan);
       },
@@ -178,6 +173,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       planPayment: async ({ groupId }) => {
         if (!payable.current) return NOT_ASKED;
         const { payableCents, reserveCents } = payable.current;
+        // Show an earlier payment nobody verified before the plan that counts it.
+        await settlePaid();
         const result = await api<{ plan: PaymentPlan }>("settlement-plans", {
           method: "POST",
           body: JSON.stringify({

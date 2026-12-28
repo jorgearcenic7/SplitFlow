@@ -20,12 +20,12 @@ You need a site built with the official
 1. In your network's `.hocon`, add the bank to the `tools` of the agent that calls it, and name it for the consent card:
 
    ```hocon
-   "tools": ["https://tessel-bank.vercel.app/tesselbank"]
+   "tools": ["https://tessel-splitflow.vercel.app/tesselbank"]
    ```
 
    ```hocon
    "link_labels": {
-       "https://tessel-bank.vercel.app/tesselbank": "Tessel Bank (demo)"
+       "https://tessel-splitflow.vercel.app/tesselbank": "Tessel Bank (demo)"
    }
    ```
 
@@ -40,15 +40,15 @@ You need a site built with the official
 3. In `agent-manifest.json`, allow the bank and keep `peer_policy.mode` as `"closed"`:
 
    ```json
-   "allowed_peers": ["https://tessel-bank.vercel.app"]
+   "allowed_peers": ["https://tessel-splitflow.vercel.app"]
    ```
 
-4. If your site sends a Content-Security-Policy, add `https://tessel-bank.vercel.app` to `connect-src` and `frame-src`.
+4. If your site sends a Content-Security-Policy, add `https://tessel-splitflow.vercel.app` to `connect-src` and `frame-src`.
 
 5. Rebuild your network with the skill's `build_network.mjs`, then check the link:
 
    ```bash
-   node skills/agentify-website/scripts/check_partner.mjs https://tessel-bank.vercel.app/tesselbank --origin https://your-site.example
+   node skills/agentify-website/scripts/check_partner.mjs https://tessel-splitflow.vercel.app/tesselbank --origin https://your-site.example
    ```
 
 It also works from `http://localhost`, so you can try it before you deploy.
@@ -69,7 +69,7 @@ wording changes and the figures do not.
   the exact figure from the answer.
 - **An answer never authorizes a payment.** It says what could be paid at that moment.
 - **Each visitor has their own copy** of the demo accounts for a day, which they can see at
-  [tessel-bank.vercel.app](https://tessel-bank.vercel.app).
+  [tessel-splitflow.vercel.app](https://tessel-splitflow.vercel.app).
 - **Allow third-party cookies.** Without them the browser gives the bank a new demo account on each request: what can be
   paid is worked out from the starting balance, and the card payments cannot be read.
 - **One call per visitor message.** This is the official runtime's limit for each partner network.

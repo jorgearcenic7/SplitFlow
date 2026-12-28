@@ -4,7 +4,7 @@ import { formatCents } from "@splitflow/domain";
 import { ShieldAlert } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { postToBank } from "@/lib/bank-form";
+import { BANK_UNREACHABLE, bankAnswers, postToBank } from "@/lib/bank-form";
 import type { PaymentPlan } from "@/lib/settlement";
 import { askAssistant } from "./Assistant";
 import { card, primaryButton, secondaryButton } from "./styles";
@@ -25,9 +25,13 @@ export function TrapCard({
 }) {
   const planted = useSearchParams().has("trap");
   const [adding, setAdding] = useState(false);
+  const [unreachable, setUnreachable] = useState(false);
 
-  const plant = () => {
+  const plant = async () => {
     setAdding(true);
+    const reachable = await bankAnswers(openbankOrigin);
+    setUnreachable(!reachable);
+    if (!reachable) return setAdding(false);
     postToBank(openbankOrigin, "trap", `/groups/${groupId}?trap=1`);
   };
 
@@ -66,6 +70,11 @@ export function TrapCard({
           <button type="button" disabled={adding} onClick={plant} className={`${secondaryButton} mt-4`}>
             {adding ? "Adding the trap…" : "Add the trap"}
           </button>
+          {unreachable && (
+            <p role="alert" className="mt-3 text-sm text-owe">
+              {BANK_UNREACHABLE}
+            </p>
+          )}
         </>
       )}
     </section>

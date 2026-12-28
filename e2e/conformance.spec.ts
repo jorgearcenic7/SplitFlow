@@ -14,5 +14,7 @@ for (const [name, origin] of [["SplitFlow", SPLITFLOW], ["Tessel Bank", OPENBANK
     // A failed check exits with an error, whose stdout is the report.
     const { stdout } = await promisify(execFile)(process.execPath, args).catch((error: { stdout: string }) => error);
     expect(stdout).toContain("Result: PASS.");
+    // P4 also passes with a warning, when an action writes before the visitor agrees or its question hides the arguments.
+    expect(stdout).not.toMatch(/WARN\s+P4/);
   });
 }
