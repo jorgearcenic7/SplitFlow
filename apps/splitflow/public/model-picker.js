@@ -1,12 +1,18 @@
 // The model picker in the chat's input bar. The runtime keeps the visitor's key and setups (runtime/byok.js) and
 // this file only chooses among them, so the key still goes from the browser to the provider and nowhere else.
 
-import { AUTOMATIC, COST_LABELS, modelName, readCatalog, searchModels, SHORT_LIST } from "./model-catalog.js";
+import { AUTOMATIC, chooseAutomatic, COST_LABELS, modelName, readCatalog, searchModels, SHORT_LIST } from "./model-catalog.js";
 import { guessByokProfileName, loadByokStore, saveTabByokSetup, selectByokProfile, upsertByokProfile } from "./runtime/byok.js";
 import { OpenRouterConnect } from "./runtime/openrouter-connect.js";
 
 // What a new OpenRouter key starts with. The runtime's own default is one free model, which is often busy.
 OpenRouterConnect.MODEL = AUTOMATIC;
+
+// The runtime sends one model per request and has no option for alternatives, so they are added on the way out.
+const OPENROUTER_CHAT = `${OpenRouterConnect.ROUTER}/chat/completions`;
+const browserFetch = globalThis.fetch;
+let lastModel;
+globalThis.fetch = (url, init) => browserFetch(url, url === OPENROUTER_CHAT ? chooseAutomatic(init, lastModel) : init);
 
 const MAX_RESULTS = 30;
 const DESKTOP = matchMedia("(min-width: 64rem)"); // Where the assistant sits next to the page.
@@ -43,6 +49,9 @@ export function addModelPicker(engine) {
   const onOpenRouter = connected && router === OpenRouterConnect.ROUTER;
   const isCurrent = (profile) => connected && profile.key === engine.byokKey;
   let catalog;
+  engine.trace.addEventListener("event", ({ detail: span }) => {
+    if (span.kind === "model_call" && span.phase === "end" && span.respModel) lastModel = span.respModel;
+  });
 
   const label = el("span", "");
   const pill = button("model-pill", () => panel.togglePopover(), label);
