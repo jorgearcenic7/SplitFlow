@@ -1,9 +1,19 @@
 import { expect, it } from "vitest";
 // @ts-expect-error The page's scripts are plain JavaScript without types.
-import { costOf, modelName, readCatalog, searchModels } from "../../public/model-catalog.js";
+import { AUTOMATIC, AUTOMATIC_MODELS, chooseAutomatic, costOf, modelName, readCatalog, searchModels } from "../../public/model-catalog.js";
 
 it("names a model without its company or its free tag", () => {
   expect(["openrouter/free", "z-ai/glm-5.3:free", "models/gemini-3.8-flash", "gpt-5.5"].map(modelName)).toEqual(["Automatic", "glm-5.3", "gemini-3.8-flash", "gpt-5.5"]);
+});
+
+it("asks for capable free models on Automatic, and leaves a chosen model alone", () => {
+  const request = (model: string) => ({ method: "POST", body: JSON.stringify({ model, messages: [], stream: true }) });
+  const [first, ...rest] = AUTOMATIC_MODELS;
+  expect(JSON.parse(chooseAutomatic(request(AUTOMATIC)).body)).toEqual({ model: first, models: rest, messages: [], stream: true });
+  expect(AUTOMATIC_MODELS.every((id: string) => id.endsWith(":free"))).toBe(true);
+  expect(JSON.parse(chooseAutomatic(request(AUTOMATIC), rest[0]).body)).toMatchObject({ model: rest[0], models: [first, rest[1]] });
+  const chosen = request("z-ai/glm-5.3:free");
+  expect(chooseAutomatic(chosen)).toBe(chosen);
 });
 
 it("turns a price into coins, and an unknown price into none", () => {

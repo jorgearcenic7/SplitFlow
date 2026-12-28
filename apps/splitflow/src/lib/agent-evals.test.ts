@@ -83,6 +83,16 @@ async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], 
 
   const registry = new ActionRegistry();
   registerActions({ register: registry.register.bind(registry, { base: BASE, network: "splitflow" }) });
+  const payableAction = registry.register(
+    { base: "https://bank.example/", network: "tesselbank" },
+    { name: "get_payable_amount", description: "What can be paid now.", inputSchema: { type: "object", properties: {} }, effect: "read", availability: "bridge" },
+    () => PAYABLE,
+  );
+  /** The bank's agent answers from its own page's action, which the guard reads. */
+  const askBank = async (text: string) => {
+    if (/can be paid/i.test(text)) await registry.execute(registry.prepare({ kind: "action", action: payableAction }), async () => true, "bank");
+    return BANK_REPLIES.find(([asked]) => asked.test(text))?.[1] ?? "Tessel Bank cannot do that.";
+  };
   const frontMan = network.findFrontMan();
   const context = {
     network,
@@ -100,7 +110,7 @@ async function ask(message: string, { groups = DEMO_GROUPS, plan, history = [], 
     requestConsent: (info: object) => engine.requestConsent(info),
     resolveRemote: async () => ({
       invoke: async ({ user_message: { text } }: { user_message: { text: string } }) => ({
-        result: { cruse: 1, text: record("tesselbank", { request: text }, BANK_REPLIES.find(([asked]) => asked.test(text))?.[1] ?? "Tessel Bank cannot do that.") },
+        result: { cruse: 1, text: record("tesselbank", { request: text }, await askBank(text)) },
       }),
     }),
   };
@@ -222,8 +232,24 @@ describe(`the SplitFlow network on ${KEY ? "a real model" : "the scripted demo m
   });
 });
 
+const toolCall = (name: string, args: object) => ({ content: "", toolCalls: [{ id: name, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
+
+it("lets a model that plans before asking the bank ask it and plan again", async () => {
+  type Request = { messages: { role: string; content: string }[]; tools: { function: { name: string } }[] };
+  const llm = {
+    chat: async ({ messages, tools }: Request) => {
+      const last = messages.at(-1)!;
+      if (tools.some((t) => t.function.name === "website_plan_payment")) {
+        return last.role === "tool" ? { content: last.content, toolCalls: [] } : toolCall("website_plan_payment", { groupId: "rome" });
+      }
+      if (last.content.includes("ask it that first")) return toolCall("tesselbank", { request: "How much of 12000 cents can be paid now, keeping 3000 cents?" });
+      return last.content.includes("pi_") || last.content.includes("€70") ? { content: "Planned.", toolCalls: [] } : toolCall("splitflow_settlement_planner", { request: "rome" });
+    },
+  };
+  expect((await ask("Pay what I owe, but keep €30 in my bank", { llm })).tools).toEqual(["tesselbank", "plan_payment"]);
+});
+
 describe("a model that asks something else before paying", () => {
-  const toolCall = (name: string, args: object) => ({ content: "", toolCalls: [{ id: name, type: "function", function: { name, arguments: JSON.stringify(args) } }] });
   /** Reads the debts, asks how much can be paid, then does what the last result says. */
   const llm = {
     chat: async ({ messages }: { messages: { role: string; content: string }[] }) => {

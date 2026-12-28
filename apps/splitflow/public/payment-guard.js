@@ -15,6 +15,9 @@ function typedReserveCents(text) {
 /** After this many refusals in one message, the visitor decides on the consent card as usual. */
 const MAX_REFUSALS = 2;
 
+const ASK_BANK_FIRST =
+  "Nothing was planned, because Tessel Bank has not said how much can be paid keeping the visitor's reserve. If tesselbank was not asked in this message, ask it that first and then plan again. If it was, stop and tell the visitor to send the request again.";
+
 /**
  * Wraps the engine's own methods; the runtime's files stay as published. getPlan returns the agent's view of the plan.
  * setPayable gets what the bank answered in this message, { payableCents, reserveCents }, or null when a new one starts.
@@ -25,18 +28,20 @@ export function guardPayments(engine, getPlan, setPayable) {
   const execute = engine.actions.execute.bind(engine.actions);
   let plan = null; // The plan this message pays, if any.
   let reserveCents = null; // What the visitor typed, so a tricked model cannot ask the bank to keep less.
+  let bankAnswered = false;
   let refusals = 0;
   let turn = null;
 
   // Tell the model what to send, which saves it a call to read the plan.
   engine.runTurn = async (text, options) => {
     refusals = 0;
+    bankAnswered = false;
     setPayable(null);
     reserveCents = typedReserveCents(text);
     // Only a plain "pay it" counts, never a message that names a group or an amount.
     const saved = PAY.test(text) ? await getPlan() : null;
     plan = saved && !saved.expired ? saved : null;
-    const hint = plan ? `\n\n(SplitFlow's page: the plan is saved and still valid. Call tesselbank now with exactly this request: "${plan.bankRequest}")` : "";
+    const hint = plan ? `\n\n(SplitFlow's page: the plan is saved and still valid. Call tesselbank now with exactly this request: "${plan.bankRequest}". It is only for this payment: the rest of the debt is not planned.)` : "";
     return runTurn(text + hint, options);
   };
 
@@ -50,14 +55,19 @@ export function guardPayments(engine, getPlan, setPayable) {
     return requestConsent(info, composition);
   };
 
-  // The runtime stops the agents' clock while the visitor reads a card, but not while they are in the bank's window.
   engine.actions.execute = async (actions, confirm, id) => {
+    // Without the bank's answer there is no plan to confirm, so tell the model instead of asking the visitor.
+    if (!bankAnswered && actions.some(({ entry }) => entry.name === "plan_payment")) throw new Error(ASK_BANK_FIRST);
+    // The runtime stops the agents' clock while the visitor reads a card, but not while they are in the bank's window.
     const run = () => execute(actions, confirm, id);
     const inBankWindow = actions.some(({ entry }) => entry.availability === "bridge" && entry.effect !== "read");
     const receipts = await (inBankWindow ? engine.askVisitor(run, turn) : run());
     const asked = actions.findIndex(({ entry }) => entry.availability === "bridge" && entry.name === "get_payable_amount");
     const answer = receipts?.[asked]?.status === "succeeded" ? receipts[asked].result : null;
-    if (answer && (reserveCents === null || answer.reserveCents === reserveCents)) setPayable(answer);
+    if (answer && (reserveCents === null || answer.reserveCents === reserveCents)) {
+      bankAnswered = true;
+      setPayable(answer);
+    }
     return receipts;
   };
 }

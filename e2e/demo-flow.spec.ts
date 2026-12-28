@@ -328,14 +328,15 @@ test("the model picker switches models in place, offers another after a failure 
     const profile = { id: "or", name: "OpenRouter", key: "sk-or-e2e-visitor-key", router: "https://openrouter.ai/api/v1", model: "google/gemma-4-31b-it:free" };
     localStorage.setItem("nsweb-byok-profiles-v1", JSON.stringify({ version: 1, selectedId: "or", updatedAt: "2026-12-27", profiles: [profile] }));
   });
-  const asked: string[] = [];
+  const asked: { model: string; models?: string[] }[] = [];
   await context.route("https://openrouter.ai/**", (route) => {
     if (route.request().url().endsWith("/models")) {
       const models = ["openrouter/free", "google/gemma-4-31b-it:free", "z-ai/glm-5.3:free"];
       return route.fulfill({ json: { data: models.map((id) => ({ id, supported_parameters: ["tools"], pricing: { completion: "0" } })) } });
     }
     if (!route.request().url().endsWith("/chat/completions")) return route.fulfill({ status: 404, json: {} });
-    asked.push(route.request().postDataJSON().model);
+    const { model, models } = route.request().postDataJSON();
+    asked.push({ model, models });
     return route.fulfill({ status: 429, json: { error: { message: "Rate limited" } } });
   });
   const pill = page.getByRole("button", { name: /^Model: / });
@@ -352,7 +353,8 @@ test("the model picker switches models in place, offers another after a failure 
   await page.getByRole("textbox", { name: /Type a request/ }).fill("What do I owe?");
   await page.getByRole("button", { name: "Send", exact: true }).click();
   await expect(page.getByRole("button", { name: "Choose another model" })).toHaveCount(2);
-  expect(new Set(asked)).toEqual(new Set(["google/gemma-4-31b-it:free", "openrouter/free"]));
+  expect(asked[0]).toEqual({ model: "google/gemma-4-31b-it:free" });
+  expect(asked.at(-1)).toEqual({ model: "nvidia/nemotron-3.5-super-vl:free", models: ["prime-intellect/intellect-4:free", "google/gemma-4-26b-a4b-it:free"] });
 
   await pill.click();
   await picker.getByRole("button", { name: "Search all models" }).click();
