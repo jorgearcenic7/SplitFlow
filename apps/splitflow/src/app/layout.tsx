@@ -26,13 +26,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 
   return (
     <html lang="en" className={schibsted.variable}>
-      <body className="min-h-screen bg-canvas font-sans text-ink antialiased">
+      <body className="min-h-dvh bg-canvas font-sans text-ink antialiased">
         <StoreProvider>
-          <Header openbankOrigin={OPENBANK_ORIGIN} />
-          <div className="mx-auto grid max-w-[90rem] grid-cols-[minmax(0,1fr)] items-start gap-5 px-4 pt-4 pb-24 lg:grid-cols-[minmax(0,1fr)_26rem] lg:px-8 lg:pt-6 lg:pb-8">
-            {/* The landing page lays its sections straight on this grid: a full-width hero, then the steps next to
-                the assistant. The assistant itself must never move in the tree, because the runtime owns its DOM. */}
-            <main className="@container min-w-0 has-data-landing:contents">{children}</main>
+          {/* Three columns on desktop: the menu, the page and the agent. The landing page has no menu, so its header sits
+              on top of it. The assistant must never move in the tree, because the runtime owns its DOM. */}
+          <div className="lg:grid lg:min-h-dvh lg:grid-cols-[13.5rem_minmax(0,1fr)_clamp(24rem,33.4vw,30rem)] lg:has-data-landing:grid-cols-[minmax(0,1fr)_clamp(24rem,33.4vw,30rem)] lg:has-data-landing:grid-rows-[auto_1fr]">
+            <Header openbankOrigin={OPENBANK_ORIGIN} />
+            <main className="@container min-w-0 px-4 pt-6 pb-44 lg:mx-auto lg:w-full lg:max-w-5xl lg:px-10 lg:pt-9 lg:pb-12 lg:has-data-landing:px-14 lg:has-data-landing:pt-2">{children}</main>
             <Assistant />
           </div>
           <BottomNav />

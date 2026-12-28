@@ -36,13 +36,13 @@ export function ResetDemoButton({ openbankOrigin }: { openbankOrigin: string }) 
         type="button"
         onClick={reset}
         disabled={busy}
-        className="inline-flex min-h-11 items-center gap-2 px-1 text-sm font-medium whitespace-nowrap hover:text-brand disabled:opacity-60"
+        className="inline-flex min-h-11 items-center gap-2 text-sm font-medium whitespace-nowrap hover:text-brand disabled:opacity-60"
       >
         <RotateCcw aria-hidden="true" className="size-4" />
         {busy ? "Resetting…" : error ? "Retry reset" : "Reset demo"}
       </button>
       {error && (
-        <p role="alert" className="absolute top-full right-0 z-20 w-72 rounded-xl border border-line bg-surface p-3 text-sm text-owe shadow-lg">
+        <p role="alert" className="absolute top-full right-0 z-20 lg:top-auto lg:right-auto lg:bottom-full lg:left-0 w-72 rounded-xl border border-line bg-surface p-3 text-sm text-owe shadow-lg">
           {error}
         </p>
       )}

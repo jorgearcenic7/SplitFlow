@@ -94,6 +94,9 @@ export function memberShare(group: Group, id: MemberId): Cents {
   return group.expenses.flatMap((e) => e.shares).reduce((sum, s) => sum + (s.memberId === id ? s.cents : 0), 0);
 }
 
+/** The groups the member belongs to. */
+export const groupsOf = (groups: readonly Group[], id: MemberId) => groups.filter((g) => g.members.some((m) => m.id === id));
+
 /** What the member has paid: expenses for the group and confirmed payments to other members. */
 export function memberPaid(group: Group, id: MemberId): Cents {
   const expenses = group.expenses.reduce((sum, e) => sum + (e.payerId === id ? e.amountCents : 0), 0);
