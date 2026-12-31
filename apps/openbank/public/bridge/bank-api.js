@@ -29,6 +29,15 @@ export function formatCents(cents) {
   return money.format(cents / 100);
 }
 
+/**
+ * { separateDemo: true } in a partner's frame when the browser blocks third-party cookies: the frame then has its own
+ * copy of the demo, without what the visitor did in Tessel Bank's window. Partners can tell the visitor.
+ */
+async function separateDemo() {
+  if (window.top === window || !document.hasStorageAccess) return {};
+  return (await document.hasStorageAccess()) ? {} : { separateDemo: true };
+}
+
 /** The demo payer's balance snapshot. Throws when the bank cannot be read. */
 export async function getDemoBalance() {
   const response = await fetch(new URL(`demo/snapshots/${DEMO_SCENARIO}`, API));
@@ -58,7 +67,7 @@ async function getPayableAmount({ amountCents, reserveCents }) {
     throw new Error(`Tessel Bank answered ${response.status}.`);
   }
   const { payable_cents, reserve_cents } = await response.json();
-  return { payable: formatCents(payable_cents), payableCents: payable_cents, reserveCents: reserve_cents, synthetic: true };
+  return { payable: formatCents(payable_cents), payableCents: payable_cents, reserveCents: reserve_cents, synthetic: true, ...(await separateDemo()) };
 }
 
 /** The demo payer's card payments, newest first. Throws when the bank cannot be read. */
@@ -78,6 +87,7 @@ export async function listDemoTransactions() {
       amountCents: t.amount_cents,
     })),
     synthetic: true,
+    ...(await separateDemo()),
   };
 }
 

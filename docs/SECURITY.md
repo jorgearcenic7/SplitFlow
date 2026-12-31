@@ -18,8 +18,10 @@ Security and prompt-injection resistance count in judging even where the spec is
   a day (`splitflow_demo`, `openbank_demo`, set by each app's `src/proxy.ts`). Sessions older than a day are deleted
   with all their rows.
 - SplitFlow's cookie is `SameSite=Lax`. Tessel Bank's is `SameSite=None` so the bridge's hidden frame on SplitFlow reads
-  the same accounts as Tessel Bank's window. Browsers that block third-party cookies give the frame a fresh session, so
-  what can be paid is worked out there from the starting balance; payments still run in Tessel Bank's window, on its own session.
+  the same accounts as Tessel Bank's window. Browsers that block third-party cookies keep only a second, `Partitioned`
+  cookie (`openbank_demo_frame`), so the frame has one session of its own. What can be paid is then worked out from the
+  starting balance, without earlier payments or the trap, and SplitFlow's agent panel says so. Payments still run in
+  Tessel Bank's window, on its own session, which refuses what the real balance does not cover.
 - Each session opens with its own demo accounts, already linked to the scenario's SplitFlow members.
 
 ## Cross-site access

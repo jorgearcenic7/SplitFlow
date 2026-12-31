@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { getDb } from "@/db/client";
 import { deleteExpiredSessions, ensureSession } from "@/db/seed";
 import { Bank } from "./bank";
-import { isSessionId, SESSION_COOKIE } from "./demo-session";
+import { readSessionId } from "./demo-session";
 
 /**
  * Sessions this server already found or seeded, to skip asking the database again. An entry never goes
@@ -16,8 +16,8 @@ const openSessions = new Set<string>();
  * and API route goes through here, so visitors never see each other's accounts.
  */
 export async function getBank(): Promise<Bank> {
-  const sessionId = (await cookies()).get(SESSION_COOKIE)?.value;
-  if (!isSessionId(sessionId)) {
+  const sessionId = readSessionId(await cookies());
+  if (!sessionId) {
     throw new Error("No demo session: src/proxy.ts must run for this route.");
   }
   const db = await getDb();
