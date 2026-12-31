@@ -32,8 +32,9 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 - [x] Screens: dashboard and group (#5), assistant with AI settings (#7), agent activity (#20), bank accounts (#6).
 - [x] Persona switcher and synthetic-data labels (#5).
 - [x] Both sites deployed on Vercel over HTTPS (#9, #12).
-- [x] Keyless demo with scripted replies (#27).
+- [x] Keyless demo with scripted replies (#27) and its end-to-end test (#31).
 - [x] Security headers and stricter API checks on both sites (#29).
+- [x] The assistant never reports "no debts" before the groups load (#34).
 - [x] Mobile, loading and error states (#25), and end-to-end tests of the demo with `check_site.mjs` in CI (#26).
 - [x] Faster CI (#24), fewer database queries (#23, #30) and the latest official runtime (#33).
 - [ ] Full `check_site.mjs` run on both public URLs, with a real model key. Without one
@@ -45,8 +46,6 @@ Merged in `main` as of 2026-12-27, with the pull request that added it:
 
 | PR | What | Scope |
 | --- | --- | --- |
-| #31 | End-to-end test of the demo without a key | P0 |
-| #34 | Assistant never reports "no debts" before the groups load | P0 |
 | #32 | Instalments for what is left of a debt | P1 |
 | #18, #19 | OpenReceipts and per-item split | P1, on hold until P0 is confirmed in production |
 
