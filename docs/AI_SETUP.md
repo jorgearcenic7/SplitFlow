@@ -21,22 +21,19 @@ A local-only router does not pass the conformance check (see [HACKATHON.md](HACK
 
 ## Official tooling
 
-Clone the official repo next to this one and pin the revision recorded in
-[ROADMAP.md](ROADMAP.md#decisions-and-status):
-
-```sh
-git clone https://github.com/cognizant-ai-labs/agentic-web.git ../agentic-web
-```
+`pnpm agents:fetch` downloads the official repo into `.agentic-web/`, at the revision recorded in
+[ROADMAP.md](ROADMAP.md#decisions-and-status).
 
 Requires Node.js 22+ and Chrome or Chromium.
 
 ```sh
-# build a network from HOCON and check it against the manifest
-node ../agentic-web/skills/agentify-website/scripts/build_network.mjs agents/splitflow.hocon \
-  --manifest apps/splitflow/public/agents/agent-manifest.json \
-  --out apps/splitflow/public/agents/splitflow.network.json --check
+pnpm agents:fetch
+# check that both networks match their .hocon and manifest
+pnpm agents:check
+# rebuild one after editing its .hocon
+pnpm --filter @splitflow/splitflow agents:build
 # serve a site locally for quick tests
-node ../agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/splitflow/public
+node .agentic-web/skills/agentify-website/scripts/serve_site.mjs apps/splitflow/public
 ```
 
 Conformance commands are in [TESTING.md](TESTING.md#conformance). Check each script's `--help` at the pinned revision,

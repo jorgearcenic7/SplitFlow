@@ -37,11 +37,12 @@ All demo data is synthetic and labelled as such.
 ```text
 SplitFlow/                 # pnpm monorepo
 ├─ apps/
-│  ├─ splitflow/           # Next.js web + API; public/agents/ (manifest, network, runtime/)
-│  └─ openbank/            # Next.js simulated bank + API; public/agents/ (manifest, network, bridge/)
+│  ├─ splitflow/           # Next.js web + API; agents/ (.hocon source), public/ (manifest, network, runtime/)
+│  └─ openbank/            # Next.js simulated bank + API; agents/, public/ (manifest, network, runtime/, bridge/)
 ├─ packages/
 │  └─ domain/              # pure TypeScript: cents, splits, balances, settlement plan
-├─ agents/                 # .hocon sources of each network
+├─ e2e/                    # Playwright tests of the demo and the conformance check
+├─ tools/                  # official repo fetch, deploy origins, security headers
 └─ docs/
 ```
 
@@ -86,4 +87,4 @@ Jorge Arce Nicolás (`jan`), Gonzalo Fernández (`gf`), Mario de la Mora (`mm`).
 
 ## License
 
-Not chosen yet. The official runtime copied into `runtime/` keeps its Apache-2.0 license.
+Not chosen yet. The official runtime copied into each app's `public/runtime/` keeps its Apache-2.0 license.

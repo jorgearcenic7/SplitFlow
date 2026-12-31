@@ -41,15 +41,16 @@ No microservices and no Redis in P0.
 apps/
   splitflow/
     src/app/                 # pages and src/app/api/v1 route handlers
-    public/agents/           # agent-manifest.json, splitflow.network.json, site-actions.js, runtime/
+    agents/splitflow.hocon   # source of the agent network
+    public/                  # agent-manifest.json, splitflow.network.json, site-actions.js, runtime/
   openbank/
     src/app/
-    public/agents/           # agent-manifest.json, tesselbank.network.json, bridge/
+    agents/tesselbank.hocon
+    public/                  # agent-manifest.json, tesselbank.network.json, site-actions.js, runtime/, bridge/
 packages/
   domain/                    # cents, splits, balances, settlement plan (pure, tested)
-agents/
-  splitflow.hocon
-  tesselbank.hocon
+e2e/                         # Playwright tests
+tools/                       # official repo fetch, deploy origins, security headers
 ```
 
 Add `packages/contracts` (shared Zod schemas) or `packages/ui` only when two apps actually share them. OpenReceipts

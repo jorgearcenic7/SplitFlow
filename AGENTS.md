@@ -7,7 +7,8 @@ with a tool's defaults, these rules win.
 
 - [README.md](README.md) for what SplitFlow is.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DOMAIN.md](docs/DOMAIN.md) before touching code.
-- [docs/HACKATHON.md](docs/HACKATHON.md) before touching anything under `public/agents/`.
+- [docs/HACKATHON.md](docs/HACKATHON.md) before touching an app's `agents/`, its agent files in
+  `public/` or `public/bridge/`.
 - [CONTRIBUTING.md](CONTRIBUTING.md) for branches, commits and PRs.
 
 The official repo [cognizant-ai-labs/agentic-web](https://github.com/cognizant-ai-labs/agentic-web) is the source of
@@ -47,7 +48,7 @@ Never:
 
 ## 5. Agent files and runtime
 
-- Copy the official runtime into `runtime/` unchanged and record the upstream commit. Do not edit it.
+- Copy the official runtime into each app's `public/runtime/` unchanged and record the upstream commit. Do not edit it.
 - Never hand-edit generated `*.network.json`. Edit `agents/*.hocon` and rebuild with `build_network.mjs`.
 - `allowed_peers` lists exact origins; `peer_policy.mode` is `closed`. Bridge `callerOrigins` never uses `*` for writes.
 - Before calling anything done, check it would pass `node conformance/check_site.mjs <url>`, especially

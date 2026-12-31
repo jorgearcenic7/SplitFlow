@@ -41,7 +41,7 @@ In the demo, Mario owes Jorge €120 for a trip to Rome. Mario has €80 in the 
 
 1. Mario asks SplitFlow's assistant to plan the payment.
 2. The page asks before contacting Tessel Bank and shows the request it will send.
-3. SplitFlow's agent asks how much Mario can pay and still keep €30. Tessel Bank answers €50, and never reveals the balance.
+3. SplitFlow's agent asks how much Mario can pay and still keep €30. Tessel Bank answers €50, without giving the balance.
 4. SplitFlow's server calculates the payment: €50 now and €70 later. It saves a payment intent that expires in five
    minutes.
 5. Tessel Bank opens its own window. Its server checks the intent with SplitFlow's server, and Mario confirms there.
@@ -78,7 +78,8 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
   so text in a chat cannot replace them. The planning tool takes only a group ID, and the visitor confirms
   the final amount at the bank.
 - **The bank keeps the balance private.** It answers only how much can be paid. Neither SplitFlow nor its model sees the
-  balance, and the bank rounds it down to a whole €10 first, so the answer does not give the exact figure away.
+  balance. SplitFlow can still narrow it down to a €10 range when the bank cannot cover the whole debt, but no closer:
+  the bank rounds the balance down to a whole €10 first.
 - **The chat cannot move money.** On a request from SplitFlow, only a confirmation in Tessel Bank's window can.
 - **Imports take only IDs.** The payer and amount come from Tessel Bank's server, not from the model.
 - **Partners see only the request text**, after the visitor agrees.
@@ -99,7 +100,7 @@ We assumed that the model can be wrong or manipulated, and designed so that it m
 ### Accomplishments that we're proud of
 
 - Two independent agentic sites complete a payment together, with consent before contact and confirmation at the bank.
-- The two agents agree on a payment without the bank revealing the balance.
+- The two agents agree on a payment without the bank giving the exact balance.
 - The reserve is enforced twice: when Tessel Bank says what can be paid and when Tessel Bank makes it.
 - Automated tests cover repeated payments, simultaneous confirmations and duplicate imports.
 
@@ -116,7 +117,9 @@ moved into code and into the bank's own window, the more freedom we could give t
 
 ## How to test (for judges)
 
-1. Open https://splitflow-tau.vercel.app/groups/rome in desktop Chrome and allow pop-ups. No account is needed.
+1. Open https://splitflow-tau.vercel.app/groups/rome in a normal desktop Chrome window, not Incognito, and allow
+   pop-ups. No account is needed. With third-party cookies blocked, the first payment works, but the bank's agent does not
+   see that payment or the trap in step 6.
 2. In the message box, select **Scripted demo** and connect OpenRouter or paste your own provider key. Or skip
    this step to use the scripted demo.
 3. Select **Pay with Tessel Bank**, allow contact with Tessel Bank and confirm the plan.
@@ -133,7 +136,7 @@ in the official repo. Send them as a pull request once the version with open rea
 team name on Devpost.
 
 ```markdown
-|https://tessel-splitflow.vercel.app/|Tessel Bank| Simulated bank (synthetic data) to try your agent against. Ask how much of an amount can be paid while keeping a reserve, or list the demo account's card payments. It never shares the balance, and payments are confirmed in the bank's own window. Callable by peers: its bridge shares two reads with every site; only SplitFlow can start a payment. Guide: https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md | SplitFlow | [Link](https://tessel-splitflow.vercel.app/tesselbank.network.json) |
+|https://tessel-splitflow.vercel.app/|Tessel Bank| Simulated bank (synthetic data) to try your agent against. Ask how much of an amount can be paid while keeping a reserve, or list the demo account's card payments. It never gives the exact balance, and payments are confirmed in the bank's own window. Callable by peers: its bridge shares two reads with every site; only SplitFlow can start a payment. Guide: https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md | SplitFlow | [Link](https://tessel-splitflow.vercel.app/tesselbank.network.json) |
 |https://splitflow-tau.vercel.app/|SplitFlow| Shared expenses that end in a payment: its agent asks Tessel Bank, on another origin and after a consent card, what the visitor can pay while keeping a reserve. Code works out every amount, and the visitor confirms in the bank's own window. Synthetic data; works without a key. | SplitFlow | [Link](https://splitflow-tau.vercel.app/splitflow.network.json) |
 ```
 
@@ -144,4 +147,4 @@ team name on Devpost.
 | Technological implementation | Two live agentic sites on separate origins; a bridge read; a payment confirmed at the bank and verified between servers |
 | Design | A complete flow with an activity log, a persona switcher, a private copy per visitor and one-click reset |
 | Potential impact | Shared trips and homes are common, and any bank that publishes its agent could follow the same pattern. Any agentic site can already try its agent against Tessel Bank, with a [short guide](https://github.com/jorgearcenic7/SplitFlow/blob/main/docs/CONNECT.md) |
-| Quality of the idea | Two agents settle a debt together and keep the visitor's reserve, without the bank revealing the balance |
+| Quality of the idea | Two agents settle a debt together and keep the visitor's reserve, without the bank giving the exact balance |
