@@ -13,17 +13,18 @@ interface Engine {
   askVisitor: (run: () => unknown, composition: object) => unknown;
 }
 
-function guarded() {
+function guarded(answer: object[] = receipts) {
   const askVisitor = vi.fn<Engine["askVisitor"]>((run) => run());
   const engine: Engine = {
     runTurn: async (text) => text,
     requestConsent: async () => "allow",
-    actions: { execute: async () => receipts },
+    actions: { execute: async () => answer },
     askVisitor,
   };
   const setPayable = vi.fn();
-  guardPayments(engine, async () => plan, setPayable);
-  return { engine, askVisitor, setPayable };
+  const onSeparateDemo = vi.fn();
+  guardPayments(engine, async () => plan, setPayable, onSeparateDemo);
+  return { engine, askVisitor, setPayable, onSeparateDemo };
 }
 
 it("tells the model what to send only when the visitor asks to pay the plan", async () => {
@@ -59,6 +60,16 @@ it("takes what can be paid only from the bank's own answer, for one message", as
   expect(setPayable).toHaveBeenCalledTimes(1);
   await engine.actions.execute([{ entry: { name: "get_payable_amount", availability: "bridge", effect: "read" } }]);
   expect(setPayable).toHaveBeenLastCalledWith(receipts[0]!.result);
+});
+
+it("says when the bank answers from a copy of the demo that its own window does not share", async () => {
+  const read = [{ entry: { name: "list_transactions", availability: "bridge", effect: "read" } }];
+  const { engine, onSeparateDemo } = guarded();
+  await engine.actions.execute(read);
+  expect(onSeparateDemo).not.toHaveBeenCalled();
+  const blocked = guarded([{ status: "succeeded", result: { separateDemo: true } }]);
+  await blocked.engine.actions.execute(read);
+  expect(blocked.onSeparateDemo).toHaveBeenCalledOnce();
 });
 
 it("sends the model to the bank, not the visitor to a dialog, when it plans before the bank has answered", async () => {
