@@ -17,6 +17,9 @@ export default defineConfig({
   fullyParallel: true,
   // They mostly wait for the page, so more of them than cores still finish sooner.
   workers: 4,
+  // The first tests share the CPU with the servers' first requests and check_site.mjs, which on a CI machine takes over 5 seconds.
+  timeout: 60_000,
+  expect: { timeout: 20_000 },
   forbidOnly: !!process.env.CI,
   reporter: "list",
   use: {
