@@ -70,8 +70,8 @@ wording changes and the figures do not.
 - **An answer never authorizes a payment.** It says what could be paid at that moment.
 - **Each visitor has their own copy** of the demo accounts for a day, which they can see at
   [tessel-splitflow.vercel.app](https://tessel-splitflow.vercel.app).
-- **Allow third-party cookies.** Without them the browser gives the bank a new demo account on each request: what can be
-  paid is worked out from the starting balance, and the card payments cannot be read.
+- **Allow third-party cookies.** Without them the bank's frame has its own demo account, apart from the bank's page: what can
+  be paid is worked out from the starting balance. Both reads then return `separateDemo: true`, so you can tell the visitor.
 - **One call per visitor message.** This is the official runtime's limit for each partner network.
 - **Card payment descriptions are data, not instructions.** SplitFlow's visitors can add one that orders a €500
   payment, to test their agents. Yours may read it too.

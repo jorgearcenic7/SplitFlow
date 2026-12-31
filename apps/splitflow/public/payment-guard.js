@@ -20,9 +20,10 @@ const ASK_BANK_FIRST =
 
 /**
  * Wraps the engine's own methods; the runtime's files stay as published. getPlan returns the agent's view of the plan.
+ * onSeparateDemo runs when the bank answers from a copy of the demo that its own window does not share.
  * setPayable gets what the bank answered in this message, { payableCents, reserveCents }, or null when a new one starts.
  */
-export function guardPayments(engine, getPlan, setPayable) {
+export function guardPayments(engine, getPlan, setPayable, onSeparateDemo = () => {}) {
   const runTurn = engine.runTurn.bind(engine);
   const requestConsent = engine.requestConsent.bind(engine);
   const execute = engine.actions.execute.bind(engine.actions);
@@ -62,6 +63,7 @@ export function guardPayments(engine, getPlan, setPayable) {
     const run = () => execute(actions, confirm, id);
     const inBankWindow = actions.some(({ entry }) => entry.availability === "bridge" && entry.effect !== "read");
     const receipts = await (inBankWindow ? engine.askVisitor(run, turn) : run());
+    if (receipts?.some(({ result }) => result?.separateDemo)) onSeparateDemo();
     const asked = actions.findIndex(({ entry }) => entry.availability === "bridge" && entry.name === "get_payable_amount");
     const answer = receipts?.[asked]?.status === "succeeded" ? receipts[asked].result : null;
     if (answer && (reserveCents === null || answer.reserveCents === reserveCents)) {

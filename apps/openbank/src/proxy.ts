@@ -1,9 +1,9 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { isSessionId, SESSION_COOKIE, sessionCookie } from "@/lib/demo-session";
+import { frameCookie, readSessionId, SESSION_COOKIE, sessionCookie } from "@/lib/demo-session";
 
 /** Gives a visitor without a demo session a new one, so they never see another visitor's accounts. */
 export function proxy(request: NextRequest) {
-  if (isSessionId(request.cookies.get(SESSION_COOKIE)?.value)) {
+  if (readSessionId(request.cookies)) {
     return NextResponse.next();
   }
   const id = crypto.randomUUID();
@@ -11,6 +11,8 @@ export function proxy(request: NextRequest) {
   request.cookies.set(SESSION_COOKIE, id);
   const response = NextResponse.next({ request: { headers: request.headers } });
   response.cookies.set(sessionCookie(id));
+  const forFrame = frameCookie(id);
+  if (forFrame) response.cookies.set(forFrame);
   return response;
 }
 

@@ -102,7 +102,12 @@ async function start() {
       sandboxWorkerUrl: new URL("runtime/sandbox-worker.js", siteBase).href,
     });
     reportToolCalls(engine.trace);
-    guardPayments(engine, async () => (await window.splitflowPage?.getState())?.plan, (payable) => window.splitflowPage?.setPayable(payable));
+    guardPayments(
+      engine,
+      async () => (await window.splitflowPage?.getState())?.plan,
+      (payable) => window.splitflowPage?.setPayable(payable),
+      () => dispatchEvent(new Event("splitflow:separate-demo")), // The panel tells the visitor.
+    );
     addEventListener("pagehide", flushReports);
     const defaultConsent = engine.onConsent;
     engine.onConsent = async (info) => {

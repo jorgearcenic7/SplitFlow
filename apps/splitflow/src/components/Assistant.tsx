@@ -48,8 +48,26 @@ export function Assistant() {
           <ArrowRight aria-hidden="true" className="size-4.5" />
         </button>
       )}
+      <BlockedCookiesNotice />
       <AgentApp />
     </section>
+  );
+}
+
+/** Shown once Tessel Bank answers from a frame that cannot share cookies with its own window. */
+function BlockedCookiesNotice() {
+  const [blocked, setBlocked] = useState(false);
+  useEffect(() => {
+    const show = () => setBlocked(true);
+    addEventListener("splitflow:separate-demo", show);
+    return () => removeEventListener("splitflow:separate-demo", show);
+  }, []);
+  if (!blocked) return null;
+  return (
+    <p role="alert" className="rounded-xl border border-night-line bg-night-raised px-3.5 py-3 text-sm">
+      Your browser blocks third-party cookies, so the agents see a separate copy of the demo bank, without your payments or
+      the trap. Allow them for this site and reload to see everything.
+    </p>
   );
 }
 
